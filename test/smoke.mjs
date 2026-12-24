@@ -72,6 +72,11 @@ const scenarios = {
     T.tp(G.player, 0, 60); for (let i = 0; i < 90; i++) { const p = addPeople('flock', -9 + (i % 15) * 1.3, 62 + Math.floor(i / 15) * 1.3, randomLook()); p.state = p.base = 'idle'; } const acts = new Set(); T.until(() => acts.size > 2, 120, () => { for (const p of G.people) if (p.j) { if (p.actT > 0) acts.add(p.act); if (p.j.some((v) => !Number.isFinite(v))) throw new Error('ugyldig positur ' + p.key); } }, 'folk gjør for lite');
     for (const [n, max] of figureLoad()) T.assert(n < max, `for mange deler: ${n} av ${max}`); T.assert(acts.size > 2, 'folk gjør for lite: ' + [...acts]); return `${G.people.length} personer, gjør: ${[...acts].join(', ')}`;
   },
+  'Gå rett inn og ut': () => {
+    const { G, doors } = __gta, T = window.T, bad = [], k = (t) => dispatchEvent(new KeyboardEvent(t, { code: 'KeyW' })); G.save.mission = 1; T.run(1);
+    for (const d of doors) { const dir = d.back ? 1 : -1; T.tp(G.player, d.x + 0.5, d.z - dir * 1.2); G.player.h = G.cam.yaw = d.back ? 0 : Math.PI; G.duo[1 - G.active].x = d.x + 3; G.duo[1 - G.active].z = d.z; k('keydown'); let n = 0; while (!G.inside && n++ < 90) { G.cam.yaw = d.back ? 0 : Math.PI; T.run(0.034); } if (G.inside?.key !== d.key) bad.push(d.key + ' inn'); else { T.run(0.15); if (!G.inside) bad.push(d.key + ' kastes ut igjen'); n = 0; while (G.inside && n++ < 120) { G.cam.yaw = 0; T.run(0.034); } if (G.inside) { bad.push(d.key + ' ut'); __gta.leaveRoom(); } } k('keyup'); T.run(0.07); }
+    T.assert(!bad.length, bad.join(', ')); return `${doors.length} dører`;
+  },
 };
 const only = process.argv[2]; const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0;
 await Promise.all(Object.entries(scenarios).filter(([n]) => !only || n.includes(only)).map(async ([name, fn]) => {

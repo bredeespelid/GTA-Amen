@@ -22,7 +22,7 @@ Innhold: 6 oppdrag, 8 bilmodeller, 4 våpen, 4 radiokanaler, 24 gullsalmebøker,
 
 Oppdrag er frivillige. Still deg i den rosa markøren, trykk E, og velg **Godta** eller **Avslå**. Fullførte oppdrag kan spilles om igjen for halv belønning.
 
-Du kan gå inn i kirken, stavkirken, bedehuset, butikkene, Kollektivet (sov, bytt klær, stek vafler), hotellene, Mammon Tower, omsorgssenteret og alle trehusene. Kontor- og leilighetsblokkene er låst.
+Gå rett mot en dør for å gå inn, og ut igjen på samme måte. Du kan gå inn i kirken, stavkirken, bedehuset, butikkene, Kollektivet (sov, bytt klær, stek vafler), hotellene, Mammon Tower, omsorgssenteret og alle trehusene. Kontor- og leilighetsblokkene er låst.
 
 ## Musikk
 

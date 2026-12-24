@@ -5,7 +5,7 @@ import { PLACES, addBoxCollider, doors, groundH, blocked, INSIDE_X } from './wor
 import { makePerson, removePerson, randomLook, LOOKS } from './people.js';
 import { bubble, popup, prompt, toast } from './hud.js';
 import { sfx } from './audio.js';
-import { tap } from './input.js';
+import { I, tap } from './input.js';
 import { members } from './church.js';
 
 // Rommene ligger langt øst for byen og vises bare når noen er inne i dem.
@@ -76,12 +76,18 @@ export function leaveRoom(silent) {
   place(i.out.x, i.out.z, i.out.back ? Math.PI : 0); if (blocked(G.duo[1 - G.active].x, G.duo[1 - G.active].z)) G.duo[1 - G.active].x -= 1.8; fade(); sfx('door');
 }
 G.leaveRoom = leaveRoom;
+// Går spilleren inn mot døra? dir er retningen gjennom døra langs z.
+const pushing = (p, dir) => Math.hypot(I.x, I.y) > 0.3 && Math.cos(p.h) * dir > 0.6 && p.grounded;
 export function updateInterior(dt) {
   if (G.talking || G.over || G.mode !== 'play') return; const p = G.player;
   if (G.inside) {
     const r = rooms[G.inside.id]; for (const q of folk) if (q.dance <= 0 && r.id === 'church' && Math.random() < dt * 0.02) q.dance = 2;
+    if (Math.abs(p.x - r.door.x) < 1 && p.z > r.D / 2 - 0.75 && pushing(p, 1)) { leaveRoom(); return; }
     for (const o of r.points) if (dist(p, o) < o.r) { prompt(key(o.label)); if (tap('use')) o.fn(); return; }
     if (dist(p, r.door) < 1.5) { prompt(key('Gå ut')); if (tap('use')) leaveRoom(); } return;
   }
-  if (G.car || p.state === 'fall') return; for (const d of doors) if (Math.abs(d.x - p.x) < 1.7 && dist(d, p) < 1.7) { prompt(key(`Gå inn: ${d.name}`)); if (tap('use')) enterRoom(d); return; }
+  if (G.car || p.state === 'fall') return; for (const d of doors) {
+    const dx = Math.abs(d.x - p.x), dir = d.back ? 1 : -1, a = (p.z - d.z) * dir; if (dx > 1.7 || a < -1.7 || a > 2.8) continue; // a: hvor langt inn mot veggen
+    prompt(key(`Gå inn: ${d.name}`)); if (tap('use') || (dx < 1.4 && a > 0 && pushing(p, dir) && blocked(p.x, p.z + dir * 0.6))) enterRoom(d); return;
+  }
 }
