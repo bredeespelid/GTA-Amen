@@ -16,8 +16,10 @@ import { initAudio, updateAudio, setStation, sfx, STATIONS, holdAudio, nowPlayin
 import { initChurch, updateChurch, spawnBus, members } from './church.js';
 import { initInterior, updateInterior, enterRoom, leaveRoom, rooms } from './interior.js';
 import './missions2.js';
-import { initStory, updateStory } from './story.js';
-import { initCompanion, updateCompanion } from './companion.js';
+import { SCENES } from './scenes.js';
+import { initStory, updateStory, startStory, pauseStory } from './story.js';
+import { initCut, updateCut, startCut } from './cutscene.js';
+import { initCompanion, updateCompanion, bondLine, companion } from './companion.js';
 import { initFx, updateFx, fxQuality } from './fx.js';
 import { initActivities, updateActivities, side } from './activities.js';
 import { initOrgan, updateOrgan, organ, chart, press, HYMNS } from './organ.js';
@@ -42,7 +44,7 @@ async function boot() {
   try { G.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { $('loading').textContent = 'Nettleseren din støtter ikke WebGL. Prøv en nyere Chrome, Edge, Firefox eller Safari.'; return; }
   const r = G.renderer; r.toneMapping = THREE.NoToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
   G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 4000);
-  initSky(); buildWorld(); initParticles(); initWeather(); initFigures(); initCars(); initParking(); initPlayer(); initHud(); initInput(canvas); initChurch(); initInterior(); initActivities(); initStory(); initCompanion(); initFx(); initOrgan(); initOffer();
+  initSky(); buildWorld(); initParticles(); initWeather(); initFigures(); initCars(); initParking(); initPlayer(); initHud(); initInput(canvas); initChurch(); initInterior(); initActivities(); initCut(); initStory(); initCompanion(); initFx(); initOrgan(); initOffer();
   head = new THREE.SpotLight(0xffedc4, 0, 60, 0.55, 0.7, 1.1); G.scene.add(head, head.target); flash = new THREE.PointLight(0xffd890, 0, 60, 1.4); G.scene.add(flash);
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); composer = new EffectComposer(r, rt); composer.addPass(new RenderPass(G.scene, G.camera)); bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.36, 0.5, 1.45); composer.addPass(bloom); composer.addPass(new GradePass());
   initBigMap($('bigmap')); addEventListener('resize', resize); resize(); updateWeather(); updateSky(G.player); updateWorldLights(); G.warm = 2; updateFx(0); precompile(); ui(); $('loading').remove(); $('title').classList.add('on'); if (!q.has('manual')) requestAnimationFrame(loop); window.__gta.ready = true;
@@ -63,10 +65,10 @@ export function step(real) {
     G.t += dt; U.time.value = G.t; G.hour = (G.hour + dt / 50 * (playing ? 1 : 0)) % 24; if (playing && Math.floor(G.hour) !== G.lastHour) { if (G.lastHour !== undefined) { sfx('bell', { x: -36, z: -36 }, 0.9); G.collection(); } G.lastHour = Math.floor(G.hour); }
     readInput(); if (playing && G.talking) { // under samtale betyr E, mellomrom og klikk «neste», ikke hopp eller rop
       I.fire = false; if (tap('use') || tap('jump') || (tap('click') && !G.touch)) I.hit.add('next'); for (const k of ['fire', 'use', 'jump', 'click']) I.hit.delete(k); }
-    if (playing) { const m = tap('map'); if (tap('pause') || m) { if (m) document.querySelector('[data-tab=t-map]').click(); pause(); endInput(); return; } if (G.hold && !G.over) G.hold(dt); else updatePlayer(dt); }
-    updatePeople(dt); if (!G.inside) updateCars(dt); updateShots(dt); updateProps(dt); updateParticles(dt); if (playing) { updateMissions(dt); updateInterior(dt); updateActivities(dt); updateStory(dt); updateCompanion(dt); } updateFx(dt); updateChurch(dt); G.warm -= dt;
-    if (playing) { if (G.view) G.view(real); else updateCamera(real); updateHud(real); } else { const a = G.t * 0.05 + 0.75; G.camera.position.set(-36 + Math.sin(a) * 78, 30 + Math.sin(a * 0.7) * 7, -20 + Math.cos(a) * 78); G.camera.lookAt(-36 + Math.cos(a) * 8, 17, -24); G.cam.yaw = a + Math.PI; }
-    updateWeather(); updateSky(playing ? G.focus : { x: -36, z: 0 }); updateWorldLights(); lights(dt); renderPeople(); drawShots(); renderCars(); flushPeople();
+    if (playing) { const m = tap('map'); if (tap('pause') || m) { if (m) document.querySelector('[data-tab=t-map]').click(); pause(); endInput(); return; } if (G.cut) ; else if (G.hold && !G.over) G.hold(dt); else updatePlayer(dt); }
+    const film = playing && !!G.cut; if (!film) { updatePeople(dt); if (!G.inside) updateCars(dt); updateShots(dt); } updateProps(dt); updateParticles(dt); if (film) { updateCut(dt); updateInterior(dt); } else if (playing) { updateMissions(dt); updateInterior(dt); updateActivities(dt); updateStory(dt); updateCompanion(dt); } updateFx(dt); if (!film) updateChurch(dt); G.warm -= dt;
+    if (playing) { if (G.cut) G.cut.view(real); else if (G.view) G.view(real); else updateCamera(real); if (!G.cut) updateHud(real); } else { const a = G.t * 0.05 + 0.75; G.camera.position.set(-36 + Math.sin(a) * 78, 30 + Math.sin(a * 0.7) * 7, -20 + Math.cos(a) * 78); G.camera.lookAt(-36 + Math.cos(a) * 8, 17, -24); G.cam.yaw = a + Math.PI; }
+    updateWeather(); updateSky(playing ? G.focus : { x: -36, z: 0 }); updateWorldLights(); lights(dt); renderPeople(); if (!G.cut) drawShots(); renderCars(); flushPeople();
   }
   updateAudio(); endInput();
 }
@@ -77,8 +79,8 @@ function lights(dt) {
 function watchFps(raw) { if (q.has('q') || document.hidden || G.mode !== 'play') { fpsT = frames = 0; return; } frames++; fpsT += raw; if (fpsT > 3) { const fps = frames / fpsT; frames = fpsT = 0; slow = fps < 27 ? slow + 1 : 0; if (slow > 1 && G.settings.quality !== 'low') { G.settings.quality = { ultra: 'high', high: 'medium', medium: 'low' }[G.settings.quality] || 'low'; slow = 0; applyQuality(); syncUi(); toast('Grafikk justert', 'Litt enklere grafikk for jevnere spill. Kan endres i menyen.', 3000); } } }
 
 // ---------- Menyer ----------
-function play(resume) { initAudio(); G.mode = 'play'; document.body.classList.add('playing'); for (const e of document.querySelectorAll('.panel')) e.classList.remove('on'); lock(canvas); if (!resume) { setStation(-1); G.cam.yaw = 0; G.cam.pitch = 0.1; G.player.h = 0; G.warm = 2; unlocks(); spawnBus(); if (G.save.mission === 0) toast('Nådevik, Norge', 'Byen er åpen. Gå til den rosa markøren når du vil ha et oppdrag.', 6500); } }
-function pause() { G.mode = 'pause'; document.exitPointerLock?.(); $('pause').classList.add('on'); const n = missionInfo(); $('pstat').textContent = `${rank(G.save.points)} · ${G.save.points} nåde · kr ${G.save.kr} · ${members()} i menigheten · ${G.save.books.length}/${books.length} gullsalmebøker`; $('pmis').textContent = n.active ? `${n.side ? 'Pågår' : 'Oppdrag'}: ${n.active.name}` : n.next ? `Neste oppdrag: ${n.next.name}` : 'Alle oppdrag fullført. Gå i fred.'; $('abort').hidden = !n.active; $('abort').textContent = n.side ? 'Avslutt aktiviteten' : 'Avbryt oppdrag'; drawBigMap($('bigmap'), true); writeSave(); }
+function play(resume) { initAudio(); G.mode = 'play'; document.body.classList.add('playing'); for (const e of document.querySelectorAll('.panel')) e.classList.remove('on'); lock(canvas); if (!resume) { setStation(-1); G.cam.yaw = 0; G.cam.pitch = 0.1; G.player.h = 0; G.warm = 2; unlocks(); spawnBus(); startStory(); } }
+function pause() { G.mode = 'pause'; document.exitPointerLock?.(); $('pause').classList.add('on'); const n = missionInfo(); $('pstat').textContent = `${rank(G.save.points)} · ${G.save.points} nåde · kr ${G.save.kr} · ${members()} i menigheten · ${G.save.books.length}/${books.length} gullsalmebøker`; $('pbond').textContent = bondLine(); $('pmis').textContent = n.active ? `${n.side ? 'Pågår' : 'Oppdrag'}: ${n.active.name}` : n.next ? `Neste oppdrag: ${n.next.name}` : 'Alle oppdrag fullført. Gå i fred.'; $('abort').hidden = !n.active; $('abort').textContent = n.side ? 'Avslutt aktiviteten' : 'Avbryt oppdrag'; drawBigMap($('bigmap'), true); pauseStory(); writeSave(); }
 const GOODS = [['🧇', '10 vafler', 'Med brunost og syltetøy', 40, () => (G.save.waffles += 10)], ['🥞', 'Svele med smør', 'Full tro, umiddelbart', 30, () => (G.hp = 100)], ['🚀', '1 amen', 'Til Amen-bazookaen', 120, () => (G.save.booms += 1)], ['🕯️', 'Avlatsbrev', 'Fjerner all synd. Luther er skuffet.', 95, () => { G.sin = 0; }]];
 // Varene er knapper ved kassen.
 G.goods = (list = GOODS) => list.map(([ic, n, d, kr, fn]) => ({ label: `${ic} ${n}`, sub: kr ? `${kr} kr` : 'gratis', fn: () => { if (G.save.kr < kr) { popup('Ikke nok kollekt. Litt pilegrimstaxi?', '#ff9f9f'); sfx('fail'); return; } G.save.kr -= kr; const r = fn(); sfx('coin'); popup(typeof r === 'string' ? r : d, '#9dffb0'); writeSave(); } }));
@@ -96,5 +98,5 @@ function ui() {
 }
 setInterval(() => { if (G.mode === 'play') writeSave(); }, 15000);
 // Krok for testene i test/smoke.mjs.
-window.__gta = { G, side, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: draw, setQuality: (k) => { G.settings.quality = k; applyQuality(); syncUi(); }, STATIONS, addPeople: makePerson, organ, chart, press, HYMNS, members, doors, enterRoom, leaveRoom, rooms, randomLook, LOOKS, figureLoad, nowPlaying, audioLevel, initAudio };
+window.__gta = { G, side, companion, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: draw, setQuality: (k) => { G.settings.quality = k; applyQuality(); syncUi(); }, STATIONS, addPeople: makePerson, organ, chart, press, HYMNS, members, doors, enterRoom, leaveRoom, rooms, randomLook, LOOKS, figureLoad, nowPlaying, audioLevel, initAudio, startCut, SCENES, startStory };
 boot();

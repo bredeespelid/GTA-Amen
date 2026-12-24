@@ -27,11 +27,12 @@ export const timer = (s) => { $('timer').textContent = s === null ? '' : `${Math
 let want = null, shown = '', chosen = null;
 export const prompt = (t) => { want = t ? { text: t } : null; };
 export const hasPrompt = () => !!want;
-export function choose(list, title = '') {
-  want = { list, title }; if (chosen === null) return; const o = list.find((q) => q.label === chosen); chosen = null; if (o && !o.off) o.fn();
+// talk: svarene i en samtale vises selv om G.talking er på.
+export function choose(list, title = '', talk = false) {
+  want = { list, title, talk }; if (chosen === null) return; const o = list.find((q) => q.label === chosen); if (!o) return; chosen = null; if (!o.off) o.fn();
 }
 function drawPrompt() {
-  const e = $('prompt'), sig = !want || G.talking ? '' : want.text ? want.text : want.title + want.list.map((o) => `${o.label}|${o.sub}|${o.off}`).join('#'); if (!want?.list) chosen = null; if (sig === shown) return; shown = sig; e.textContent = ''; e.className = ''; if (!sig) return;
+  const e = $('prompt'), sig = !want || (G.talking && !want.talk) ? '' : want.text ? want.text : want.title + want.list.map((o) => `${o.label}|${o.sub}|${o.off}`).join('#'); chosen = null; if (sig === shown) return; shown = sig; e.textContent = ''; e.className = ''; if (!sig) return;
   const button = (label, sub, k, fn, off) => { const b = document.createElement('button'), s = document.createElement('span'); s.textContent = label; if (k && !G.touch) { const q = document.createElement('kbd'); q.textContent = k; b.append(q); } b.append(s); if (sub) { const m = document.createElement('small'); m.textContent = sub; b.append(m); } b.disabled = !!off; b.addEventListener('pointerdown', (v) => { v.preventDefault(); fn(); }); e.append(b); };
   if (want.text) {
     const t = want.text, act = /\[F\]|«Bil»|^Gå ut av bilen/.test(t) ? 'enter' : /\[E\]|«Bruk»/.test(t) ? 'use' : null, label = t.replace(/\[\w\]|«Bil»:?|«Bruk»:?/g, '').trim();
@@ -46,7 +47,7 @@ const v = new THREE.Vector3(), set = (id, t) => { const e = $(id); if (e.textCon
 export function updateHud(dt) {
   drawPrompt(); document.body.classList.toggle('nearcar', !!G.nearCar && !G.car && !G.inside); set('carbtn', G.car ? 'Gå ut' : 'Bil');
   const s = G.save, f = G.focus, n = Math.floor(G.sin); set('kr', `kr ${s.kr.toLocaleString('nb-NO')}`); set('points', `${s.points.toLocaleString('nb-NO')} nåde`); set('rank', rank(s.points));
-  const h = Math.floor(G.hour), m = Math.floor((G.hour % 1) * 60); set('clock', `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+  const now = G.clock ?? G.hour, h = Math.floor(now), m = Math.floor((now % 1) * 60); set('clock', `${G.date ? G.date + ' ' : ''}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
   const st = $('sins'); if (st.dataset.n !== String(n) || G.evading !== st.evading) { st.dataset.n = n; st.evading = G.evading; st.innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}">✝</i>`).join(''); st.className = n ? (G.evading ? 'show evade' : 'show') : ''; }
   $('hp').style.width = G.hp + '%'; $('armor').style.width = (s.armor || 0) + '%'; $('armor').parentNode.hidden = !(s.armor > 0); $('hp').classList.toggle('low', G.hp < 30);
   const w = WEAPONS[G.weapon], conf = G.kind && G.weapon === 3; set('wicon', conf ? '🎉' : w.icon); set('wname', conf ? 'Konfettikanon' : w.name); set('wammo', G.weapon === 1 ? `${s.waffles} vafler` : G.weapon === 2 ? `${Math.round(G.water100)} % vann` : G.weapon === 3 ? `${s.booms} ${conf ? 'konfetti' : 'amen'}` : '∞');

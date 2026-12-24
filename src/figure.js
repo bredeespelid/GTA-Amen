@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { G, clamp } from './util.js';
+import { G, clamp, damp } from './util.js';
 import { Batch, fx } from './gfx.js';
 import { groundH } from './world.js';
 
@@ -29,12 +29,24 @@ const THIGH = 0.42, SHIN = 0.4, FOOT = 0.07;
 // Felter i en positur: bein, knær, armer, albuer, utslag, helning, vridning, hode
 const LL = 0, LR = 1, KL = 2, KR = 3, AL = 4, AR = 5, EL = 6, ER = 7, ZL = 8, ZR = 9, LEAN = 10, TW = 11, HY = 12, HP = 13, FL = 14, FR = 15, N = 16;
 const q = new Float32Array(N), hash = (n) => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
-export const ACTS = ['phone', 'laugh', 'wave', 'look', 'talk'];
+export const ACTS = ['phone', 'laugh', 'wave', 'look', 'talk', 'sing', 'cold', 'lean', 'fold', 'nod'];
 // Skrittlengde i meter. Holder føttene i takt med farten.
 export const stride = (sp) => 0.5 + 0.14 * sp;
 export function actOf(p) {
   if (p.actT > 0) return p.act; if (p === G.player && !(p.still > 4)) return null; if (p.talk > G.t) return 'talk';
   const s = (G.t + p.seed * 3) / 6, n = Math.floor(s), r = hash(n + p.seed); return r < 0.5 ? null : r < 0.72 ? 'look' : r < 0.84 ? 'laugh' : r < 0.93 ? (p.kind === 'flock' ? 'clap' : 'look') : p.fixed ? null : 'phone';
+}
+// Gester til filmscenene. p.cue velger, p.cueT er sekunder siden gesten begynte.
+export const CUES = ['kors', 'skuld', 'rekk', 'kast', 'fang', 'ned', 'klem', 'tromme', 'dirigent', 'orgel', 'gitar', 'peke', 'baere', 'lomme', 'varme', 'prat', 'lese'];
+function gesture(p, a, t) {
+  const c = p.cueT || 0, s = Math.sin(t * 2.3), arms = (l, r, el, er, zl, zr) => { q[AL] = l; q[AR] = r; q[EL] = el; q[ER] = er; q[ZL] = zl; q[ZR] = zr; };
+  if (a === 'kors') arms(-0.42, -0.5, -1.62, -1.7, -0.62, -0.66); else if (a === 'skuld') { const k = Math.sin(clamp(c * 2.2, 0, Math.PI * 0.62)); arms(-0.2 * k, -0.2 * k, -1.45 * k, -1.45 * k, 0.1 + 0.34 * k, 0.1 + 0.34 * k); q[HP] = -0.06 * k; }
+  else if (a === 'rekk') arms(0.05, -1.15, -0.25, -0.3, 0.1, -0.08); else if (a === 'kast') { const k = clamp(c / 0.32, 0, 1); arms(0.05, c < 0.32 ? 0.5 - 2.2 * k * k : -1.7 + clamp((c - 0.5) * 1.6, 0, 1.5), -0.25, c < 0.32 ? -1.1 : -0.25, 0.1, 0.05); }
+  else if (a === 'fang') { const k = Math.sin(clamp(c * 3, 0, 1.57)); arms(-1.25 * k, -1.35 * k, -1.05, -1, -0.16, -0.16); } else if (a === 'ned') { q[HP] = 0.42; q[LEAN] = 0.05; } else if (a === 'klem') { arms(-1.3, -1.2, -0.75, -0.85, -0.3, -0.3); q[LEAN] = 0.09; }
+  else if (a === 'tromme') { const b = t * 8.4; arms(-0.72 + Math.max(0, Math.sin(b)) * -0.55, -0.72 + Math.max(0, -Math.sin(b)) * -0.55, -0.95 + Math.sin(b) * 0.35, -0.95 - Math.sin(b) * 0.35, -0.05, -0.05); q[HP] = 0.1 + Math.abs(Math.sin(b)) * 0.09; }
+  else if (a === 'dirigent') { const b = t * 3.3; arms(-1.25 + Math.sin(b * 2) * 0.28, -1.25 + Math.sin(b * 2) * 0.28, -0.75, -0.75, 0.18 + Math.sin(b) * 0.3, 0.18 + Math.sin(b) * 0.3); q[HP] = -0.04; } else if (a === 'orgel') arms(-1.0 + Math.sin(t * 5) * 0.07, -1.0 + Math.sin(t * 6.1) * 0.07, -0.62, -0.62, 0.02 + Math.sin(t * 1.7) * 0.16, 0.02 + Math.sin(t * 2.1) * 0.16);
+  else if (a === 'gitar') arms(-0.85, -0.3, -1.35, -1.3 + Math.sin(t * 7) * 0.16, 0.18, -0.12); else if (a === 'peke') arms(0.05, -1.5, -0.25, -0.05, 0.1, 0.05); else if (a === 'baere') arms(-0.5, -0.5, -1.15, -1.15, -0.1, -0.1); else if (a === 'lomme') arms(0.14, 0.14, -0.55, -0.55, 0.12, 0.12);
+  else if (a === 'varme') arms(-0.75, -0.75, -1.85, -1.85 + s * 0.05, -0.36, -0.36); else if (a === 'prat') { const k = Math.max(0, 1 - c / 3.2); arms(0.02, -0.18 - (0.22 + Math.sin(t * 2.6) * 0.16) * k, -0.3, -0.45 - (0.75 + Math.sin(t * 3.7) * 0.25) * k, 0.1, 0.06); } else if (a === 'lese') { arms(-0.55, -0.55, -1.45, -1.45, -0.2, -0.2); q[HP] = 0.24; }
 }
 function pose(p, t, sp) {
   q.fill(0); q[KL] = q[KR] = 0.05; q[AL] = q[AR] = 0.05; q[EL] = q[ER] = -0.22; q[ZL] = q[ZR] = 0.1; let k = 'idle';
@@ -46,11 +58,14 @@ function pose(p, t, sp) {
     q[LL] = -s * a - run * 0.12; q[LR] = s * a - run * 0.12; q[KL] = 0.08 + Math.max(0, c) * (0.75 + run * 0.85) + run * 0.2; q[KR] = 0.08 + Math.max(0, -c) * (0.75 + run * 0.85) + run * 0.2; q[FL] = -Math.max(0, s) * 0.3 + Math.max(0, -s) * 0.45; q[FR] = -Math.max(0, -s) * 0.3 + Math.max(0, s) * 0.45;
     const w = 0.5 + run * 0.35; q[AL] = s * w; q[AR] = -s * w; q[EL] = -0.25 - run * 1.1 + Math.min(0, -s) * 0.2; q[ER] = -0.25 - run * 1.1 + Math.min(0, s) * 0.2; q[ZL] = q[ZR] = 0.08 + run * 0.06; q[LEAN] = 0.02 + run * 0.2; q[TW] = s * (0.07 + run * 0.09); q[HP] = -q[LEAN] * 0.7; q[HY] = -q[TW] * 0.8;
   } else { q[AL] += Math.sin(t * 1.3) * 0.03; q[AR] -= Math.sin(t * 1.3) * 0.03; q[LEAN] = Math.sin(t * 1.7) * 0.012; q[TW] = Math.sin(t * 0.4) * 0.05; }
-  const act = k === 'idle' || (k === 'go' && sp < 2.4 && p.actT > 0) || (k === 'sit' && !p.car) ? actOf(p) : null; let mood = 0;
+  const act = p.cue !== undefined ? p.cue || null : k === 'idle' || (k === 'go' && sp < 2.4 && p.actT > 0) || (k === 'sit' && !p.car) ? actOf(p) : null; let mood = 0;
   if (act === 'phone') { q[AR] = -1.9; q[ER] = -2.1; q[ZR] = -0.12; q[HY] = -0.12; q[HP] = 0.08; } else if (act === 'laugh') { const s = Math.sin(t * 17); q[AL] = q[AR] = -0.45; q[EL] = q[ER] = -1.55; q[ZL] = q[ZR] = -0.22; q[LEAN] = -0.09 + s * 0.022; q[HP] = -0.24 + s * 0.05; mood = 2; } else if (act === 'wave') { q[AR] = -2.75; q[ER] = -0.35; q[ZR] = 0.32 + Math.sin(t * 11) * 0.3; mood = 1; } else if (act === 'look') q[HY] = Math.sin(t * 0.9) * 0.85; else if (act === 'talk') { q[AR] = -0.45 + Math.sin(t * 2.6) * 0.22; q[ER] = -1.1 + Math.sin(t * 3.7) * 0.3; q[AL] = -0.25; q[EL] = -0.75 + Math.sin(t * 2.1) * 0.25; q[HP] = Math.sin(t * 4.3) * 0.05; } else if (act === 'clap') { const s = Math.abs(Math.sin(t * 7)); q[AL] = q[AR] = -0.95; q[EL] = q[ER] = -0.8; q[ZL] = q[ZR] = -0.42 + s * 0.3; mood = 1; }
+  else if (act === 'sing') { const s = Math.sin(t * 2.1); q[AL] = -0.75 + s * 0.25; q[AR] = -0.75 - s * 0.25; q[ZL] = q[ZR] = 0.42; q[EL] = q[ER] = -0.7; q[HP] = -0.16; q[TW] = s * 0.12; mood = 2; } else if (act === 'cold') { const s = Math.sin(t * 31) * 0.02; q[AL] = q[AR] = -0.62; q[EL] = q[ER] = -1.75; q[ZL] = q[ZR] = -0.3 + s; q[LEAN] = 0.09 + s; q[HP] = 0.12; q[KL] = q[KR] = 0.12; } else if (act === 'fold') { q[AL] = -0.55; q[AR] = -0.62; q[EL] = -1.6; q[ER] = -1.55; q[ZL] = q[ZR] = -0.42; } else if (act === 'nod') q[HP] = 0.08 + Math.max(0, Math.sin(t * 6)) * 0.16;
+  else if (act === 'lean') { q[LEAN] = -0.12; q[LL] = 0.16; q[KL] = 0.02; q[LR] = -0.42; q[KR] = 1.05; q[AL] = q[AR] = -0.5; q[EL] = q[ER] = -1.6; q[ZL] = q[ZR] = -0.4; q[HP] = 0.06; } else if (act) gesture(p, act, t);
   if (p.aim > 0) { q[AR] = -1.55 + (p.aimPitch || 0); q[ER] = -0.05; q[ZR] = 0; if (p.aimBoth) { q[AL] = -1.5; q[ZL] = -0.3; q[EL] = -0.3; } }
   if (p.shout > 0) { q[AL] = q[AR] = -2.5; q[ZL] = q[ZR] = 0.6; q[EL] = q[ER] = -0.1; mood = 2; }
-  if (k === 'idle' && act !== 'look' && p !== G.player && G.player) { const dx = G.focus.x - p.x, dz = G.focus.z - p.z; if (dx * dx + dz * dz < 36) { let a = Math.atan2(dx, dz) - p.h; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.9) q[HY] = clamp(a, -1.1, 1.1); } }
+  if (p.kind === 'actor') { if (act !== 'ned') q[HY] = p.gy || 0; q[HP] += p.gp || 0; } else if (k === 'idle' && act !== 'look' && p !== G.player && G.player) { const dx = G.focus.x - p.x, dz = G.focus.z - p.z; if (dx * dx + dz * dz < 36) { let a = Math.atan2(dx, dz) - p.h; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.9) q[HY] = clamp(a, -1.1, 1.1); } }
+  if (p.gaze) { const dx = p.gaze.x - p.x, dz = p.gaze.z - p.z, a = Math.atan2(dx, dz) - p.h, w = Math.atan2(Math.sin(a), Math.cos(a)); p.gz = damp(p.gz || 0, Math.abs(w) < 2.1 && k !== 'fall' && k !== 'dance' ? clamp(w, -1.15, 1.15) : 0, 7, G.dt); q[HY] = p.gz; } else p.gz = 0;
   // Myk overgang når noen bytter fra én positur til en annen
   const key = k + (act || '') + (p.aim > 0 ? 'a' : '') + (p.shout > 0 ? 's' : ''); if (!p.j) { p.j = new Float32Array(N); p.from = new Float32Array(N); p.key = key; p.bt = 1; p.drawn = G.t; } if (key !== p.key) { p.from.set(p.j); p.key = key; p.bt = 0; }
   p.bt = G.t - p.drawn > 0.5 ? 1 : Math.min(1, p.bt + G.dt * 5.5); p.drawn = G.t; const e = p.bt * p.bt * (3 - 2 * p.bt); for (let i = 0; i < N; i++) p.j[i] = p.from[i] + (q[i] - p.from[i]) * e;
@@ -62,6 +77,15 @@ function limb(base, x, y, z, rx, rz, l1, bend, l2, r1, r2, c1, c2) { // etterlat
 }
 const depth = (l, k, f) => THIGH * Math.cos(l) + SHIN * Math.cos(l + k) + FOOT + Math.abs(Math.sin(l + k + f)) * 0.09;
 
+// Strekker armen til et punkt i verden, så to hender kan møtes. grip: { s: -1 | 1, x, y, z, k: styrke 0–1 }
+const inv = new THREE.Matrix4(), aim = { r: 0, z: 0, e: 0 };
+function reach(g, sx, a0, z0, e0) {
+  aim.r = a0; aim.z = z0; aim.e = e0; if (!g || !(g.k > 0.01)) return aim; pv.set(g.x, g.y, g.z).applyMatrix4(inv.copy(B).invert()); const x = pv.x - sx, y = pv.y - 0.5, z = pv.z, l1 = 0.29, l2 = 0.31, d = clamp(Math.hypot(x, y, z), 0.12, l1 + l2 - 0.006), f = d / (Math.hypot(x, y, z) || 1);
+  const e = -Math.acos(clamp((d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1)), a = l1 + l2 * Math.cos(e), b = -l2 * Math.sin(e), rz = Math.asin(clamp((x * f) / Math.max(a, 0.05), -1, 1)); let rx = Math.atan2(z * f, y * f) - Math.atan2(b, -a * Math.cos(rz)); rx = Math.atan2(Math.sin(rx), Math.cos(rx)); if (rx > 1.4) rx -= Math.PI * 2;
+  aim.r = a0 + (rx - a0) * g.k; aim.z = z0 + (rz - z0) * g.k; aim.e = e0 + (e - e0) * g.k; return aim;
+}
+// Uttrykk: stemning (2 er latter), brynenes høyde og helning, munnens bue og bredde
+const FEEL = { rolig: [0, 0, -0.1, 0.02, 0.075], varm: [1, 0.004, -0.2, 0.05, 0.092], glad: [1, 0.012, -0.14, 0.068, 0.1], ler: [2, 0.014, -0.16, 0.07, 0.1], alvor: [0, -0.004, 0.04, 0.008, 0.07], trist: [0, 0.006, -0.42, -0.034, 0.07], sint: [0, -0.012, 0.36, -0.016, 0.075], undrer: [0, 0.024, -0.24, 0.014, 0.05] };
 export function drawPerson(p, d = 0) {
   const k = p.look, t = G.t + p.seed, sp = Math.hypot(p.vx, p.vz), near = d < 17, mid = d < 45, st = pose(p, t, sp), j = p.j, sit = st.k === 'sit', fat = k.wide || 1, robe = k.robe, skirt = k.skirt;
   // Hoftene følger det beinet som står på bakken, så føttene verken svever eller synker.
@@ -84,19 +108,19 @@ export function drawPerson(p, d = 0) {
   put(caps, B, 0, 0.61, 0, 0.115, 0.17, 0.115, skin);
   // Hodet
   E.set(j[HP], j[HY], 0); T.makeRotationFromEuler(E); T.setPosition(0, 0.6, 0); H.multiplyMatrices(B, T); T.makeTranslation(0, -0.56, 0); H.multiply(T);
-  put(balls, H, 0, 0.75, 0, 0.27, 0.31, 0.29, skin); if (mid) { put(balls, H, 0, 0.675, 0.03, 0.2, 0.17, 0.21, skin); put(balls, H, 0, 0.72, 0.15, 0.042, 0.06, 0.055, skin); }
-  const talk = p.talk > G.t || (G.speaker && (G.speaker === p.name || G.speaker === k.name));
-  if (mid) { const blink = (t * 0.27) % 1 > 0.965 || st.mood === 2 ? 0.16 : 1; for (const s of [-1, 1]) { put(balls, H, s * 0.057, 0.768, 0.128, 0.052, 0.056 * blink, 0.032, 0xffffff); put(balls, H, s * 0.055, 0.767, 0.139, 0.028, 0.036 * blink, 0.022, k.iris || 0x2a1a12); } }
+  put(balls, H, 0, 0.75, 0, 0.27, 0.31, 0.29, skin); const film = p.kind === 'actor'; if (mid) { if (!film || k.beard) put(balls, H, 0, 0.675, 0.03, 0.2, 0.17, 0.21, skin); put(balls, H, 0, 0.72, 0.15, 0.042, 0.06, 0.055, skin); }
+  const F = p.feel && FEEL[p.feel]; if (F) st.mood = F[0]; const talk = p.talk > G.t || (G.speaker && (G.speaker === p.name || G.speaker === k.name));
+  if (mid) { const blink = (t * 0.27) % 1 > 0.965 || st.mood === 2 ? 0.16 : 1; for (const s of [-1, 1]) { put(balls, H, s * 0.057, 0.768, 0.128, 0.052, 0.056 * blink, 0.032, 0xffffff); put(balls, H, s * 0.055, 0.767, 0.139, 0.028, 0.036 * blink, 0.022, k.iris || 0x2a1a12); if (film && blink === 1) put(balls, H, s * 0.057, ['undrer', 'glad'].includes(p.feel) ? 0.797 : 0.788, 0.127, 0.058, 0.032, 0.036, skin, 0.12); } }
   if (near) {
-    const sad = st.mood < 0, brow = k.hair ?? 0x5a4030, up = st.mood > 0 || talk ? 0.01 : 0; for (const s of [-1, 1]) { put(boxes, H, s * 0.058, 0.815 + up, 0.133, 0.062, 0.015, 0.022, brow === 0xe9e4da ? 0xbdb6a8 : brow, 0, s * (sad ? -0.4 : p.kind === 'verge' ? 0.3 : -0.1)); put(balls, H, s * 0.137, 0.74, -0.005, 0.035, 0.07, 0.05, skin); }
-    const mz = k.beard ? 0.163 : 0.128; if (talk || st.mood === 2 || sad) put(balls, H, 0, 0.665, mz, 0.07, talk ? 0.018 + Math.abs(Math.sin(t * 13) * Math.sin(t * 5.1)) * 0.05 : 0.05, 0.03, 0x6a1f24); else put(smiles, H, 0, 0.676, mz, 0.085, p.blessed || st.mood ? 0.055 : 0.028, 0.06, 0x8f3f3c);
+    const sad = st.mood < 0 && !F, brow = k.hair ?? 0x5a4030, up = st.mood > 0 || talk ? 0.01 : 0; for (const s of [-1, 1]) { put(boxes, H, s * 0.058, 0.815 + up + (F ? F[1] : 0), 0.133, 0.062, 0.015, 0.022, brow === 0xe9e4da ? 0xbdb6a8 : brow, 0, s * (F ? F[2] : sad ? -0.4 : p.kind === 'verge' ? 0.3 : -0.1)); put(balls, H, s * 0.137, 0.74, -0.005, 0.035, 0.07, 0.05, skin); }
+    const mz = k.beard ? 0.163 : 0.128; if (talk || st.mood === 2 || sad) put(balls, H, 0, 0.665, mz, 0.07, talk ? 0.018 + Math.abs(Math.sin(t * 13) * Math.sin(t * 5.1)) * 0.05 : 0.05, 0.03, 0x6a1f24); else if (F) put(smiles, H, 0, F[3] < 0 ? 0.66 : 0.676, mz, F[4], F[3], 0.06, 0x8f3f3c); else put(smiles, H, 0, 0.676, mz, 0.085, p.blessed || st.mood ? 0.055 : 0.028, 0.06, 0x8f3f3c);
     if (k.glasses) { for (const s of [-1, 1]) put(smiles, H, s * 0.058, 0.768, 0.148, 0.085, 0.07, 0.05, 0x22222a), put(smiles, H, s * 0.058, 0.768, 0.148, 0.085, -0.07, 0.05, 0x22222a); put(boxes, H, 0, 0.775, 0.152, 0.03, 0.012, 0.012, 0x22222a); }
   }
   hair(k, mid);
   if (k.shades) put(boxes, H, 0, 0.77, 0.14, 0.21, 0.06, 0.04, 0x111111);
   if (p.blessed || p.halo) put(halos, H, 0, 1.1 + Math.sin(t * 3) * 0.02, 0, 1, 1, 1, 0xffffff);
   // Armer og hender
-  const sl = k.sleeve ?? top, sh = k.vest ? k.sleeve : top; for (const s of [-1, 1]) { const i = s < 0 ? 0 : 1; limb(B, s * 0.208 * (0.4 + fat * 0.6), 0.5, 0, j[AL + i], s * j[ZL + i], 0.29, j[EL + i], 0.25, 0.062, 0.047, sh, sl); put(balls, A, 0, -0.3, 0.005, 0.07, 0.13, 0.1, k.gloves ?? skin); if (near) { put(balls, A, -s * 0.03, -0.275, 0.045, 0.035, 0.085, 0.04, k.gloves ?? skin, -0.4); if (sl !== skin) put(rings, A, 0, -0.245, 0, 0.105, 0.03, 0.105, k.cuff ?? sl); } if (s > 0 && st.act === 'phone') put(boxes, A, -0.045, -0.33, 0.01, 0.03, 0.17, 0.08, 0x15151a); }
+  const sl = k.sleeve ?? top, sh = k.vest ? k.sleeve : top; for (const s of [-1, 1]) { const i = s < 0 ? 0 : 1, sx = s * 0.208 * (0.4 + fat * 0.6), v = reach(p.grip?.find((g) => g.s === s), sx, j[AL + i], s * j[ZL + i], j[EL + i]); limb(B, sx, 0.5, 0, v.r, v.z, 0.29, v.e, 0.25, 0.062, 0.047, sh, sl); put(balls, A, 0, -0.3, 0.005, 0.07, 0.13, 0.1, k.gloves ?? skin); if (near) { put(balls, A, -s * 0.03, -0.275, 0.045, 0.035, 0.085, 0.04, k.gloves ?? skin, -0.4); if (sl !== skin) put(rings, A, 0, -0.245, 0, 0.105, 0.03, 0.105, k.cuff ?? sl); } if (s > 0 && st.act === 'phone') put(boxes, A, -0.045, -0.33, 0.01, 0.03, 0.17, 0.08, 0x15151a); }
 }
 function hair(k, mid) {
   const c = k.hair, hatted = k.lue || k.hat || k.mitra;

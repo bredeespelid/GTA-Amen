@@ -194,7 +194,8 @@ export function updateCars(dt) {
   if (parked < (low ? 7 : 12) && Math.random() < (G.warm ? 1 : 0.1)) { const s = pick(PARK), d = Math.hypot(s.x - f.x, s.z - f.z); if (d > (G.warm ? 18 : 75) && d < 170 && !G.cars.some((c) => Math.hypot(c.x - s.x, c.z - s.z) < 7) && !G.parkFree?.(s)) makeCar(traffic(), s.x, s.z, s.h); }
   const lvl = Math.floor(G.sin); G.vT = (G.vT || 0) - dt; if (lvl > 0 && vg < lvl && G.vT < 0 && f.z > -440) { G.vT = 2.5; const s = onRoad(70, 120); if (s) makeCar('verge', s.x, s.z, s.h, { driver: 'verge', ai: s.ai, vx: Math.sin(s.h) * 12, vz: Math.cos(s.h) * 12 }); }
   for (const c of [...G.cars]) {
-    if (c.gone || c.rail) continue; if (c.driver === 'npc' || c.driver === 'verge' || c.driver === 'mammon') { if (c.hp <= 0) { c.thr = c.brk = 0; } else drive(c, dt); } else if (c.driver === 'racer') c.brain(c, dt); else if (!c.driver) { c.thr = 0; c.brk = 0; c.hand = true; if (Math.hypot(c.vx, c.vz) < 0.6) c.vx = c.vz = 0; }
+    if (c.gone || c.rail) continue; if (c.driver === 'npc' || c.driver === 'verge' || c.driver === 'mammon') { if (c.hp <= 0) { c.thr = c.brk = 0; } else drive(c, dt); } else if (c.driver === 'racer') c.brain(c, dt); else if (c.auto && c.driver === 'player') c.auto(c, dt); // makkeren kjører
+     else if (!c.driver) { c.thr = 0; c.brk = 0; c.hand = true; if (Math.hypot(c.vx, c.vz) < 0.6) c.vx = c.vz = 0; }
     physics(c, dt);
     if (c.y < WATER - 1.1 || (c.y < WATER - 0.4 && groundH(c.x, c.z) < WATER - 1.4)) { splash(c.x, c.z); if (c.driver === 'player') G.baptize(); else if (c.keep) { c.x = c.keep.x; c.z = c.keep.z; c.y = 1; c.vx = c.vz = 0; } if (!c.keep) { removeCar(c); continue; } }
     if (c.sir) { const on = c.driver === 'verge'; c.sir.forEach((q, i) => q.material.color.setHex([0xb06cff, 0xffffff][i]).multiplyScalar(on ? (Math.floor(G.t * 7) % 2 === i ? 4 : 0.2) : 0.4)); }
