@@ -28,6 +28,14 @@ Gå rett mot en dør for å gå inn, og ut igjen på samme måte. Du kan gå inn
 
 All musikk lages i nettleseren. Til fots følger den stedet: egne låter for dag, natt, jakt, butikker og hjemmet, og orgel i kirkene. I bilen er det fire radiokanaler. Q bytter kanal, også til fots.
 
+## Sideaktiviteter
+
+Gå bort til et rundt skilt (🧇 🏁 🎣, også på kartet). Alt er frivillig og kan avsluttes når som helst.
+
+- **Vaffelrush** på Torget: server riktig pålegg før kundene mister tålmodigheten.
+- **Billøp** øst i byen: tre løyper mot tre motstandere. Du kan låne bil.
+- **Fisking** på Arkebrygga: 15 fangster og en fangstbok.
+
 ## Kirken
 
 Gå inn gjennom kirkedøra.
@@ -86,6 +94,7 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/people.js` | Figurer, fotgjengere, kirkeverger, velsignelse |
 | `src/player.js` | Spiller, våpen, kamera, synd |
 | `src/missions.js` | Oppdrag, dialog, taxi, samleobjekter |
+| `src/activities.js`, `side.js`, `waffles.js`, `race.js`, `fishing.js` | Sideaktivitetene |
 | `src/organ.js` | Orgelspillet |
 | `src/interior.js` | Dører og rom |
 | `src/church.js` | Menighet og oppgraderinger |
