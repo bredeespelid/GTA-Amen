@@ -25,14 +25,15 @@ export function chart(h, lv) {
 }
 export function initOrgan() {
   cv = $('organcv'); g = cv.getContext('2d');
-  addEventListener('keydown', (e) => { if (G.mode !== 'organ' || !S || S.done) return; if (e.code === 'Escape') { stopOrgan(); G.openChurch(); return; } const k = KEYS[e.code]; if (k !== undefined) { e.preventDefault(); if (!e.repeat) press(k); } });
+  addEventListener('keydown', (e) => { if (G.mode !== 'organ' || !S || S.done) return; if (e.code === 'Escape') { e.stopImmediatePropagation(); leave(); return; } const k = KEYS[e.code]; if (k !== undefined) { e.preventDefault(); if (!e.repeat) press(k); } });
   cv.addEventListener('pointerdown', (e) => { if (!S || S.done) return; const a = area(); press(clamp(Math.floor((e.clientX - a.x) / a.w), 0, 3)); });
-  $('oquit').onclick = () => { stopOrgan(); G.openChurch(); }; $('oagain').onclick = () => startOrgan(S.h, S.lv); $('oback').onclick = () => { stopOrgan(); G.openChurch(); };
+  $('oquit').onclick = leave; $('oagain').onclick = () => startOrgan(S.h, S.lv); $('oback').onclick = leave;
 }
 export function startOrgan(h, lv) {
   setStation(-1); G.mode = 'organ'; document.querySelectorAll('.panel').forEach((e) => e.classList.remove('on')); $('organ').classList.add('on'); $('oresult').hidden = true; $('oquit').hidden = false;
   const c = chart(h, lv), clock = organ.clock || songClock(); S = { h, lv, ...c, clock, t0: clock() + 2.4, i: 0, combo: 0, best: 0, hit: 0, score: 0, glow: [0, 0, 0, 0], text: 'Gjør deg klar', textT: 2.2, step: 0, done: false, joy: 0.4, last: clock() };
 }
+const leave = () => { stopOrgan(); G.resume(); };
 export function stopOrgan() { S = null; $('organ').classList.remove('on'); }
 const say = (t) => { S.text = t; S.textT = 0.55; };
 export function press(k) {

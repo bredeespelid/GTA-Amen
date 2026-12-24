@@ -21,7 +21,7 @@ export const COURSES = [
   { id: 'store', name: 'Den store misjonsreisen', sub: 'Halve Nådevik på halvannet minutt', way: [N(5, 2), N(2, 2), N(2, 4), N(4, 4), N(4, 6), N(1, 6), N(1, 7), ...[N(5, 7)], ...home], pay: [300, 160, 80], v: 28, cs: 12.5, foes: [['Prost Pedal', 'lam', 0xf7f4ee], ['Rallypresten', 'testament', 0x20242a], ['Diakon Diesel', 'valfart', 0x3f5f7d]] },
 ];
 export const race = { COURSES, get state() { return R; }, path, brain, spot: null };
-let R = null, sel = 0; const STEP = 2;
+let R = null; const STEP = 2;
 
 // ---------- Løypa som en rekke punkter, med avrundede svinger og fartsgrense ----------
 export function path(c) {
@@ -62,13 +62,13 @@ export function brain(c, dt) {
 export function initRace() {
   const g = new Geo(); for (const s of [-1, 1]) { g.box(SX + s * 8, 0, LINE - 2, 0.45, 6.6, 0.45, 0xf2f2f2); addBoxCollider(SX + s * 8, LINE - 2, 0.5, 0.5, 6); } g.box(SX, 5.9, LINE - 2, 16.4, 0.3, 0.4, 0xf2f2f2); g.box(SX, 7.5, LINE - 2, 16.4, 0.2, 0.4, 0xf2f2f2); for (let i = 0; i < 28; i++) for (let j = 0; j < 2; j++) g.box(SX - 6.75 + i * 0.5, 0.012, LINE - 0.25 + j * 0.5, 0.5, 0.012, 0.5, (i + j) % 2 ? 0x15151a : 0xf6f6f6);
   G.scene.add(g.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }))); const m = new THREE.MeshBasicMaterial({ map: signTex('NÅDEVIK GRAND PRIX', '', '#17616b', '#ffffff', 2048, 186) }); for (const s of [0, 1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(14.6, 1.3), m); q.position.set(SX, 6.85, LINE - 2 + (s ? -0.1 : 0.1)); q.rotation.y = s * Math.PI; G.scene.add(q); }
-  race.spot = addSpot({ x: SX + 5.5, z: 180, r: 5, up: 3.6, drive: true, icon: '🏁', color: '#17818f', name: 'Billøp', ask: 'Bli med på billøp', open: () => open(sel) });
+  race.spot = addSpot({ x: SX + 5.5, z: 180, r: 5, up: 3.6, drive: true, icon: '🏁', color: '#17818f', name: 'Billøp', title: 'Nådevik Grand Prix', menu: () => COURSES.map((c) => ({ label: c.name, sub: saved(c) ? `${saved(c).place}. plass, ${clock(saved(c).t)}` : `${c.pay[0]} kr`, fn: () => open(c) })) });
 }
 const saved = (c) => G.save.side.race[c.id], clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`;
 const prize = (c, place) => { const o = saved(c), p = c.pay[place - 1] || 0; return !o || place < o.place ? p : Math.round(p / 2); };
-function open(i) {
-  sel = i; const c = COURSES[i], o = saved(c); path(c); const car = G.car ? `Du kjører ${G.car.T.name}.` : 'Uten bil låner du en Testament S.';
-  offer({ name: c.name, sub: c.sub, desc: `${(c.len / 1000).toFixed(1).replace('.', ',')} km mot ${c.foes.map((f) => f[0]).join(', ').replace(/, ([^,]*)$/, ' og $1')}. Kjør gjennom de turkise portene i rekkefølge. ${car}`, reward: `Premie: ${c.pay.join(' / ')} kr. Halv premie når du ikke forbedrer plasseringen.${o ? ` Din rekord: ${clock(o.t)}, ${o.place}. plass` : ''}`, list: COURSES.map((q, k) => [`${saved(q)?.place === 1 ? '🏆 ' : ''}${q.name}`, k === i, () => open(k)]), yes: () => start(c) });
+function open(c) {
+  const o = saved(c); path(c); const car = G.car ? `Du kjører ${G.car.T.name}.` : 'Uten bil låner du en Testament S.';
+  offer({ name: c.name, sub: c.sub, desc: `${(c.len / 1000).toFixed(1).replace('.', ',')} km mot ${c.foes.map((f) => f[0]).join(', ').replace(/, ([^,]*)$/, ' og $1')}. Kjør gjennom de turkise portene i rekkefølge. ${car}`, reward: `Premie: ${c.pay.join(' / ')} kr. Halv premie når du ikke forbedrer plasseringen.${o ? ` Din rekord: ${clock(o.t)}, ${o.place}. plass` : ''}`, yes: () => start(c) });
 }
 function start(c) {
   const me = (R = { c, P: path(c), t: 0, go: false, foes: [], done: [], gate: 0, i: 0, car: null, lent: false, out: 0, marks: [], place: 0 });

@@ -65,7 +65,7 @@ function open() {
 function start() {
   S = { t: 0, kr: 0, n: 0, lost: 0, combo: 0, best: 0, queue: [], gone: [], tops: new Set(), next: 0, over: false, last: null }; const me = S;
   runSide('Vaffelrush', play(), {
-    stop() { for (const p of [...me.queue, ...me.gone]) removePerson(p); S = null; const p = G.player; if (!G.over && !G.inside && Math.hypot(p.x - X, p.z - Z) < 4) { p.x = X - 2.2; p.z = Z; G.cam.yaw = p.h = -Math.PI / 2; const q = G.duo[1 - G.active]; q.x = p.x; q.z = Z + 1.4; } },
+    stop() { for (const p of [...me.queue, ...me.gone]) removePerson(p); S = null; const p = G.player; if (!G.over && !G.inside && Math.hypot(p.x - X, p.z - Z) < 4) { p.x = X - 2.2; p.z = Z; G.cam.yaw = p.h = Math.PI / 2; const q = G.duo[1 - G.active]; q.x = p.x; q.z = Z + 1.4; } },
     done() { result(me); }, fail(why) { const kr = pay(me); toast('Vaffelrush avsluttet', `${why === 'Avbrutt' ? 'Du hengte fra deg forkleet' : why}. ${kr ? `+${nok(kr)}` : ''}`, 3000); },
   });
 }
@@ -83,7 +83,7 @@ function arrive() {
 function advance() { S.queue.forEach((p, i) => (p.goal = SLOT[i])); const p = S.queue[0]; if (!p) return; p.max = p.left = patience(); if (p.o.same) p.o.want = S.last || []; }
 function leave(p, happy) { S.queue.splice(S.queue.indexOf(p), 1); p.face = false; p.goal = { x: X - 6, z: Z + (Math.random() < 0.5 ? -12 : 12) }; p.goalR = 0.8; p.goalSpeed = happy ? 2.6 : 3.6; p.ttl = 6; S.gone.push(p); advance(); }
 const feed = (t, c) => { const e = $('sfeed'); e.textContent = t; e.style.color = c; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; };
-export function toggle(k) { if (!S || S.over || S.t <= 0) return; S.tops.has(k) ? S.tops.delete(k) : S.tops.add(k); sfx('ui'); drawMine(); }
+export function toggle(k) { if (!S || S.over) return; S.tops.has(k) ? S.tops.delete(k) : S.tops.add(k); sfx('ui'); drawMine(); }
 export function serve() {
   const p = S?.queue[0]; if (!p || S.over || S.t <= 0) return; const got = [...S.tops].sort(), ok = got.join() === p.o.want.join(); G.player.aim = 0.35;
   if (ok) {

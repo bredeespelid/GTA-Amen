@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { I } from './input.js';
 import { G, clamp, wrap } from './util.js';
 import { MAP, drawMap, route, district, PLACES } from './world.js';
 
@@ -20,10 +21,30 @@ export const objective = (t) => { $('objective').textContent = t || ''; };
 // next: replikken venter på at spilleren går videre.
 export function dialog(who, text, next = false) { G.speaker = text ? who : null; $('next').hidden = !next; $('next').textContent = G.touch ? 'Neste' : 'Neste [E]'; $('dialog').classList.toggle('on', !!text); if (text) { $('dialog').firstElementChild.textContent = who; $('dialog').querySelector('span').textContent = text; } }
 export const timer = (s) => { $('timer').textContent = s === null ? '' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; $('timer').classList.toggle('low', s !== null && s < 15); };
-export const prompt = (t) => { const e = $('prompt'); if (e.textContent !== t) e.textContent = t; };
+// ---------- Knapper som dukker opp når spilleren er nær noe ----------
+// prompt('[E] Gå inn') blir én knapp. choose(liste, tittel) gir flere: {label, sub, off, fn}.
+// Uten [tast] eller «knapp» foran er det bare et hint, for eksempel «Stopp bilen».
+let want = null, shown = '', chosen = null;
+export const prompt = (t) => { want = t ? { text: t } : null; };
+export const hasPrompt = () => !!want;
+export function choose(list, title = '') {
+  want = { list, title }; if (chosen === null) return; const o = list.find((q) => q.label === chosen); chosen = null; if (o && !o.off) o.fn();
+}
+function drawPrompt() {
+  const e = $('prompt'), sig = !want || G.talking ? '' : want.text ? want.text : want.title + want.list.map((o) => `${o.label}|${o.sub}|${o.off}`).join('#'); if (!want?.list) chosen = null; if (sig === shown) return; shown = sig; e.textContent = ''; e.className = ''; if (!sig) return;
+  const button = (label, sub, k, fn, off) => { const b = document.createElement('button'), s = document.createElement('span'); s.textContent = label; if (k && !G.touch) { const q = document.createElement('kbd'); q.textContent = k; b.append(q); } b.append(s); if (sub) { const m = document.createElement('small'); m.textContent = sub; b.append(m); } b.disabled = !!off; b.addEventListener('pointerdown', (v) => { v.preventDefault(); fn(); }); e.append(b); };
+  if (want.text) {
+    const t = want.text, act = /\[F\]|«Bil»|^Gå ut av bilen/.test(t) ? 'enter' : /\[E\]|«Bruk»/.test(t) ? 'use' : null, label = t.replace(/\[\w\]|«Bil»:?|«Bruk»:?/g, '').trim();
+    if (act) button(label[0].toUpperCase() + label.slice(1), '', act === 'use' ? 'E' : 'F', () => I.hit.add(act)); else { e.className = 'hint'; e.textContent = label; } return;
+  }
+  if (want.title) { const h = document.createElement('p'); h.textContent = want.title; e.append(h); } want.list.forEach((o, i) => button(o.label, o.sub, i + 1, () => { chosen = o.label; }, o.off));
+}
+// Talltastene velger blant knappene, og bytter ikke våpen så lenge de er framme.
+addEventListener('keydown', (e) => { const n = /^Digit([1-9])$/.exec(e.code); if (!n || G.mode !== 'play' || !want?.list) return; e.stopImmediatePropagation(); const o = want.list[n[1] - 1]; if (o && !e.repeat) chosen = o.label; }, true);
 
 const v = new THREE.Vector3(), set = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 export function updateHud(dt) {
+  drawPrompt(); document.body.classList.toggle('nearcar', !!G.nearCar && !G.car && !G.inside); set('carbtn', G.car ? 'Gå ut' : 'Bil');
   const s = G.save, f = G.focus, n = Math.floor(G.sin); set('kr', `kr ${s.kr.toLocaleString('nb-NO')}`); set('points', `${s.points.toLocaleString('nb-NO')} nåde`); set('rank', rank(s.points));
   const h = Math.floor(G.hour), m = Math.floor((G.hour % 1) * 60); set('clock', `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
   const st = $('sins'); if (st.dataset.n !== String(n) || G.evading !== st.evading) { st.dataset.n = n; st.evading = G.evading; st.innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}">✝</i>`).join(''); st.className = n ? (G.evading ? 'show evade' : 'show') : ''; }
@@ -72,7 +93,7 @@ export function drawBigMap(cv, reset) {
   const T = G.target; if (T) { g.strokeStyle = '#ff5db1'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); route(me(), T).forEach((p, i) => { const q = at({ x: p[0], z: p[1] }); i ? g.lineTo(...q) : g.moveTo(...q); }); g.stroke(); }
   for (const [k, t, c] of FIX) icon(g, ...at(PLACES[k]), t, 10, c); for (const s of SIDE) icon(g, ...at(s), s.icon, 12, s.color); g.font = '700 16px "Barlow Condensed"'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 3;
   for (const k of ['church', 'park', 'mammon', 'gas', 'stave', 'ark', 'bonnpris', 'remi', 'nadesen', 'kana', 'aldershjem', 'bedehus', 'beach', 'jump']) { const p = PLACES[k], [x, y] = at(p); g.strokeText(p.name, x, y - 15); g.fillText(p.name, x, y - 15); }
-  for (const p of SIDE) { const [x, y] = at(p); g.strokeText(p.name, x, y - 17); g.fillText(p.name, x, y - 17); }
+  for (const p of SIDE) { const [x, y] = at(p); g.strokeText(p.name, x, y + 27); g.fillText(p.name, x, y + 27); }
   if (T) { g.beginPath(); g.arc(...at(T), 8, 0, 7); g.fillStyle = '#ff5db1'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
   g.translate(...at(me())); g.rotate(Math.PI - G.focus.h); g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 6); g.lineTo(-10, 11); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke();
 }

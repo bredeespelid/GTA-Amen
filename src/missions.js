@@ -4,7 +4,7 @@ import { I, tap } from './input.js';
 import { PLACES, SHOPS, books, groundH, roadPos, WATER } from './world.js';
 import { makePerson, removePerson, LOOKS, addPoints, setSin, randomLook } from './people.js';
 import { makeCar, removeCar, join } from './cars.js';
-import { popup, toast, big, bigOff, dialog, objective, timer, prompt, bubble, RANKS } from './hud.js';
+import { popup, toast, big, bigOff, dialog, objective, timer, prompt, hasPrompt, bubble, RANKS } from './hud.js';
 import { sfx } from './audio.js';
 
 class Fail extends Error {}
@@ -123,7 +123,7 @@ export function updateMissions(dt) {
   if (G.bigT > 0 && (G.bigT -= dt) <= 0 && !G.over) bigOff();
   // Butikker og skriftestol
   shopNear = null; const f = G.focus; for (const k of SHOPS) if (dist(f, PLACES[k]) < 5) shopNear = k;
-  if (shopNear && G.car && shopNear === 'gas') { if (G.car.hp < 100 && Math.abs(G.car.f) < 2) { prompt(`${key('E', '«Bruk»:')} Reparer bilen (60 kr)`); if (tap('use')) { if (G.save.kr >= 60) { G.save.kr -= 60; G.car.hp = 100; G.car.told = false; sfx('win'); popup('Som ny! Gjenfødt, faktisk.', '#9dffb0'); } else popup('Ikke nok kollekt', '#ff9f9f'); } } } else if (!G.car && G.save.church.bod && G.save.waffles < 20 && Math.hypot(f.x + 28.5, f.z + 13) < 3) { G.save.waffles = 20; sfx('coin'); popup('Vaffelboden: fylt til 20!', '#ffc04d'); } else if (!G.car && dist(f, PLACES.confess) < 2.6 && G.sin > 0) { prompt(`${key('E', '«Bruk»:')} Skrift dine synder`); if (tap('use')) { setSin(0); G.sin = 0; sfx('amen'); popup('Alt er tilgitt!', '#9dffb0'); } } else if (!G.car && G.nearCar && !G.talking && !document.getElementById('prompt').textContent && !G.nearCar.locked) prompt((G.touch ? '«Bil»: ' : '[F] ') + (G.nearCar.driver === 'npc' ? 'Lån bilen' : 'Sett deg inn') + (G.touch ? '' : ` (${G.nearCar.T.name})`));
+  if (shopNear && G.car && shopNear === 'gas') { if (G.car.hp < 100 && Math.abs(G.car.f) < 2) { prompt(`${key('E', '«Bruk»:')} Reparer bilen (60 kr)`); if (tap('use')) { if (G.save.kr >= 60) { G.save.kr -= 60; G.car.hp = 100; G.car.told = false; sfx('win'); popup('Som ny! Gjenfødt, faktisk.', '#9dffb0'); } else popup('Ikke nok kollekt', '#ff9f9f'); } } } else if (!G.car && G.save.church.bod && G.save.waffles < 20 && Math.hypot(f.x + 28.5, f.z + 13) < 3) { G.save.waffles = 20; sfx('coin'); popup('Vaffelboden: fylt til 20!', '#ffc04d'); } else if (!G.car && dist(f, PLACES.confess) < 2.6 && G.sin > 0) { prompt(`${key('E', '«Bruk»:')} Skrift dine synder`); if (tap('use')) { setSin(0); G.sin = 0; sfx('amen'); popup('Alt er tilgitt!', '#9dffb0'); } } else if (!G.car && G.nearCar && !G.talking && !hasPrompt() && !G.nearCar.locked) prompt((G.touch ? '«Bil»: ' : '[F] ') + (G.nearCar.driver === 'npc' ? 'Lån bilen' : 'Sett deg inn') + (G.touch ? '' : ` (${G.nearCar.T.name})`));
   if (G.finale) { G.finale.t += dt; for (const p of G.people) if (p !== G.player && !p.car && p.state !== 'fall') p.dance = Math.max(p.dance, 0.5); }
 }
 export function unlocks() { if (G.save.unlocked && !G.cars.some((c) => c.type === 'lam' && c.keep)) makeCar('lam', -112, 68, Math.PI / 2, { keep: { x: -112, z: 68 } }); }

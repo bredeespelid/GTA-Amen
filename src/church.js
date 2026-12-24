@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { G, dist, pick, clamp, writeSave } from './util.js';
+import { G, dist, pick, writeSave } from './util.js';
 import { Geo, U } from './gfx.js';
 import { PLACES, addBoxCollider, groundH } from './world.js';
 import { makePerson, removePerson, randomLook, LOOKS } from './people.js';
@@ -9,7 +9,6 @@ import { popup } from './hud.js';
 import { sfx } from './audio.js';
 
 // Menigheten vokser med hver person du velsigner. Kollekten brukes på kirken.
-const $ = (id) => document.getElementById(id);
 export const members = () => G.save.blessed + G.save.members;
 const SIZE = [[0, 'Tre gamle damer og en katt'], [10, 'Første benk er full'], [25, 'Folk må dele salmebok'], [50, 'Ståplass i midtgangen'], [100, 'Kø helt til Torget'], [200, 'Vekkelse i hele Nådevik'], [400, 'Større enn Brann stadion']];
 export const UPGRADES = [
@@ -29,7 +28,6 @@ export function initChurch() {
   g = new Geo(); const x = -28.5, z = -14.6; g.box(x, 0.15, z, 3.6, 1.1, 1.4, 0xd8336f); g.box(x, 1.25, z, 3.8, 0.1, 1.6, 0xfff2d8); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) g.box(x + a * 1.7, 0.15, z + b * 0.65, 0.1, 2.6, 0.1, 0xffffff); g.gable(x, 2.7, z, 3.9, 0.8, 2, 0xffc04d, 'x', 0xffc04d, 0.25); for (let i = 0; i < 4; i++) g.cyl(x - 1.2 + i * 0.8, 1.35, z, 0.27, 0.27, 0.08 + (i % 3) * 0.07, 5, 0xd99a3f); add('bod', g.mesh(new THREE.MeshLambertMaterial({ vertexColors: true })));
   const beam = new THREE.Group(), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { night: U.night }, vertexShader: 'varying float y; void main(){ y=uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float y; uniform float night; void main(){ gl_FragColor=vec4(vec3(1.,.88,.6),pow(1.-y,1.5)*.3*night); }' });
   for (const [dx, y] of [[0, 34], [-10, 21], [10, 21]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(9, 0.8, 170, 20, 1, true).translate(0, 85, 0), m); b.position.set(cx + dx, y, cz + 22); b.userData.s = dx || 4; beam.add(b); } add('lys', beam);
-  $('churchclose').onclick = () => G.resume(); lvl = 0; for (const [k, l] of LEVELS.entries()) { const b = document.createElement('button'); b.textContent = l.name; b.onclick = () => { lvl = k; ui(); }; $('olevels').append(b); }
 }
 export function updateChurch(dt) {
   for (const k in vis) vis[k].visible = has(k) && (k !== 'lys' || G.night > 0.05); if (vis.lys.visible) vis.lys.children.forEach((b, i) => { b.rotation.z = Math.sin(G.t * 0.35 + i * 2) * 0.35; b.rotation.x = Math.cos(G.t * 0.28 + i) * 0.3; });
@@ -42,10 +40,14 @@ export function updateChurch(dt) {
 }
 G.collection = () => { const n = Math.min(has('tak') ? 160 : 80, Math.floor(members() * 0.5) * (has('tak') ? 2 : 1)); if (n > 0) { G.save.kr += n; popup(`Kollekt: +${n} kr`, '#a9f0b0'); } };
 export function spawnBus() { if (has('buss') && !G.cars.some((c) => c.type === 'buss' && c.boost)) makeCar('buss', -78, -36, Math.PI, { keep: { x: -78, z: -36 }, boost: 1.55, color: 0xffd8ea }); }
-G.openChurch = () => { G.mode = 'shop'; document.exitPointerLock?.(); $('church').classList.add('on'); ui(); };
-function ui() {
-  const m = members(), i = SIZE.filter((s) => m >= s[0]).length, n = SIZE[i]; $('cmem').textContent = m; $('csize').textContent = SIZE[i - 1][1]; $('cnext').textContent = n ? `${n[0] - m} til før: ${n[1]}` : 'Dere har velsignet omtrent alle'; $('cbar').style.width = (n ? clamp((m - SIZE[i - 1][0]) / (n[0] - SIZE[i - 1][0]), 0.02, 1) * 100 : 100) + '%'; $('ckr').textContent = `kr ${G.save.kr.toLocaleString('nb-NO')}`;
-  [...$('olevels').children].forEach((b, k) => b.classList.toggle('sel', k === lvl)); const row = (box, title, sub, end, off, fn) => { const b = document.createElement('button'), s = document.createElement('span'), t = document.createElement('b'), l = document.createElement('small'), e = document.createElement('em'); b.className = 'good'; t.textContent = title; l.textContent = sub; e.textContent = end; s.append(t, l); b.append(s, e); b.disabled = off; b.onclick = fn; box.append(b); };
-  $('hymns').textContent = ''; for (const h of HYMNS) { const st = G.save.organ[h.id + lvl] || 0; row($('hymns'), h.name, h.sub, st ? '✝'.repeat(st) : 'Spill', false, () => startOrgan(h, lvl)); }
-  $('upgrades').textContent = ''; for (const u of UPGRADES) { const own = has(u.id), lock = m < u.need; row($('upgrades'), u.name, u.sub, own ? 'Kjøpt' : lock ? `${u.need} medlemmer` : `${u.kr} kr`, own || lock || G.save.kr < u.kr, () => { G.save.kr -= u.kr; G.save.church[u.id] = 1; sfx('win'); if (u.id === 'buss') spawnBus(); writeSave(); ui(); }); }
-}
+// Knappene ved orgelet og kollektbøssa
+export const organMenu = () => [
+  ...HYMNS.map((h) => { const st = G.save.organ[h.id + lvl] || 0; return { label: h.name, sub: st ? '✝'.repeat(st) : 'Spill', fn: () => startOrgan(h, lvl) }; }),
+  { label: `Nivå: ${LEVELS[lvl].name}`, sub: 'Bytt', fn: () => { lvl = (lvl + 1) % LEVELS.length; sfx('ui'); } },
+];
+export const boxTitle = () => { const m = members(), n = SIZE.find((s) => s[0] > m); return `${m} i menigheten${n ? `. ${n[0] - m} til: ${n[1]}` : ''}`; };
+export const boxMenu = () => {
+  const list = UPGRADES.filter((u) => !has(u.id)).map((u) => { const lock = members() < u.need; return { label: u.name, sub: lock ? `${u.need} medlemmer` : `${u.kr} kr`, off: lock, fn: () => {
+    if (G.save.kr < u.kr) { popup('Ikke nok kollekt', '#ff9f9f'); sfx('fail'); return; } G.save.kr -= u.kr; G.save.church[u.id] = 1; sfx('win'); popup(`${u.name}: ${u.sub}`, '#9dffb0'); if (u.id === 'buss') spawnBus(); writeSave(); } }; });
+  return list.length ? list : [{ label: 'Alt er bygd. Takk og pris!', off: true }];
+};
