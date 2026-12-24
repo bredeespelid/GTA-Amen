@@ -112,6 +112,7 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/interior.js` | Dører, inn og ut |
 | `src/rooms.js`, `roomkit.js` | Rommene og møblene |
 | `src/church.js` | Menighet og oppgraderinger |
+| `src/face.js` | Formene til ansikt, skjegg, hår og munn |
 | `src/figure.js` | Tegner og beveger menneskene |
 | `src/audio.js` | Lydeffekter og radio, alt syntetisert |
 | `src/gfx.js` | Himmel, vann, vær, partikler |

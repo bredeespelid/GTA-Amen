@@ -3,14 +3,16 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { G, clamp, damp } from './util.js';
 import { Batch, fx } from './gfx.js';
 import { groundH } from './world.js';
+import { headGeo, beardGeo, HAIR, lipsGeo, openGeo, faceZ } from './face.js';
 
 // Tegner menneskene. Alle deler er instansierte former, og skjelettet regnes ut her.
 // Nær kameraet får folk ansikt, tommel og detaljer. Langt unna tegnes bare det som synes.
-let caps, boxes, balls, cones, halos, torsos, rings, hairs, smiles;
+let caps, boxes, balls, cones, halos, torsos, rings, hairs, smiles, heads, beards, lips, opens, grins, rims; const locks = {}, all = [];
+const EX = 0.054, EY = 0.768, EZ = faceZ(EX, EY - 0.75), BZ = faceZ(0.054, 0.062), NZ = faceZ(0, 0.022), MZ = faceZ(0, -0.076); // øyne, bryn, neserot og munn på ansiktet
 export function initFigures() {
   const m = () => fx(new THREE.MeshLambertMaterial({ color: 0xffffff }), { rim: 1 }), two = () => fx(new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), { rim: 1 });
   const cap = new THREE.CapsuleGeometry(0.5, 2, 4, 10); cap.scale(1, 1 / 3, 1); caps = new Batch(cap, m(), 1600);
-  boxes = new Batch(new RoundedBoxGeometry(1, 1, 1, 2, 0.22), m(), 1800); balls = new Batch(new THREE.SphereGeometry(0.5, 14, 10), m(), 2600);
+  boxes = new Batch(new RoundedBoxGeometry(1, 1, 1, 2, 0.22), m(), 1800); balls = new Batch(new THREE.SphereGeometry(0.5, 14, 10), m(), 3200);
   cones = new Batch(new THREE.CylinderGeometry(0.32, 0.5, 1, 16), m(), 220);
   halos = new Batch(new THREE.TorusGeometry(0.2, 0.025, 6, 22).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.7, 0.7) }), 160, false);
   // Overkropp: smal midje, bred brystkasse og runde skuldre
@@ -18,7 +20,12 @@ export function initFigures() {
   rings = new Batch(new THREE.CylinderGeometry(0.5, 0.5, 1, 16), m(), 500);
   hairs = new Batch(new THREE.SphereGeometry(0.5, 16, 9, 0, Math.PI * 2, 0, Math.PI * 0.5).rotateX(-0.5), two(), 220);
   smiles = new Batch(new THREE.TorusGeometry(0.5, 0.14, 5, 9, Math.PI).rotateZ(Math.PI), two(), 500, false);
-  for (const b of [caps, boxes, balls, cones, halos, torsos, rings, hairs]) b.m.userData.mirror = 2; // folk speiles i vått føre på høy
+  const v = (side) => fx(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: side ?? THREE.FrontSide }), { rim: 1 });
+  heads = new Batch(headGeo(), v(), 140); beards = new Batch(beardGeo(), v(), 70); for (const k in HAIR) locks[k] = new Batch(HAIR[k](), v(THREE.DoubleSide), 160, false);
+  lips = { smil: lipsGeo(0.017, 0.037), rolig: lipsGeo(0.0045, 0.033), alvor: lipsGeo(-0.001, 0.031), sur: lipsGeo(-0.012, 0.032) }; for (const k in lips) lips[k] = new Batch(lips[k], v(THREE.DoubleSide), 140, false); opens = new Batch(openGeo(false), v(THREE.DoubleSide), 60, false); grins = new Batch(openGeo(true), v(THREE.DoubleSide), 80, false);
+  rims = new Batch(new THREE.TorusGeometry(0.5, 0.055, 6, 24), m(), 120, false);
+  all.push(rims, caps, boxes, balls, cones, halos, torsos, rings, hairs, smiles, heads, beards, opens, grins, ...Object.values(locks), ...Object.values(lips));
+  for (const b of [caps, boxes, balls, cones, halos, torsos, rings, hairs, heads, beards, ...Object.values(locks)]) b.m.userData.mirror = 2; // folk speiles i vått føre på høy
 }
 const cc = new Map(), col = (h) => { let c = cc.get(h); if (!c) cc.set(h, (c = new THREE.Color(h))); return c; };
 const A = new THREE.Matrix4(), B = new THREE.Matrix4(), H = new THREE.Matrix4(), M = new THREE.Matrix4(), L = new THREE.Matrix4(), T = new THREE.Matrix4(), E = new THREE.Euler();
@@ -108,36 +115,44 @@ export function drawPerson(p, d = 0) {
   put(caps, B, 0, 0.61, 0, 0.115, 0.17, 0.115, skin);
   // Hodet
   E.set(j[HP], j[HY], 0); T.makeRotationFromEuler(E); T.setPosition(0, 0.6, 0); H.multiplyMatrices(B, T); T.makeTranslation(0, -0.56, 0); H.multiply(T);
-  put(balls, H, 0, 0.75, 0, 0.27, 0.31, 0.29, skin); const film = p.kind === 'actor'; if (mid) { if (!film || k.beard) put(balls, H, 0, 0.675, 0.03, 0.2, 0.17, 0.21, skin); put(balls, H, 0, 0.72, 0.15, 0.042, 0.06, 0.055, skin); }
-  const F = p.feel && FEEL[p.feel]; if (F) st.mood = F[0]; const talk = p.talk > G.t || (G.speaker && (G.speaker === p.name || G.speaker === k.name));
-  if (mid) { const blink = (t * 0.27) % 1 > 0.965 || st.mood === 2 ? 0.16 : 1; for (const s of [-1, 1]) { put(balls, H, s * 0.057, 0.768, 0.128, 0.052, 0.056 * blink, 0.032, 0xffffff); put(balls, H, s * 0.055, 0.767, 0.139, 0.028, 0.036 * blink, 0.022, k.iris || 0x2a1a12); if (film && blink === 1) put(balls, H, s * 0.057, ['undrer', 'glad'].includes(p.feel) ? 0.797 : 0.788, 0.127, 0.058, 0.032, 0.036, skin, 0.12); } }
-  if (near) {
-    const sad = st.mood < 0 && !F, brow = k.hair ?? 0x5a4030, up = st.mood > 0 || talk ? 0.01 : 0; for (const s of [-1, 1]) { put(boxes, H, s * 0.058, 0.815 + up + (F ? F[1] : 0), 0.133, 0.062, 0.015, 0.022, brow === 0xe9e4da ? 0xbdb6a8 : brow, 0, s * (F ? F[2] : sad ? -0.4 : p.kind === 'verge' ? 0.3 : -0.1)); put(balls, H, s * 0.137, 0.74, -0.005, 0.035, 0.07, 0.05, skin); }
-    const mz = k.beard ? 0.163 : 0.128; if (talk || st.mood === 2 || sad) put(balls, H, 0, 0.665, mz, 0.07, talk ? 0.018 + Math.abs(Math.sin(t * 13) * Math.sin(t * 5.1)) * 0.05 : 0.05, 0.03, 0x6a1f24); else if (F) put(smiles, H, 0, F[3] < 0 ? 0.66 : 0.676, mz, F[4], F[3], 0.06, 0x8f3f3c); else put(smiles, H, 0, 0.676, mz, 0.085, p.blessed || st.mood ? 0.055 : 0.028, 0.06, 0x8f3f3c);
-    if (k.glasses) { for (const s of [-1, 1]) put(smiles, H, s * 0.058, 0.768, 0.148, 0.085, 0.07, 0.05, 0x22222a), put(smiles, H, s * 0.058, 0.768, 0.148, 0.085, -0.07, 0.05, 0x22222a); put(boxes, H, 0, 0.775, 0.152, 0.03, 0.012, 0.012, 0x22222a); }
-  }
-  hair(k, mid);
-  if (k.shades) put(boxes, H, 0, 0.77, 0.14, 0.21, 0.06, 0.04, 0x111111);
+  const F = p.feel && FEEL[p.feel]; if (F) st.mood = F[0]; const talk = p.talk > G.t || (G.speaker && (G.speaker === p.name || G.speaker === k.name)), her = k.her ?? (k.long || ['long', 'bob', 'bun', 'braids'].includes(k.hs)), hw = her ? 0.965 : 1.03;
+  if (near) face(p, k, st, F, t, talk, her, hw); else { put(balls, H, 0, 0.75, 0, 0.27, 0.31, 0.29, skin); if (mid) { put(balls, H, 0, 0.67, 0.02, 0.2, 0.17, 0.21, skin); put(balls, H, 0, 0.718, 0.145, 0.034, 0.05, 0.05, skin); for (const s of [-1, 1]) { put(balls, H, s * EX, EY, 0.126, 0.05, 0.042, 0.03, 0xffffff); put(balls, H, s * EX, EY, 0.136, 0.028, 0.032, 0.02, k.iris || 0x2a1a12); } } }
+  hair(k, mid, near, hw);
+  if (k.shades) { for (const s of [-1, 1]) { put(boxes, H, s * 0.055, 0.768, EZ + 0.022, 0.088, 0.056, 0.02, 0x0c0c0e, 0, -s * 0.06); put(boxes, H, s * 0.126, 0.778, 0.062, 0.006, 0.01, 0.13, 0x0c0c0e); } put(boxes, H, 0, 0.782, EZ + 0.026, 0.05, 0.009, 0.012, 0x0c0c0e); }
   if (p.blessed || p.halo) put(halos, H, 0, 1.1 + Math.sin(t * 3) * 0.02, 0, 1, 1, 1, 0xffffff);
   // Armer og hender
   const sl = k.sleeve ?? top, sh = k.vest ? k.sleeve : top; for (const s of [-1, 1]) { const i = s < 0 ? 0 : 1, sx = s * 0.208 * (0.4 + fat * 0.6), v = reach(p.grip?.find((g) => g.s === s), sx, j[AL + i], s * j[ZL + i], j[EL + i]); limb(B, sx, 0.5, 0, v.r, v.z, 0.29, v.e, 0.25, 0.062, 0.047, sh, sl); put(balls, A, 0, -0.3, 0.005, 0.07, 0.13, 0.1, k.gloves ?? skin); if (near) { put(balls, A, -s * 0.03, -0.275, 0.045, 0.035, 0.085, 0.04, k.gloves ?? skin, -0.4); if (sl !== skin) put(rings, A, 0, -0.245, 0, 0.105, 0.03, 0.105, k.cuff ?? sl); } if (s > 0 && st.act === 'phone') put(boxes, A, -0.045, -0.33, 0.01, 0.03, 0.17, 0.08, 0x15151a); }
 }
-function hair(k, mid) {
+const mixc = new Map(), blend = (a, b, f) => { const q = a * 31 + b * 7 + f; let c = mixc.get(q); if (c === undefined) { const m = (n) => Math.round(((a >> n) & 255) * (1 - f) + ((b >> n) & 255) * f); mixc.set(q, (c = (m(16) << 16) | (m(8) << 8) | m(0))); } return c; };
+// Ansiktet på nært hold: modellert hode, øyne med lokk og vipper, bryn, lepper og ører.
+function face(p, k, st, F, t, talk, her, hw) {
+  const skin = k.skin, laugh = st.mood === 2, sad = st.mood < 0 && !F, cyc = (t * 0.27) % 1, shut = laugh ? 0.55 : cyc > 0.965 ? 1 : 0, wide = p.feel === 'undrer' ? 0.006 : p.feel === 'glad' ? 0.002 : p.feel === 'sint' ? -0.003 : 0, dark = blend(skin, 0x1c0f0a, her ? 0.86 : 0.55), up = (st.mood > 0 || talk ? 0.004 : 0) + (F ? F[1] * 0.6 : 0);
+  put(heads, H, 0, 0.75, 0, hw, 1, 1, skin);
+  for (const s of [-1, 1]) {
+    const x = s * EX * hw; put(balls, H, x, EY, EZ - 0.004, 0.05, 0.039, 0.032, 0xf4f1ec); put(balls, H, x - s * 0.001, EY, EZ + 0.0055, 0.027, 0.029, 0.0145, k.iris || 0x3a2416); put(balls, H, x - s * 0.001, EY, EZ + 0.0095, 0.0135, 0.0145, 0.009, 0x080607); put(balls, H, x + 0.005, EY + 0.0065, EZ + 0.0125, 0.0062, 0.0062, 0.0035, 0xffffff);
+    const ly = EY + 0.0205 + wide - shut * 0.0165, lh = 0.03 + shut * 0.022; put(balls, H, x, ly, EZ - 0.002 + shut * 0.002, 0.06, lh, 0.036, blend(skin, 0x7a4030, 0.1), 0.1); put(balls, H, x, EY - 0.0235 + (st.mood > 0 ? 0.0035 : 0), EZ - 0.0045, 0.056, 0.02, 0.028, skin);
+    put(smiles, H, x, ly - lh * 0.36 - shut * 0.004, EZ + 0.011, 0.054, shut > 0.8 ? 0.012 : -0.017, 0.05, dark); if (her) put(balls, H, x + s * 0.0275, ly - 0.009, EZ + 0.004, 0.016, 0.006, 0.01, dark, 0, s * 0.5);
+    const base = k.hair ?? 0x5a4030, brow = blend(base, base > 0xb0a090 ? 0x8a7f70 : 0x20120a, 0.25), tl = F ? F[2] * (F[2] < 0 && F[2] > -0.4 ? 0.3 : 0.9) : sad ? -0.4 : p.kind === 'verge' ? 0.3 : 0, a = s * tl, th = her ? 0.8 : 1.15; put(boxes, H, s * 0.043 * hw, 0.812 + up - (F ? F[2] * 0.012 : 0), BZ + 0.002, 0.036, 0.0125 * th, 0.013, brow, 0, a); put(boxes, H, s * 0.0725 * hw, 0.8125 + up + (F ? F[2] * 0.01 : 0), BZ - 0.0085, 0.032, 0.0085 * th, 0.013, brow, 0, a - s * 0.2);
+    put(balls, H, s * 0.133 * hw, 0.752, -0.008, 0.03, 0.068, 0.046, skin, 0.15, -s * 0.16); put(balls, H, s * 0.143 * hw, 0.754, 0.001, 0.014, 0.04, 0.024, blend(skin, 0x8a3a30, 0.28), 0.15, -s * 0.16);
+  }
+  const lip = blend(skin, her ? 0xa82a3c : 0x9a4038, her ? 0.55 : 0.3), my = 0.75 - 0.076, amp = Math.abs(Math.sin(t * 13) * Math.sin(t * 5.1));
+  if (talk) put(opens, H, 0, my, MZ, hw * (0.86 - amp * 0.16), 0.3 + amp * 1.0, 1, lip); else if (laugh) put(grins, H, 0, my + 0.002, MZ, hw * 1.12, 1.25, 1, lip); else put(lips[sad || (F && F[3] < 0) ? 'sur' : F ? (F[3] > 0.04 ? 'smil' : F[3] > 0.012 ? 'rolig' : 'alvor') : p.blessed || st.mood > 0 ? 'smil' : 'rolig'], H, 0, 0.75, 0, hw, 1, 1, lip);
+  if (k.glasses) { const gz = EZ + 0.024; for (const s of [-1, 1]) { put(rims, H, s * 0.055, EY, gz, 0.076, 0.062, 0.07, 0x2a2228); put(boxes, H, s * 0.122 * hw, EY + 0.006, 0.062, 0.006, 0.008, 0.13, 0x22222a, 0, 0); } put(boxes, H, 0, EY + 0.008, Math.max(gz, NZ + 0.004), 0.034, 0.007, 0.007, 0x22222a); }
+}
+function hair(k, mid, near, hw) {
   const c = k.hair, hatted = k.lue || k.hat || k.mitra;
   if (c !== null && c !== undefined) {
-    const s = k.hs || (k.long ? 'long' : 'short'); if (s !== 'bald') put(hairs, H, 0, 0.755, -0.012, 0.315, hatted ? 0.31 : 0.35, 0.335, c); else for (const e of [-1, 1]) put(balls, H, e * 0.115, 0.75, -0.05, 0.07, 0.14, 0.16, c);
-    if (s === 'short' && !hatted && mid) { put(balls, H, 0.035, 0.89, 0.075, 0.23, 0.09, 0.15, c, 0.3, -0.15); }
-    if (s === 'long') { put(boxes, H, 0, 0.64, -0.105, 0.29, 0.42, 0.12, c); if (mid) for (const e of [-1, 1]) put(caps, H, e * 0.135, 0.68, -0.02, 0.07, 0.3, 0.12, c); }
-    if (s === 'bob') { put(balls, H, 0, 0.72, -0.05, 0.35, 0.33, 0.3, c); }
+    const s = k.hs || (k.long ? 'long' : 'short'), form = s === 'bald' ? 'krans' : s === 'long' || s === 'bob' ? s : hatted || s === 'bun' || s === 'pony' || s === 'braids' ? 'tight' : s;
+    if (mid) put(locks[form], H, 0, 0.75, 0, hw, 1, 1, c); else { if (s !== 'bald') put(hairs, H, 0, 0.755, -0.012, 0.315, hatted ? 0.31 : 0.35, 0.335, c); if (s === 'long') put(boxes, H, 0, 0.64, -0.105, 0.29, 0.42, 0.12, c); if (s === 'bob') put(balls, H, 0, 0.72, -0.05, 0.35, 0.33, 0.3, c); }
     if (s === 'bun') { if (!hatted) put(balls, H, 0, 0.95, -0.08, 0.16, 0.15, 0.16, c); } if (s === 'pony') { put(caps, H, 0, 0.7, -0.2, 0.09, 0.34, 0.09, c, 0.25); }
-    if (s === 'braids') for (const e of [-1, 1]) { for (let i = 0; i < (mid ? 4 : 2); i++) put(balls, H, e * 0.15, 0.68 - i * 0.075, 0.03 + i * 0.012, 0.075, 0.095, 0.075, c); }
-    if (s === 'curly' && !hatted) for (let i = 0; i < (mid ? 11 : 5); i++) { const a = i * 2.4, y = 0.98 - i * 0.022, r = 0.05 + i * 0.011; put(balls, H, Math.cos(a) * r, y, Math.sin(a) * r - 0.045, 0.16, 0.15, 0.16, c); }
+    if (s === 'braids') for (const e of [-1, 1]) { for (let i = 0; i < (mid ? 9 : 2); i++) put(balls, H, e * (0.128 + (mid ? (i % 2 ? 0.007 : -0.007) : 0.02)), 0.7 - i * (mid ? 0.034 : 0.12), 0.0 + Math.min(i, 5) * 0.012, 0.05 - i * 0.0018, mid ? 0.062 : 0.16, 0.05 - i * 0.0018, c, 0, e * (i % 2 ? 0.5 : -0.5)); if (near) put(rings, H, e * 0.128, 0.405, 0.06, 0.034, 0.016, 0.034, 0xd0303c); }
+    if (s === 'curly' && !hatted && !mid) for (let i = 0; i < 5; i++) { const a = i * 2.4, r = 0.05 + i * 0.011; put(balls, H, Math.cos(a) * r, 0.98 - i * 0.022, Math.sin(a) * r - 0.045, 0.16, 0.15, 0.16, c); }
   }
-  if (k.beard) { put(balls, H, 0, 0.65, 0.055, 0.215, 0.17, 0.2, k.beard); if (mid) put(balls, H, 0, 0.698, 0.135, 0.11, 0.028, 0.04, k.beard); }
+  if (k.beard) { if (near) put(beards, H, 0, 0.75, 0, hw, 1, 1, k.beard); else put(balls, H, 0, 0.65, 0.05, 0.215, 0.17, 0.2, k.beard); }
   if (k.lue) { put(hairs, H, 0, 0.79, -0.012, 0.35, 0.36, 0.36, k.lue); put(rings, H, 0, 0.845, -0.01, 0.325, 0.055, 0.34, k.lue2 ?? 0xf2efe6, -0.12); put(balls, H, 0, 0.99, -0.06, 0.1, 0.1, 0.1, 0xffffff); }
   if (k.hat) { put(rings, H, 0, 0.885, 0, 0.48, 0.02, 0.48, k.hat); put(rings, H, 0, 0.955, 0, 0.29, 0.14, 0.3, k.hat); } if (k.mitra) { put(boxes, H, 0, 1.01, 0, 0.28, 0.32, 0.2, k.mitra); put(boxes, H, 0, 1.01, 0, 0.05, 0.33, 0.21, 0xffd23f); }
 }
 export const drawBall = (x, y, z, sx, sy, sz, c, r = 0) => { E.set(r, r * 0.7, 0); qa.setFromEuler(E); M.compose(pv.set(x, y, z), qa, sv.set(sx, sy, sz)); balls.add(M, col(c)); };
 export const drawBox = (x, y, z, sx, sy, sz, c, r = 0, ry = 0) => { E.set(r, ry, 0); qa.setFromEuler(E); M.compose(pv.set(x, y, z), qa, sv.set(sx, sy, sz)); boxes.add(M, col(c)); };
-export const figureLoad = () => [caps, boxes, balls, cones, halos, torsos, rings, hairs, smiles].map((b) => [b.m.count, b.max]);
-export function flushPeople() { for (const b of [caps, boxes, balls, cones, halos, torsos, rings, hairs, smiles]) b.flush(); }
+export const figureLoad = () => all.map((b) => [b.m.count, b.max]);
+export function flushPeople() { for (const b of all) b.flush(); }

@@ -10,7 +10,7 @@ const SKIN = [0xe3ab82, 0xd99e72, 0xeabb96, 0xc98d62, 0x8a5a3c, 0x5c3a28, 0xdba5
 const HAIR = [0xe8cf8a, 0x3a2618, 0x7a4a26, 0x1c1614, 0xb8622e, 0x9a9a9a, 0xe9e4da];
 export const LOOKS = {
   jonas: { skin: 0xe3ab82, hair: 0xb8803a, beard: 0xa87434, shirt: 0x1f3557, band: 0xf2f2f2, band2: 0xd0303c, pants: 0x3a4150, shoes: 0x7a4a26, iris: 0x3a6a8a, wide: 1.04 },
-  lydia: { skin: 0xc98d62, hair: 0x2a1a14, long: true, shirt: 0xd8336f, band: 0xffd166, pants: 0x2b2d42, shoes: 0xf2f2f2, size: 0.96, wide: 0.92 },
+  lydia: { skin: 0xc98d62, hair: 0x2a1a14, long: true, her: true, iris: 0x4a2a16, shirt: 0xd8336f, band: 0xffd166, pants: 0x2b2d42, shoes: 0xf2f2f2, size: 0.96, wide: 0.92 },
   bodil: { name: 'Biskop Bodil', skin: 0xeabb96, hair: 0xe9e4da, hs: 'bob', glasses: true, shirt: 0x7a2a8c, robe: true, stole: 0xffd23f, mitra: 0xf6f1e4, pants: 0x222222, iris: 0x4a7a9a },
   verge: { skin: 0xe3ab82, hair: 0x3a2618, shirt: 0xf2efe6, jacket: 0x17171c, collar: 0xffffff, pants: 0x17171c, hat: 0x111114, shades: true, wide: 1.08 },
   mammon: { name: 'Magnus Mammon', skin: 0xd99e72, hair: 0x1c1614, shirt: 0xffffff, jacket: 0xd4a017, scarf: 0x8a1f2a, pants: 0xb88a12, shades: true, size: 1.06, wide: 1.2 },
@@ -18,7 +18,7 @@ export const LOOKS = {
 };
 const chance = (n) => Math.random() < n;
 export function randomLook() {
-  const cold = G.weather === 'snow', her = chance(0.5), l = { skin: pick(SKIN), hair: pick(HAIR), iris: pick([0x3a6a8a, 0x4a7a4a, 0x3a2416, 0x2a1a12]), size: rand(0.9, 1.07), wide: pick([0.88, 0.94, 1, 1, 1.06, 1.16, 1.28]), shoes: pick([0x2a2622, 0x7a4a26, 0xf2f2f2, 0xc0392b, 0x2d6a8f]) };
+  const cold = G.weather === 'snow', her = chance(0.5), l = { her, skin: pick(SKIN), hair: pick(HAIR), iris: pick([0x3a6a8a, 0x4a7a4a, 0x3a2416, 0x2a1a12]), size: rand(0.9, 1.07), wide: pick([0.88, 0.94, 1, 1, 1.06, 1.16, 1.28]), shoes: pick([0x2a2622, 0x7a4a26, 0xf2f2f2, 0xc0392b, 0x2d6a8f]) };
   l.hs = her ? pick(['long', 'long', 'bun', 'bob', 'pony', 'braids', 'curly']) : pick(['short', 'short', 'short', 'curly', 'bald', 'pony']); if (!her && chance(0.35)) l.beard = l.hair; if (chance(0.2)) l.glasses = true;
   const r = Math.random();
   if (r < 0.06) return { ...l, shirt: 0x15151a, pants: 0x15151a, robe: true, ruff: true, shoes: 0x15151a }; // prest med pipekrage
