@@ -43,7 +43,8 @@ export function step(real) {
   const playing = G.mode === 'play', dt = G.over ? real * 0.3 : real; G.dt = G.mode === 'pause' || G.mode === 'shop' ? 0 : dt;
   if (G.mode !== 'pause' && G.mode !== 'shop') {
     G.t += dt; U.time.value = G.t; G.hour = (G.hour + dt / 50 * (playing ? 1 : 0)) % 24; if (playing && Math.floor(G.hour) !== G.lastHour) { if (G.lastHour !== undefined) sfx('bell', { x: -36, z: -36 }, 0.9); G.lastHour = Math.floor(G.hour); }
-    readInput(); if (playing && G.talking) { I.fire = false; I.hit.delete('fire'); }
+    readInput(); if (playing && G.talking) { // under samtale betyr E, mellomrom og klikk «neste», ikke hopp eller rop
+      I.fire = false; if (tap('use') || tap('jump') || (tap('click') && !G.touch)) I.hit.add('next'); for (const k of ['fire', 'use', 'jump', 'click']) I.hit.delete(k); }
     if (playing) { if (tap('pause') || tap('map')) { pause(); endInput(); return; } updatePlayer(dt); }
     updatePeople(dt); updateCars(dt); updateShots(dt); updateProps(dt); updateParticles(dt); if (playing) updateMissions(dt); G.warm -= dt;
     if (playing) { updateCamera(real); updateHud(real); } else { const a = G.t * 0.05 + 0.75; G.camera.position.set(-36 + Math.sin(a) * 78, 30 + Math.sin(a * 0.7) * 7, -20 + Math.cos(a) * 78); G.camera.lookAt(-36 + Math.cos(a) * 8, 17, -24); G.cam.yaw = a + Math.PI; }

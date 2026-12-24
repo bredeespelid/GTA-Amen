@@ -18,7 +18,7 @@ const helpers = () => {
 const scenarios = {
   'Oppdrag 1–3': () => {
     const { G } = __gta, T = window.T, v = () => G.cars.find((c) => c.keep);
-    T.until(() => G.mission === 0, 5, null, 'start oppdrag 1'); T.until(() => !G.talking && G.target, 30, T.follow, 'dialog'); T.tp(G.player, v().x, v().z + 1.6); __gta.I.hit.add('enter'); T.run(0.1); T.assert(G.car === v(), 'kom ikke inn i bilen');
+    T.until(() => G.mission === 0, 5, null, 'start oppdrag 1'); T.until(() => G.talking, 5, null, 'samtale'); const said = document.querySelector('#dialog span').textContent; T.run(30); T.assert(document.querySelector('#dialog span').textContent === said, 'replikken byttet av seg selv'); T.until(() => !G.talking && G.target, 30, T.follow, 'dialog'); T.tp(G.player, v().x, v().z + 1.6); __gta.I.hit.add('enter'); T.run(0.1); T.assert(G.car === v(), 'kom ikke inn i bilen');
     T.until(() => /Halleluja/.test(document.getElementById('objective').textContent), 60, T.follow, 'møte Bodil');
     const bless = () => { T.follow(); if (Math.random() < 0.05) { const q = G.people.find((p) => p.kind === 'ped' && !p.blessed); if (q) { T.tp(G.player, q.x, q.z - 2); G.cam.yaw = 0; } } __gta.I.hit.add('fire'); }; T.until(() => G.save.mission === 1, 90, bless, 'oppdrag 1 ferdig'); T.tp(G.player, -36, -10); T.run(3); T.assert(G.mission === null, 'oppdrag 2 startet av seg selv');
     T.tp(G.player, 0, 100); T.run(5); T.tp(G.player, -36, -10); T.until(() => G.mission === 1, 5, null, 'start oppdrag 2');

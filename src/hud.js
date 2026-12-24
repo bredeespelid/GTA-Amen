@@ -17,7 +17,8 @@ export function bubble(p, text) { let b = bubbles.find((q) => q.p === p && q.t >
 export function big(title, sub, cls = '') { const e = $('big'); e.className = cls + ' on'; e.innerHTML = '<h1></h1><p></p>'; e.firstChild.textContent = title; e.lastChild.textContent = sub; }
 export const bigOff = () => ($('big').className = '');
 export const objective = (t) => { $('objective').textContent = t || ''; };
-export function dialog(who, text) { $('dialog').classList.toggle('on', !!text); if (text) { $('dialog').firstElementChild.textContent = who; $('dialog').lastElementChild.textContent = text; } }
+// next: replikken venter på at spilleren går videre.
+export function dialog(who, text, next = false) { $('next').hidden = !next; $('next').textContent = G.touch ? 'Neste' : 'Neste [E]'; $('dialog').classList.toggle('on', !!text); if (text) { $('dialog').firstElementChild.textContent = who; $('dialog').querySelector('span').textContent = text; } }
 export const timer = (s) => { $('timer').textContent = s === null ? '' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; $('timer').classList.toggle('low', s !== null && s < 15); };
 export const prompt = (t) => { const e = $('prompt'); if (e.textContent !== t) e.textContent = t; };
 
