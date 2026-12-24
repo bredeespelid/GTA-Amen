@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { G, clamp, damp } from './util.js';
-import { Batch } from './gfx.js';
+import { Batch, fx } from './gfx.js';
 import { groundH } from './world.js';
 
 // Tegner menneskene. Alle deler er instansierte former, og skjelettet regnes ut her.
 // Nær kameraet får folk ansikt, tommel og detaljer. Langt unna tegnes bare det som synes.
 let caps, boxes, balls, cones, halos, torsos, rings, hairs, smiles;
 export function initFigures() {
-  const m = () => new THREE.MeshLambertMaterial({ color: 0xffffff }), two = () => new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  const m = () => fx(new THREE.MeshLambertMaterial({ color: 0xffffff }), { rim: 1 }), two = () => fx(new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), { rim: 1 });
   const cap = new THREE.CapsuleGeometry(0.5, 2, 4, 10); cap.scale(1, 1 / 3, 1); caps = new Batch(cap, m(), 1600);
   boxes = new Batch(new RoundedBoxGeometry(1, 1, 1, 2, 0.22), m(), 1800); balls = new Batch(new THREE.SphereGeometry(0.5, 14, 10), m(), 2600);
   cones = new Batch(new THREE.CylinderGeometry(0.32, 0.5, 1, 16), m(), 220);
@@ -18,6 +18,7 @@ export function initFigures() {
   rings = new Batch(new THREE.CylinderGeometry(0.5, 0.5, 1, 16), m(), 500);
   hairs = new Batch(new THREE.SphereGeometry(0.5, 16, 9, 0, Math.PI * 2, 0, Math.PI * 0.5).rotateX(-0.5), two(), 220);
   smiles = new Batch(new THREE.TorusGeometry(0.5, 0.14, 5, 9, Math.PI).rotateZ(Math.PI), two(), 500, false);
+  for (const b of [caps, boxes, balls, cones, halos, torsos, rings, hairs]) b.m.userData.mirror = 2; // folk speiles i vått føre på høy
 }
 const cc = new Map(), col = (h) => { let c = cc.get(h); if (!c) cc.set(h, (c = new THREE.Color(h))); return c; };
 const A = new THREE.Matrix4(), B = new THREE.Matrix4(), H = new THREE.Matrix4(), M = new THREE.Matrix4(), L = new THREE.Matrix4(), T = new THREE.Matrix4(), E = new THREE.Euler();
