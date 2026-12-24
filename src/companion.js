@@ -36,7 +36,7 @@ export const addBond = (n) => {
   if (stageOf(b) > stageOf(old)) toast(`Samhold: ${STAGES[stageOf(b)]}`, PERKS[stageOf(b)], 4500);
 };
 export const hearts = (b = G.save.bond || 0) => { const n = b / 20; return Array.from({ length: 5 }, (_, i) => (n >= i + 1 ? '♥' : '♡')).join(''); };
-export const bondLine = () => `${hearts()} Samhold med ${pal().name}: ${STAGES[stageOf(G.save.bond || 0)].toLowerCase()} (${Math.round(G.save.bond || 0)} av 100)`;
+export const bondLine = () => `${hearts()} Samhold ${G.cut ? 'mellom Jonas og Lydia' : `med ${pal().name}`}: ${STAGES[stageOf(G.save.bond || 0)].toLowerCase()} (${Math.round(G.save.bond || 0)} av 100)`;
 // Det man gjør sammen, varmer, men historien må få komme først.
 const cap = () => { const m = G.save.mission; return m < 1 ? 30 : m < 5 ? 62 : m === 5 ? 55 : m < 11 ? 89 : 100; };
 function warm(n, kind) { if (kind) { if (C.warmT[kind] > G.t) return; C.warmT[kind] = G.t + 420; } n = Math.min(n, cap() - (G.save.bond || 0)); if (n > 0) addBond(n); }
