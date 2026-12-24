@@ -30,14 +30,14 @@ const root = new THREE.Matrix4(), qa = new THREE.Quaternion(), pv = new THREE.Ve
 export function drawPerson(p) {
   const k = p.look, t = G.t + p.seed, sp = Math.hypot(p.vx, p.vz), ph = p.phase;
   let legL = 0, legR = 0, kL = 0.05, kR = 0.05, aL = 0.05, aR = 0.05, eL = -0.2, eR = -0.2, zL = 0.12, zR = 0.12, bob = 0, lean = 0, tw = 0;
-  if (p.pose === 'sit') { legL = legR = -1.45; kL = kR = 1.3; aL = aR = -1.1; eL = eR = -0.35; } else if (p.state === 'fall') { legL = Math.sin(t * 9) * 0.5; legR = -legL; aL = -2.4; aR = -2; zL = zR = 0.7; } else if (p.state === 'dance' || p.dance > 0) {
+  if (p.pose === 'sit' && !(p.dance > 0)) { legL = legR = -1.45; kL = kR = 1.3; aL = aR = -1.1; eL = eR = -0.35; } else if (p.state === 'fall') { legL = Math.sin(t * 9) * 0.5; legR = -legL; aL = -2.4; aR = -2; zL = zR = 0.7; } else if (p.state === 'dance' || p.dance > 0) {
     const s = Math.sin(t * 9); aL = aR = -2.7 + s * 0.25; zL = zR = 0.35; eL = eR = -0.3 - s * 0.2; legL = s * 0.25; legR = -legL; kL = kR = 0.3 + s * 0.2; bob = Math.abs(s) * 0.12 - 0.04; tw = s * 0.25;
   } else if (!p.grounded && p.y > groundH(p.x, p.z) + 0.3) { legL = -0.7; legR = 0.3; kL = 1; kR = 0.7; aL = -1; aR = -0.8; zL = zR = 0.6; } else if (sp > 0.3) {
     const s = Math.sin(ph), c = Math.cos(ph), a = clamp(sp / 6, 0.35, 1); legL = -s * 0.85 * a; legR = s * 0.85 * a; kL = 0.15 + Math.max(0, c) * 1.3 * a; kR = 0.15 + Math.max(0, -c) * 1.3 * a; aL = s * 0.8 * a; aR = -s * 0.8 * a; eL = eR = -0.3 - a * 0.9; bob = Math.abs(c) * 0.07 * a; lean = a * a * 0.2; tw = s * 0.12 * a;
   } else { bob = Math.sin(t * 2) * 0.008; }
   if (p.aim > 0) { aR = -1.55 + (p.aimPitch || 0); eR = -0.05; zR = 0; if (p.aimBoth) { aL = -1.5; zL = -0.3; eL = -0.3; } }
   if (p.shout > 0) { aL = aR = -2.5; zL = zR = 0.6; eL = eR = -0.1; }
-  E.set(0, p.h + tw * 0.3, 0); qa.setFromEuler(E); root.compose(pv.set(p.x, p.y + bob + (p.pose === 'sit' ? -0.45 : 0), p.z), qa, sv.setScalar(k.size || 1));
+  E.set(0, p.h + tw * 0.3, 0); qa.setFromEuler(E); root.compose(pv.set(p.x, p.y + bob + (p.pose === 'sit' && !(p.dance > 0) ? -0.45 : 0), p.z), qa, sv.setScalar(k.size || 1));
   if (p.tilt) { T.makeRotationX(-p.tilt * Math.PI / 2); T.setPosition(0, p.tilt * 0.15, 0); root.multiply(T); }
   const pants = k.pants, shirt = k.shirt, skin = k.skin, robe = k.robe;
   limb(root, -0.1, 0.92, 0, legL, 0, 0.42, kL, 0.4, 0.085, 0.065, robe ? shirt : pants, pants, 'foot', k.shoes || 0x2a2622);
@@ -164,10 +164,10 @@ function spawnPed() {
 export function updatePeople(dt) {
   const f = G.focus, want = G.settings.quality === 'low' ? 14 : G.touch ? 20 : 34;
   let peds = 0; for (const p of G.people) if (p.kind === 'ped') peds++;
-  if (peds < want && Math.abs(f.x) < 340 && Math.abs(f.z) < 340) spawnPed();
+  if (!G.inside && peds < want && Math.abs(f.x) < 340 && Math.abs(f.z) < 340) spawnPed();
   for (let i = G.people.length - 1; i >= 0; i--) {
     const p = G.people[i]; p.aim -= dt; p.shout -= dt; p.stun = (p.stun || 0) - dt; if (p.dance > 0) p.dance -= dt;
-    if (p === G.player || p.car) continue;
+    if (p === G.player || p.car || p.fixed || (G.inside && p.kind !== 'duo')) continue;
     const d = dist(p, f);
     if ((p.kind === 'ped' || p.kind === 'verge') && d > 125) { G.people.splice(i, 1); continue; }
     if (p.state === 'fall') { p.tilt = damp(p.tilt, 1, 9, dt); if (p.grounded) { p.vx *= 0.92; p.vz *= 0.92; p.timer -= dt; } moveBody(p, dt); if (p.timer <= 0) { p.state = 'up'; } continue; }

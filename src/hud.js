@@ -30,7 +30,7 @@ export function updateHud(dt) {
   $('hp').style.width = G.hp + '%'; $('hp').classList.toggle('low', G.hp < 30);
   const w = WEAPONS[G.weapon], conf = G.kind && G.weapon === 3; set('wicon', conf ? '🎉' : w.icon); set('wname', conf ? 'Konfettikanon' : w.name); set('wammo', G.weapon === 1 ? `${s.waffles} vafler` : G.weapon === 2 ? `${Math.round(G.water100)} % vann` : G.weapon === 3 ? `${s.booms} ${conf ? 'konfetti' : 'amen'}` : '∞');
   const c = G.car; $('speed').classList.toggle('on', !!c); if (c) { set('kmh', String(Math.round(Math.hypot(c.vx, c.vz) * 3.6))); $('chp').style.width = clamp(c.hp, 0, 100) + '%'; } document.body.classList.toggle('driving', !!c);
-  distT -= dt; const d = district(f.x, f.z); if (d !== lastD) { lastD = d; set('district', d); distT = 4; } $('district').classList.toggle('on', distT > 0);
+  distT -= dt; const d = G.inside ? G.inside.name : district(f.x, f.z); if (d !== lastD) { lastD = d; set('district', d); distT = 4; } $('district').classList.toggle('on', distT > 0);
   carT -= dt; if (c !== lastCar) { lastCar = c; if (c) { set('carname', c.T.name); carT = 3.5; } } $('carname').classList.toggle('on', carT > 0 && !!c);
   for (const b of bubbles) { b.t -= dt; const p = b.p; let on = b.t > 0 && p && !p.gone; if (on) { v.set(p.x, p.y + 2.25, p.z).project(G.camera); on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.hypot(p.x - f.x, p.z - f.z) < 45; if (on) b.e.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2) * innerWidth}px,${((1 - v.y) / 2) * innerHeight}px)`; } b.e.style.opacity = on ? 1 : 0; }
   drawMini();
@@ -40,9 +40,9 @@ const blips = () => {
   for (const p of G.people) if (p.kind === 'verge' && !p.blessed) L.push([p, '#c58bff', 3.5]); return L;
 };
 const icon = (g, x, y, t, r, bg) => { g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = bg; g.fill(); g.fillStyle = '#fff'; g.font = `${r * 1.35}px "Barlow Condensed"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 1); g.restore(); };
-const FIX = [['church', '✝', '#d8336f'], ['confess', '!', '#8a4bd8'], ['organ', '♪', '#2f9a86'], ['gas', 'N', '#d02a2a'], ['bonnpris', 'B', '#b58a00'], ['remi', 'R', '#123a8c'], ['nadesen', 'K', '#1f5f9e']];
+const FIX = [['church', '✝', '#d8336f'], ['confess', '!', '#8a4bd8'], ['gas', 'N', '#d02a2a'], ['bonnpris', 'B', '#b58a00'], ['remi', 'R', '#123a8c'], ['nadesen', 'K', '#1f5f9e']];
 function drawMini() {
-  const g = mctx, W = mini.width, H = mini.height, f = G.focus, sp = G.car ? Math.abs(G.car.f || 0) : 0, z = (G.miniZ = (G.miniZ || 2) + ((2.1 - clamp(sp / 40, 0, 1) * 0.9) - (G.miniZ || 2)) * 0.05), cx = W / 2, cy = H * 0.62, yaw = G.cam.yaw;
+  const g = mctx, W = mini.width, H = mini.height, f = G.inside ? { ...G.inside.out, h: G.player.h } : G.focus, sp = G.car ? Math.abs(G.car.f || 0) : 0, z = (G.miniZ = (G.miniZ || 2) + ((2.1 - clamp(sp / 40, 0, 1) * 0.9) - (G.miniZ || 2)) * 0.05), cx = W / 2, cy = H * 0.62, yaw = G.cam.yaw;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#244a68'; g.fillRect(0, 0, W, H); g.translate(cx, cy); g.rotate(yaw + Math.PI); g.scale(z, z); g.translate(-f.x, -f.z); g.drawImage(map, MAP.x0, MAP.z0);
   const T = G.target; if (T) { const r = route(f, T); g.strokeStyle = T.color || '#ff5db1'; g.lineWidth = 5 / z * 1.3; g.lineJoin = 'round'; g.beginPath(); r.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); }
   g.setTransform(1, 0, 0, 1, 0, 0); const a = yaw + Math.PI, co = Math.cos(a), si = Math.sin(a), at = (p, edge) => { let x = (p.x - f.x) * z, y = (p.z - f.z) * z; [x, y] = [x * co - y * si, x * si + y * co]; x += cx; y += cy; if (edge) { x = clamp(x, 12, W - 12); y = clamp(y, 12, H - 12); } else if (x < 0 || y < 0 || x > W || y > H) return null; return [x, y]; };
@@ -54,6 +54,7 @@ function drawMini() {
   g.translate(cx, cy); g.rotate(-wrap(f.h - yaw)); g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1.5; g.stroke();
 }
 // Pausekartet starter på spilleren og kan dras med mus eller finger.
+const me = () => (G.inside ? G.inside.out : G.focus);
 const view = { x: 0, z: 0, s: 1 };
 export function initBigMap(cv) {
   let drag = null; cv.style.touchAction = 'none';
@@ -63,12 +64,12 @@ export function initBigMap(cv) {
   cv.addEventListener('wheel', (e) => { view.s = clamp(view.s * (e.deltaY > 0 ? 0.87 : 1.15), 0.35, 3); drawBigMap(cv); }, { passive: true });
 }
 export function drawBigMap(cv, reset) {
-  const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2), W = r.width, H = r.height; if (reset) { view.x = G.focus.x; view.z = G.focus.z; view.s = Math.max(0.85, W / 700); }
+  const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2), W = r.width, H = r.height; if (reset) { view.x = me().x; view.z = me().z; view.s = Math.max(0.85, W / 700); }
   view.x = clamp(view.x, -330, 330); view.z = clamp(view.z, -540, 380); if (cv.width !== Math.round(W * dpr)) cv.width = Math.round(W * dpr); if (cv.height !== Math.round(H * dpr)) cv.height = Math.round(H * dpr);
   const g = cv.getContext('2d'), s = view.s, at = (p) => [W / 2 + (p.x - view.x) * s, H / 2 + (p.z - view.z) * s]; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#244a68'; g.fillRect(0, 0, W, H); g.drawImage(map, ...at({ x: MAP.x0, z: MAP.z0 }), MAP.w * s, MAP.h * s);
-  const T = G.target; if (T) { g.strokeStyle = '#ff5db1'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); route(G.focus, T).forEach((p, i) => { const q = at({ x: p[0], z: p[1] }); i ? g.lineTo(...q) : g.moveTo(...q); }); g.stroke(); }
+  const T = G.target; if (T) { g.strokeStyle = '#ff5db1'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); route(me(), T).forEach((p, i) => { const q = at({ x: p[0], z: p[1] }); i ? g.lineTo(...q) : g.moveTo(...q); }); g.stroke(); }
   for (const [k, t, c] of FIX) icon(g, ...at(PLACES[k]), t, 10, c); g.font = '700 16px "Barlow Condensed"'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 3;
   for (const k of ['church', 'park', 'mammon', 'gas', 'stave', 'ark', 'bonnpris', 'remi', 'nadesen', 'kana', 'aldershjem', 'bedehus', 'beach', 'jump']) { const p = PLACES[k], [x, y] = at(p); g.strokeText(p.name, x, y - 15); g.fillText(p.name, x, y - 15); }
   if (T) { g.beginPath(); g.arc(...at(T), 8, 0, 7); g.fillStyle = '#ff5db1'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
-  g.translate(...at(G.focus)); g.rotate(Math.PI - G.focus.h); g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 6); g.lineTo(-10, 11); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke();
+  g.translate(...at(me())); g.rotate(Math.PI - G.focus.h); g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 6); g.lineTo(-10, 11); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke();
 }

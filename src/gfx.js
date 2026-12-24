@@ -203,6 +203,7 @@ export function updateSky(center) {
   hemi.intensity = lerp(a.m, b.m, t) * 1.9;
   U.fog.value.copy(U.hor.value).lerp(U.top.value, 0.18); G.scene.fog.color.copy(U.fog.value);
   G.scene.fog.far = G.weather === 'clear' ? 1900 : 900;
+  if (G.inside) { sun.intensity = 0; hemi.color.set(0xfff4e4); hemi.groundColor.set(0x8a7a6a); hemi.intensity = 0.95; }
   if (Math.abs(h - lastEnv) > 0.35 || !envRT) {
     lastEnv = h; const old = envRT; envRT = pmrem.fromScene(envScene, 0, 0.1, 100);
     G.scene.environment = envRT.texture; G.scene.environmentIntensity = 0.55; if (old) old.dispose();
@@ -282,6 +283,6 @@ export function updateWeather() {
   let w = G.settings.weather;
   if (w === 'auto') { const m = new Date().getMonth(); w = m === 11 || m < 2 ? 'snow' : 'clear'; }
   G.weather = w; U.snow.value = w === 'snow' ? 1 : 0;
-  fall.visible = w !== 'clear'; fall.material.uniforms.rain.value = w === 'rain' ? 1 : 0;
+  fall.visible = w !== 'clear' && !G.inside; fall.material.uniforms.rain.value = w === 'rain' ? 1 : 0;
   fall.material.uniforms.bright.value = 1 - (G.night || 0) * 0.45;
 }

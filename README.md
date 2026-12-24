@@ -18,9 +18,15 @@ Du er **Jonas** og **Lydia** i fjordbyen **Nådevik**. Eiendomshaien Magnus Mamm
 
 Innhold: 6 oppdrag, 8 bilmodeller, 4 våpen, 4 radiokanaler, 24 gullsalmebøker, hopp, butikker, døgnrytme med nordlys, sol, regn og snø. Spillet lagres i nettleseren.
 
+## Oppdrag og bygninger
+
+Oppdrag er frivillige. Still deg i den rosa markøren, trykk E, og velg **Godta** eller **Avslå**. Fullførte oppdrag kan spilles om igjen for halv belønning.
+
+Du kan gå inn i kirken, stavkirken, bedehuset, butikkene, Kollektivet (sov, bytt klær, stek vafler), hotellene, Mammon Tower, omsorgssenteret og alle trehusene. Kontor- og leilighetsblokkene er låst.
+
 ## Kirken
 
-Gå inn ved ♪ på kartet, til høyre for kirkedøra.
+Gå inn gjennom kirkedøra.
 
 - **Orgelet:** tre salmer og tre vanskelighetsgrader. Treff notene med D F J K, piltastene eller ved å trykke på banen.
 - **Menigheten:** alle du velsigner, blir medlemmer og dukker opp ved kirken. De gir kollekt hver time i spillet.
@@ -77,6 +83,7 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/player.js` | Spiller, våpen, kamera, synd |
 | `src/missions.js` | Oppdrag, dialog, taxi, samleobjekter |
 | `src/organ.js` | Orgelspillet |
+| `src/interior.js` | Dører og rom |
 | `src/church.js` | Menighet og oppgraderinger |
 | `src/audio.js` | Lydeffekter og radio, alt syntetisert |
 | `src/gfx.js` | Himmel, vann, vær, partikler |

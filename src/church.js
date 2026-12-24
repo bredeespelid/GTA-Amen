@@ -22,7 +22,7 @@ export const UPGRADES = [
 export const has = (id) => !!G.save.church[id];
 const vis = {}; let flock = [], choir = [], stallCol = null, lvl = 0;
 const SPOTS = []; for (let i = 0; i < 26; i++) SPOTS.push(i < 12 ? { x: -58 + (i % 6) * 8.8 + (i > 5 ? 3.6 : 0), z: i > 5 ? -8.6 : -13.4 } : { x: i % 2 ? -57.5 + (i % 4) : -14.5 - (i % 4), z: -18 - (i - 12) * 2.8 });
-const FREE = SPOTS.filter((s) => ['church', 'confess', 'organ'].every((k) => dist(s, PLACES[k]) > 3.4) && Math.hypot(s.x + 34, s.z + 13.6) > 2 && Math.hypot(s.x + 28.5, s.z + 13) > 3);
+const FREE = SPOTS.filter((s) => ['church', 'confess'].every((k) => dist(s, PLACES[k]) > 3.4) && Math.hypot(s.x + 36, s.z + 15) > 2.6 && Math.hypot(s.x + 34, s.z + 13.6) > 2 && Math.hypot(s.x + 28.5, s.z + 13) > 3);
 export function initChurch() {
   const cx = -36, cz = -40, gold = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.95, roughness: 0.28 }), add = (k, m) => { m.visible = false; G.scene.add(m); vis[k] = m; };
   let g = new Geo(); g.gable(cx, 14.22, cz, 18, 8.05, 36, 0xffc83a, 'z', 0xffc83a, 0.7); g.gable(cx, 11.22, cz - 4, 34, 5.05, 12, 0xffc83a, 'x', 0xffc83a, 0.7); for (const [x, h, w] of [[0, 32, 8.4], [-10, 20, 6], [10, 20, 6]]) g.cyl(cx + x, h + 0.62, cz + 18, w * 0.74, 0, h * 0.62 + 0.1, 4, 0xffc83a, Math.PI / 4); add('tak', g.mesh(gold));
@@ -34,7 +34,7 @@ export function initChurch() {
 export function updateChurch(dt) {
   for (const k in vis) vis[k].visible = has(k) && (k !== 'lys' || G.night > 0.05); if (vis.lys.visible) vis.lys.children.forEach((b, i) => { b.rotation.z = Math.sin(G.t * 0.35 + i * 2) * 0.35; b.rotation.x = Math.cos(G.t * 0.28 + i) * 0.3; });
   if (has('bod') && !stallCol) stallCol = addBoxCollider(-28.5, -14.6, 3.6, 1.4, 2);
-  const d = dist(G.focus, PLACES.church), near = d < 120, want = near && !G.finale ? Math.min(FREE.length, Math.floor(members() / 5)) : 0;
+  const d = dist(G.focus, PLACES.church), near = d < 120 && !G.inside, want = near && !G.finale ? Math.min(FREE.length, Math.floor(members() / 5)) : 0;
   while (flock.length < want) { const s = FREE[flock.length], p = makePerson('flock', s.x, s.z, randomLook()); p.state = p.base = 'idle'; p.blessed = true; p.h = Math.atan2(-36 - s.x, -20 - s.z); p.home = s; flock.push(p); }
   while (flock.length > want) removePerson(flock.pop());
   const cw = near && has('kor') && !G.finale ? 5 : 0; while (choir.length < cw) { const i = choir.length, p = makePerson('flock', -44.5 + i * 1.3, -16.2, { ...LOOKS.kor, hair: pick([0x3a2618, 0xe8cf8a, 0xb8622e, 0x1c1614]) }); p.state = p.base = 'idle'; p.h = 0; p.home = { x: p.x, z: p.z }; choir.push(p); } while (choir.length > cw) removePerson(choir.pop());

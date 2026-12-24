@@ -10,6 +10,8 @@ export const blockPos = (i) => (i - 3.5) * PITCH;
 export const ISLE = { x: 0, z: -505 };
 const PIER = { x: -144, z0: 290, z1: 392 };
 export const ramps = [];
+export const doors = []; // {key, x, z, id, name, back}
+export const INSIDE_X = 1900; // rommene ligger øst for denne
 const R = rng(316);
 
 // ---------- Kollisjon ----------
@@ -59,6 +61,7 @@ function terrainH(x, z) {
 }
 export const inBlock = (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF && Math.abs(mod(x, PITCH) - PITCH / 2) < PITCH / 2 - ROAD && Math.abs(mod(z, PITCH) - PITCH / 2) < PITCH / 2 - ROAD;
 export function groundH(x, z) {
+  if (x > INSIDE_X) return 0;
   let h = terrainH(x, z);
   if (inBlock(x, z)) h = 0.15;
   if (Math.abs(x - PIER.x) < 5 && z > PIER.z0 && z < PIER.z1) h = Math.max(h, 0.2);
@@ -84,7 +87,6 @@ export function district(x, z) {
 export const PLACES = {
   church: { x: -36, z: -3.5 - 6.5, name: 'Allmennkirken' },
   confess: { x: -52, z: -10.5, name: 'Skriftestolen' },
-  organ: { x: -20, z: -11, name: 'Orgelet' },
   park: { x: 36, z: -36, name: 'Edens hage' },
   square: { x: -36, z: 36, name: 'Torget' },
   mammon: { x: 36, z: 36, name: 'Mammon Tower' },
@@ -228,6 +230,7 @@ export function buildWorld() {
     for (let f = 0; f < fl; f++) winRow(x, z, w, d, 1.5 + f * 2.8);
     const s = doorFace ? -1 : 1; solid.box(x, 0.3, z + s * (d / 2 + 0.05), 1.3, 2.3, 0.16, 0x3c5a48); solid.box(x, 2.7, z + s * (d / 2 + 0.7), 2.4, 0.14, 1.5, 0x3a3d42); solid.box(x, 0.1, z + s * (d / 2 + 0.7), 2.4, 0.25, 1.5, 0xb0b2b5);
     addBoxCollider(x, z, w + 0.2, d + 0.2);
+    if (Math.abs(x + 180) > 1 || Math.abs(z + 186) > 1) doors.push({ key: `hus${doors.length}`, x, z: z + s * (d / 2 + 1.25), id: 'stue', name: pick(['Hos familien Lunde', 'Hos Gunvor', 'Hos Solveig og Per', 'Hos enkefru Berg', 'Hos Tor-Arne', 'Hos fam. Nådeland'], R), back: s < 0 });
   };
   const tower = (x, z, w, d, h, col, G2 = office) => {
     G2.box(x, 0.15, z, w, h, d, col, { uv: [13.2, 13.2], noTop: true }); solid.box(x, h, z, w + 0.4, 0.9, d + 0.4, 0xb9bcc0, { top: 0x5a5e64 });

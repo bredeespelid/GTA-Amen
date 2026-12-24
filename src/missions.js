@@ -29,7 +29,7 @@ const bodilPos = { x: -34, z: -13.6 };
 
 // ---------- Oppdragene ----------
 export const MISSIONS = [
-  { name: 'Kallet', sub: 'Alle begynner et sted', kr: 100, pts: 50, at: PLACES.home, *play() {
+  { name: 'Kallet', desc: 'Biskop Bodil har ringt sju ganger. Kjør til Allmennkirken og hør hva hun vil.', sub: 'Alle begynner et sted', kr: 100, pts: 50, at: PLACES.home, *play() {
     const v = car('valfart', -126, 68, Math.PI / 2, { color: 0x7a2f2a });
     yield* say([L, 'Jonas. Våkne. Biskopen har ringt sju ganger.'], [J, 'Sju? Det er jo et hellig tall.'], [L, 'Det er et irritert tall. Kom igjen, Valfarten står i gata.']);
     objective(`Sett deg i Valfart 240. ${G.touch ? 'Trykk på «Bil»' : 'Trykk F'}`); const m = mark(v, { r: 0 }); while (!G.car) { m.x = G.car ? 0 : v.x; m.z = v.z; yield; } unmark(m);
@@ -37,27 +37,27 @@ export const MISSIONS = [
     yield* go({ x: -36, z: 3.5 }, 'Kjør til Allmennkirken', { r: 9, stop: true }); npc(LOOKS.bodil, bodilPos); yield* go(PLACES.church, 'Gå ut og snakk med biskop Bodil', { r: 3, foot: true });
     yield* say([B, 'Endelig! Velkommen til GTA: Gospel Treenigheten Allmennkirke.'], [L, 'Heter vi fortsatt det?'], [B, 'Styrevedtak. Hør: Magnus Mammon vil kjøpe kirken og bygge luksusspa med betalingsmur.'], [J, 'Betalingsmur? I himmelen?'], [B, 'Premium-himmel. Vi trenger byen på vår side. Rop «Halleluja» til folk, så ser dere hva som skjer.']);
     objective(`Velsign 3 personer med Halleluja. ${G.touch ? 'Trykk på «Velsign»' : 'Venstre museknapp'}`); G.weapon = 0; let n = 0; const o = G.onBless; G.onBless = () => { n++; objective(`Velsign folk med Halleluja: ${Math.min(n, 3)}/3`); }; while (n < 3) yield; G.onBless = o;
-    yield* say([B, 'Se der! Byen har håp. Alle dere velsigner, blir med i menigheten.'], [B, 'Gå inn ved orgelet til høyre for døra. Spill salmer, og bruk kollekten på kirken.'], [B, 'Og husk: meier dere ned noen, får dere SYND. Da kommer kirkevergene.']);
+    yield* say([B, 'Se der! Byen har håp. Alle dere velsigner, blir med i menigheten.'], [B, 'Gå inn i kirken når dere vil. Spill salmer på orgelet, og bruk kollekten på kirken.'], [B, 'Og husk: meier dere ned noen, får dere SYND. Da kommer kirkevergene.']);
   } },
-  { name: 'Kirkekaffe', sub: 'Ingen vekkelse på tom mage', kr: 250, pts: 100, *play() {
+  { name: 'Kirkekaffe', desc: 'Seks sultne sjeler venter i Edens hage og på Torget. Lever vafler før tiden går ut.', sub: 'Ingen vekkelse på tom mage', kr: 250, pts: 100, *play() {
     npc(LOOKS.bodil, bodilPos); yield* say([B, 'Kirkekaffen er avlyst. Mammon har kjøpt opp alt syltetøyet i byen.'], [L, 'Det er jo bare ondt.'], [B, 'Men vi har røre! Ta Vaffelkasteren. Seks sultne sjeler venter i Edens hage og på Torget.'], [J, 'Vi KASTER dem?'], [B, 'Med kjærlighet.']);
     G.save.waffles = Math.max(G.save.waffles, 25); G.weapon = 1; left = 110; let n = 0; const S = [[22, -22], [50, -50], [36, -26], [-22, 34], [-50, 42], [-28, 30]].map(([x, z]) => npc(randomLook(), { x, z }, 0, { want: true }));
     const ms = S.map((q) => { bubble(q, 'Er det vafler?'); return mark(q, { r: 0, color: '#ffc04d', quiet: true }); }); G.onWaffle = (q) => { const i = S.indexOf(q); if (i < 0 || !q.want) return; q.want = false; unmark(ms[i]); n++; popup('Med brunost!', '#ffc04d'); sfx('coin'); left += 6; };
     while (n < 6) { if (G.save.waffles < 1) { G.save.waffles = 8; popup('Lydia steker en ny runde: +8', '#ffc04d'); } G.target = ms.filter((m, i) => S[i].want).sort((a, b) => dist(a, G.focus) - dist(b, G.focus))[0]; objective(`Kast vafler til de sultne: ${n}/6. ${G.touch ? 'Trykk på «Velsign»' : 'Venstre museknapp'}`); yield; } G.target = null;
     left = null; timer(null); yield* say([L, 'Seks av seks. Rett i hånda.'], [J, 'Én av dem gikk i panna.'], [L, 'Håndspåleggelse, da.']);
   } },
-  { name: 'Koret må fram', sub: 'Fire stemmer, én buss', kr: 400, pts: 150, *play() {
+  { name: 'Koret må fram', desc: 'Hent fire korsangere rundt i byen med Menighetsbussen, og få dem til kirken i tide.', sub: 'Fire stemmer, én buss', kr: 400, pts: 150, *play() {
     npc(LOOKS.bodil, bodilPos); yield* say([B, 'Koret synger om fire minutter. Alle står på feil sted, som alltid.'], [L, 'Tenorene også?'], [B, 'Spesielt tenorene. Ta Menighetsbussen. Kjør pent, sopranen blir bilsyk.']);
     const b = car('buss', -66, 3.4, Math.PI / 2); objective('Sett deg i Menighetsbussen'); let m = mark(b, { r: 0 }); while (G.car !== b) { m.x = b.x; m.z = b.z; yield; } unmark(m); left = 230;
     const S = [['Sopran-Solveig', 172, 113], ['Alt-Astrid', 113, -185], ['Tenor-Terje', -185, -113], ['Bass-Birger', -113, 185]], K = S.map(([name, x, z]) => Object.assign(npc({ ...LOOKS.kor, hair: pick([0x3a2618, 0xe8cf8a, 0xb8622e]) }, { x, z }), { name })), ms = K.map((q) => mark(q, { r: 9, quiet: true })); let n = 0;
     while (n < 4) { const op = ms.filter((_, i) => !K[i].hidden); G.target = op.sort((a, c) => dist(a, G.focus) - dist(c, G.focus))[0]; objective(G.car === b ? `Hent koret: ${n}/4` : 'Sett deg i Menighetsbussen igjen'); if (G.car !== b) G.target = b; K.forEach((q, i) => { if (!q.hidden && G.car === b && dist(q, b) < 10) { if (Math.abs(b.f) > 2) prompt('Stopp bussen'); else { q.hidden = true; unmark(ms[i]); n++; left += 8; sfx('door'); sfx('coin'); popup(`${q.name} er om bord`, '#9dffb0'); } } }); yield; }
     G.target = null; sfx('hallelujah'); yield* go({ x: -36, z: 3.5 }, 'Kjør koret til Allmennkirken', { r: 10, stop: true }); left = null; timer(null); K.forEach((q, i) => { q.hidden = false; q.x = -44 + i * 5; q.z = -11; q.y = groundH(q.x, q.z); q.dance = 9; }); sfx('win'); yield* say([B, 'Hør! Firstemt! Nesten på samme tone!'], [J, 'Birger er fortsatt i C-dur.'], [B, 'Birger er alltid i C-dur.']);
   } },
-  { name: 'Vekkelse', sub: 'Hele byen skal høre det', kr: 500, pts: 200, *play() {
+  { name: 'Vekkelse', desc: 'Velsign femten nye personer på to minutter og vis bystyret at folk bryr seg.', sub: 'Hele byen skal høre det', kr: 500, pts: 200, *play() {
     npc(LOOKS.bodil, bodilPos); yield* say([B, 'Bystyret stemmer over salget i kveld. Vi må vise at folk bryr seg.'], [B, 'Femten nye sjeler på to minutter. Bruk det dere har.'], [L, 'Også … den der?'], [B, 'Amen-bazookaen? Den er strengt tatt ikke godkjent av Kirkemøtet.'], [J, 'Så det er ikke et nei.']);
     G.save.booms += 2; G.save.waffles = Math.max(G.save.waffles, 15); left = 120; let n = 0; G.onBless = () => { n++; left += 1; }; while (n < 15) { objective(`Velsign 15 personer: ${n}/15. Prøv ${key('4', 'Amen-bazooka')} der det er folksomt`); yield; } left = null; timer(null); sfx('amen'); yield* say([L, 'Femten! Pluss en due.'], [J, 'Duen teller. Duen har alltid tellet.']);
   } },
-  { name: 'Gullkalven', sub: 'Ikke dans rundt den. Stopp den.', kr: 1000, pts: 300, *play() {
+  { name: 'Gullkalven', desc: 'Mammon har stjålet kollekten. Ta igjen gullbilen hans og få pengene tilbake.', sub: 'Ikke dans rundt den. Stopp den.', kr: 1000, pts: 300, *play() {
     npc(LOOKS.bodil, bodilPos); yield* say([B, 'Kollekten er stjålet! 48 000 kroner og en bukseknapp!'], [L, 'Mammon?'], [B, 'I gullbilen sin. Sist sett ved tårnet. Ta ham igjen, men la ham leve. Vi er tross alt … oss.']);
     if (!G.car) { car('testament', -52, 3.4, Math.PI / 2, { color: 0xf2f4f6 }); objective('Sett deg i Testament S, eller finn en rask bil'); const f = mark(G.cars.at(-1), { r: 0 }); while (!G.car) yield; unmark(f); }
     const k = car('kalv', 72 - 3.4, 60, 0, { driver: 'mammon', locked: true, ai: {} }); join(k); Object.assign(k.ai, { speed: 17, fast: true }); let hp = 100; const hitit = (d) => { hp -= d; if (d > 3) { popup(`Gullkalven: ${Math.max(0, Math.round(hp))} %`, '#ffd23f'); for (let i = 0; i < 1; i++) sfx('coin'); } }; G.onRam = (c, v) => { if (c === k) hitit(clamp(v * 1.8, 6, 30)); }; G.onHitCar = (c, d) => { if (c === k) hitit(d); };
@@ -66,7 +66,7 @@ export const MISSIONS = [
     yield* go(bag, 'Plukk opp kollekten', { r: 2.2, foot: true }); drop(bag); yield* say([M, 'Dere forstår ikke. Jeg er ENSOM på toppen av tårnet mitt!'], [L, 'Vi har plass i smågruppa på tirsdag.'], [M, '… Er det kaker?'], [J, 'Det er alltid kaker.'], [M, 'Hm. Men vergene er allerede betalt. Lykke til.']);
     setSin(2, 'Kirkevergene er bestukket!'); yield* go(PLACES.church, 'Rist av deg vergene og lever kollekten til Bodil', { r: 3.5, foot: true }); setSin(0); yield* say([B, '48 000. Og bukseknappen! Den er min.']);
   } },
-  { name: 'Treenigheten', sub: 'Tro, håp og kjærlighet', kr: 3160, pts: 500, *play() {
+  { name: 'Treenigheten', desc: 'Finn korset, ankeret og hjertet mens vergene jager dere, og redd kirken.', sub: 'Tro, håp og kjærlighet', kr: 3160, pts: 500, *play() {
     npc(LOOKS.bodil, bodilPos); yield* say([B, 'Det finnes ett dokument som stopper salget: gavebrevet fra 1316.'], [B, 'Det ligger låst bak tre symboler: Troens kors, Håpets anker og Kjærlighetens hjerte.'], [L, 'Tre deler, ett dokument.'], [B, 'Nettopp. Tre i ett. Det er liksom hele greia vår.'], [J, 'Og vergene?'], [B, 'Mammons advokater har sagt opp smågruppa. De kommer til å jage dere hele veien.']);
     G.save.booms = Math.max(G.save.booms, 3); let n = 0;
     for (const [t, p, txt, l] of [['cross', PLACES.stave, 'Troens kors: ved Stavkirken i nord, over Den smale vei', [J, 'Den smale vei. Kommunen har virkelig tatt navnet bokstavelig.']], ['anchor', PLACES.ark, 'Håpets anker: ytterst på Arkebrygga i sør', [L, 'Håpet sitter ytterst. Som regel.']], ['heart', { x: 36, z: -27.5 }, 'Kjærlighetens hjerte: i Edens hage', [J, 'Det lå midt i byen hele tiden.']]]) { const q = item(t, p.x, p.z); yield* go(q, `${txt} (${n}/3)`, { r: 2.6, foot: true, color: '#ffd23f' }); drop(q); n++; sfx('win'); G.save.points += 50; setSin(Math.min(4, n + 1), 'Kirkevergene er på vei!'); yield* say(l); }
@@ -90,6 +90,13 @@ function* taxi() {
 
 // ---------- Kjøring av oppdrag ----------
 export function startMission(i) { const m = MISSIONS[i]; begin(m.play(), i); G.played = true; toast(m.name, m.sub, 4000); sfx('bell'); }
+// Oppdragskortet: ingenting starter før spilleren har godtatt.
+const $ = (id) => document.getElementById(id); let chosen = 0;
+function openOffer(i = Math.min(G.save.mission, MISSIONS.length - 1)) {
+  chosen = i; const m = MISSIONS[i]; G.mode = 'shop'; document.exitPointerLock?.(); $('offer').classList.add('on'); const old = i < G.save.mission, f = old ? 0.5 : 1; $('oname').textContent = m.name; $('osub').textContent = m.sub; $('odesc').textContent = m.desc; $('oreward').textContent = `Belønning: ${m.kr * f} kr og ${m.pts * f} nåde${old ? ' (halv for omspill)' : ''}`;
+  $('olist').textContent = ''; MISSIONS.forEach((q, k) => { if (k > G.save.mission || G.save.mission === 0) return; const b = document.createElement('button'); b.textContent = `${k < G.save.mission ? '✓ ' : ''}${q.name}`; b.className = k === i ? 'sel' : ''; b.onclick = () => openOffer(k); $('olist').append(b); });
+}
+export function initOffer() { $('oyes').onclick = () => { G.resume(); idle = null; startMission(chosen); }; $('ono').onclick = () => { G.resume(); popup('Kanskje senere', '#cdbfe0'); }; }
 function begin(gen, i) { end(); run = { gen, i }; G.mission = i; }
 function end() { G.played = true; cleanup.forEach((f) => f()); cleanup = []; items.slice().forEach(drop); left = null; timer(null); objective(''); dialog(); G.talking = false; G.dlgT = 0; G.markers = []; G.target = null; G.onBless = G.onWaffle = G.onRam = G.onHitCar = null; run = null; G.mission = null; G.finale = null; }
 G.onOver = (cls) => { if (run && cls !== 'dopt') failWhy = cls === 'busted' ? 'Du ble tatt til skriftemål' : 'Du trengte en hvil'; };
@@ -101,21 +108,18 @@ let idle = null, shopNear = null;
 export function updateMissions(dt) {
   let offer = false; prompt(''); updateItems(dt);
   if (run) {
-    try { if (failWhy) { const w = failWhy; failWhy = null; throw new Fail(w); } if (!G.over) { if (!G.talking) tick(); if (run.i === -1 && tap('taxi')) throw new Fail(''); if (run.gen.next().done) { const i = run.i, m = MISSIONS[i]; end(); if (i >= G.save.mission) G.save.mission = i + 1; G.save.kr += m.kr; G.save.points += m.pts; sfx('win'); if (i < 5) { big('OPPDRAG FULLFØRT', `${m.name}: +${m.kr} kr, +${m.pts} nåde`, 'pass'); G.bigT = 3.4; } writeSave(); unlocks(); } } } catch (e) { if (!(e instanceof Fail)) throw e; const t = run.i === -1; end(); if (t) toast('Pilegrimstaxi avsluttet', e.message || 'Takk for turen', 2500); else { sfx('fail'); if (!G.over) { big('OPPDRAG MISLYKKET', e.message, 'failed'); G.bigT = 2.6; } else toast('Oppdrag mislykket', e.message); } }
+    try { if (failWhy) { const w = failWhy; failWhy = null; throw new Fail(w); } if (!G.over) { if (!G.talking) tick(); if (run.i === -1 && tap('taxi')) throw new Fail(''); if (run.gen.next().done) { const i = run.i, m = MISSIONS[i]; end(); const replay = i < G.save.mission; if (!replay) G.save.mission = i + 1; const f = replay ? 0.5 : 1; G.save.kr += m.kr * f; G.save.points += m.pts * f; sfx('win'); if (i < 5) { big('OPPDRAG FULLFØRT', `${m.name}: +${m.kr * f} kr, +${m.pts * f} nåde`, 'pass'); G.bigT = 3.4; } writeSave(); unlocks(); } } } catch (e) { if (!(e instanceof Fail)) throw e; const t = run.i === -1; end(); if (t) toast('Pilegrimstaxi avsluttet', e.message || 'Takk for turen', 2500); else { sfx('fail'); if (!G.over) { big('OPPDRAG MISLYKKET', e.message, 'failed'); G.bigT = 2.6; } else toast('Oppdrag mislykket', e.message); } }
   } else {
-    failWhy = null; const n = next();
-    if (!idle && n) { idle = mark(n.at || PLACES.church, { r: 2.8, color: '#ff5db1' }); idle.armed = !G.played; objective(''); } else if (idle && !n) { unmark(idle); idle = null; }
-    if (idle && !G.markers.includes(idle)) { idle = null; } else if (idle && n) {
-      // Man må gå ut av markøren før den starter noe av seg selv igjen.
-      const d = dist(G.player, idle); if (d > idle.r + 2) idle.armed = true; else if (d < idle.r && !G.car && !G.over) { offer = !idle.armed; if (idle.armed || tap('use')) { idle = null; startMission(G.save.mission); return; } }
-    }
+    failWhy = null; const n = next(), at = n?.at || PLACES.church;
+    if (!idle) { idle = mark(at, { r: 2.8, color: '#ff5db1' }); if (!n) G.target = null; objective(''); }
+    if (idle && (!G.markers.includes(idle) || idle.x !== at.x)) { unmark(idle); idle = null; } else if (dist(G.player, idle) < idle.r && !G.car && !G.over) offer = true;
     if (G.car && tap('taxi')) { idle = null; begin(taxi(), -1); return; }
   }
-  if (offer) prompt(`${key('E', '«Bruk»:')} Start oppdraget «${next().name}»`);
+  if (offer) { prompt(`${key('E', '«Bruk»:')} ${next() ? `Hør om oppdraget «${next().name}»` : 'Spill oppdrag på nytt'}`); if (tap('use')) openOffer(); }
   if (G.bigT > 0 && (G.bigT -= dt) <= 0 && !G.over) bigOff();
   // Butikker og skriftestol
   shopNear = null; const f = G.focus; for (const k of SHOPS) if (dist(f, PLACES[k]) < 5) shopNear = k;
-  if (shopNear && G.car && shopNear === 'gas') { if (G.car.hp < 100 && Math.abs(G.car.f) < 2) { prompt(`${key('E', '«Bruk»:')} Reparer bilen (60 kr)`); if (tap('use')) { if (G.save.kr >= 60) { G.save.kr -= 60; G.car.hp = 100; G.car.told = false; sfx('win'); popup('Som ny! Gjenfødt, faktisk.', '#9dffb0'); } else popup('Ikke nok kollekt', '#ff9f9f'); } } } else if (shopNear && !G.car) { prompt(`${key('E', '«Bruk»:')} Handle på ${PLACES[shopNear].name}`); if (tap('use')) G.openShop(PLACES[shopNear].name); } else if (!G.car && !run && dist(f, PLACES.organ) < 3) { prompt(`${key('E', '«Bruk»:')} Gå inn i Allmennkirken`); if (tap('use')) G.openChurch(); } else if (!G.car && G.save.church.bod && G.save.waffles < 20 && Math.hypot(f.x + 28.5, f.z + 13) < 3) { G.save.waffles = 20; sfx('coin'); popup('Vaffelboden: fylt til 20!', '#ffc04d'); } else if (!G.car && dist(f, PLACES.confess) < 2.6 && G.sin > 0) { prompt(`${key('E', '«Bruk»:')} Skrift dine synder`); if (tap('use')) { setSin(0); G.sin = 0; sfx('amen'); popup('Alt er tilgitt!', '#9dffb0'); } } else if (!G.car && G.nearCar && !G.talking && !document.getElementById('prompt').textContent && !G.nearCar.locked) prompt((G.touch ? '«Bil»: ' : '[F] ') + (G.nearCar.driver === 'npc' ? 'Lån bilen' : 'Sett deg inn') + (G.touch ? '' : ` (${G.nearCar.T.name})`));
+  if (shopNear && G.car && shopNear === 'gas') { if (G.car.hp < 100 && Math.abs(G.car.f) < 2) { prompt(`${key('E', '«Bruk»:')} Reparer bilen (60 kr)`); if (tap('use')) { if (G.save.kr >= 60) { G.save.kr -= 60; G.car.hp = 100; G.car.told = false; sfx('win'); popup('Som ny! Gjenfødt, faktisk.', '#9dffb0'); } else popup('Ikke nok kollekt', '#ff9f9f'); } } } else if (!G.car && G.save.church.bod && G.save.waffles < 20 && Math.hypot(f.x + 28.5, f.z + 13) < 3) { G.save.waffles = 20; sfx('coin'); popup('Vaffelboden: fylt til 20!', '#ffc04d'); } else if (!G.car && dist(f, PLACES.confess) < 2.6 && G.sin > 0) { prompt(`${key('E', '«Bruk»:')} Skrift dine synder`); if (tap('use')) { setSin(0); G.sin = 0; sfx('amen'); popup('Alt er tilgitt!', '#9dffb0'); } } else if (!G.car && G.nearCar && !G.talking && !document.getElementById('prompt').textContent && !G.nearCar.locked) prompt((G.touch ? '«Bil»: ' : '[F] ') + (G.nearCar.driver === 'npc' ? 'Lån bilen' : 'Sett deg inn') + (G.touch ? '' : ` (${G.nearCar.T.name})`));
   if (G.finale) { G.finale.t += dt; for (const p of G.people) if (p !== G.player && !p.car && p.state !== 'fall') p.dance = Math.max(p.dance, 0.5); }
 }
 export function unlocks() { if (G.save.unlocked && !G.cars.some((c) => c.type === 'lam' && c.keep)) makeCar('lam', -112, 68, Math.PI / 2, { keep: { x: -112, z: 68 } }); }
