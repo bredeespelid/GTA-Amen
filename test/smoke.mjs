@@ -18,6 +18,7 @@ const helpers = () => {
   T.accept = (i) => { const m = G.markers[0], b = document.getElementById('offer'); T.tp(G.player, 0, 100); T.run(4); const at = i ? g.PLACES.church : g.PLACES.home; T.tp(G.player, at.x, at.z); T.run(2); T.assert(G.mission === null || G.mission === undefined, 'oppdrag startet uten samtykke'); g.I.hit.add('use'); T.run(0.1); T.assert(b.classList.contains('on'), 'oppdragskort mangler'); document.getElementById('ono').click(); T.run(1); T.assert(G.mission == null && G.mode === 'play', 'avslag virket ikke'); g.I.hit.add('use'); T.run(0.1); document.getElementById('oyes').click(); T.assert(G.mission === i, 'godta virket ikke'); };
   // Følger rosa markør, går inn og ut av bil og hopper over dialog.
   T.follow = () => { if (G.talking) { g.I.hit.add('use'); return; } const t = G.target; if (!t || G.over) return; const f = G.focus; if (Math.hypot(t.x - f.x, t.z - f.z) > (t.r || 1.5) * 0.7) T.tp(f, t.x, t.z + (t.r ? 0 : 1.2)); if (/ut|kjærlighet|korset|kors|anker|hjerte|Bring|kollekt|Rist/i.test(document.getElementById('objective').textContent) && G.car) g.I.hit.add('enter'); };
+  if (G.cut) G.cut.skip(); // åpningen har sitt eget scenario
 };
 const scenarios = {
   'Oppdrag 1–3': () => {

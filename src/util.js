@@ -41,16 +41,21 @@ export const G = {
 };
 
 const KEY = 'gta-gospel-save-v1';
-const fresh = () => ({ mission: 0, points: 0, kr: 150, bond: 0, seen: {}, books: [], ramps: [], waffles: 20, booms: 1, armor: 0, tank: false, blessed: 0, unlocked: false, members: 0, church: {}, organ: {}, side: { waffle: { best: 0, served: 0 }, race: {}, fish: {} }, settings: null });
+const fresh = () => ({ mission: 0, points: 0, kr: 150, bond: 0, seen: {}, books: [], ramps: [], waffles: 20, booms: 1, armor: 0, tank: false, story: 1, blessed: 0, unlocked: false, members: 0, church: {}, organ: {}, side: { waffle: { best: 0, served: 0 }, race: {}, fish: {} }, settings: null });
 export function loadSave() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch { /* privat modus */ }
+  if (s && !s.story) s.seen = { ...s.seen, opening: 1 }; // lagret før historien kom: ikke tving fram åpningen
   G.save = Object.assign(fresh(), s || {});
   if (G.save.settings) Object.assign(G.settings, G.save.settings);
   return !!s;
 }
+// Historien kan be om snø en stund. Spillerens eget valg ligger urørt i lagringen og kommer tilbake etterpå.
+const layer = { mission: null, scene: null }; let own = null, forced = null;
+const ownWeather = () => (forced && G.settings.weather === forced ? own : G.settings.weather);
+export function forceWeather(who, w) { const o = ownWeather(); if (forced && G.settings.weather !== forced) layer.mission = null; layer[who] = w; own = o; forced = layer.scene || (o === 'auto' ? layer.mission : null); G.settings.weather = forced || o; }
 export function writeSave() {
-  G.save.settings = G.settings;
+  G.save.settings = { ...G.settings, weather: ownWeather() };
   try { localStorage.setItem(KEY, JSON.stringify(G.save)); } catch { /* privat modus */ }
 }
 export function resetSave() { G.save = fresh(); writeSave(); }

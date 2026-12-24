@@ -46,7 +46,7 @@ const v = new THREE.Vector3(), set = (id, t) => { const e = $(id); if (e.textCon
 export function updateHud(dt) {
   drawPrompt(); document.body.classList.toggle('nearcar', !!G.nearCar && !G.car && !G.inside); set('carbtn', G.car ? 'Gå ut' : 'Bil');
   const s = G.save, f = G.focus, n = Math.floor(G.sin); set('kr', `kr ${s.kr.toLocaleString('nb-NO')}`); set('points', `${s.points.toLocaleString('nb-NO')} nåde`); set('rank', rank(s.points));
-  const h = Math.floor(G.hour), m = Math.floor((G.hour % 1) * 60); set('clock', `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+  const now = G.clock ?? G.hour, h = Math.floor(now), m = Math.floor((now % 1) * 60); set('clock', `${G.date ? G.date + ' ' : ''}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
   const st = $('sins'); if (st.dataset.n !== String(n) || G.evading !== st.evading) { st.dataset.n = n; st.evading = G.evading; st.innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}">✝</i>`).join(''); st.className = n ? (G.evading ? 'show evade' : 'show') : ''; }
   $('hp').style.width = G.hp + '%'; $('armor').style.width = (s.armor || 0) + '%'; $('armor').parentNode.hidden = !(s.armor > 0); $('hp').classList.toggle('low', G.hp < 30);
   const w = WEAPONS[G.weapon], conf = G.kind && G.weapon === 3; set('wicon', conf ? '🎉' : w.icon); set('wname', conf ? 'Konfettikanon' : w.name); set('wammo', G.weapon === 1 ? `${s.waffles} vafler` : G.weapon === 2 ? `${Math.round(G.water100)} % vann` : G.weapon === 3 ? `${s.booms} ${conf ? 'konfetti' : 'amen'}` : '∞');

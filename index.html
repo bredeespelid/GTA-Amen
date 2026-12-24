@@ -46,6 +46,13 @@
   <div id="fishing" hidden><div id="fcatch"><canvas id="fpic" width="200" height="120"></canvas><div><b id="fname"></b><span id="ftext"></span><em id="fsize"></em></div></div>
     <div id="fmsg"></div><div id="fmeter"><i id="ffill"></i></div><div id="fdist"></div><button id="fbtn">Kast</button></div>
 </div>
+<div id="cut" hidden>
+  <div id="cblack"></div><div class="cbar"></div><div class="cbar low"></div>
+  <div id="ccard"><h1></h1><p></p></div><div id="ccred" hidden></div>
+  <div id="csub" hidden><b id="cwho"></b><span id="ctext"></span><button id="cnext" data-tap="next">Neste</button></div>
+  <button id="cskip"><span>Hopp over</span><kbd>X</kbd></button>
+</div>
+<div id="phone"><small id="pfrom"></small><p id="ptext"></p></div>
 <div id="big"></div><div id="fade"></div>
 
 <div id="pad">
@@ -67,8 +74,9 @@
 <section id="pause" class="panel">
   <div class="sheet">
     <header><h2>Stille stund</h2><p id="pstat"></p></header>
-    <div class="tabs"><button data-tab="t-map" class="sel">Kart</button><button data-tab="t-keys">Styring</button><button data-tab="t-set">Innstillinger</button></div>
+    <div class="tabs"><button data-tab="t-map" class="sel">Kart</button><button data-tab="t-story">Historien</button><button data-tab="t-keys">Styring</button><button data-tab="t-set">Innstillinger</button></div>
     <div id="t-map" class="tab on"><canvas id="bigmap" width="840" height="1020"></canvas></div>
+    <div id="t-story" class="tab"><p id="sgoal"></p><div id="slist"></div><button id="sagain">Se åpningen igjen</button></div>
     <div id="t-keys" class="tab">
       <dl>
         <dt>WASD / piler</dt><dd>Gå, eller gass, brems og sving</dd><dt>Mus</dt><dd>Se deg rundt</dd><dt>Venstre museknapp</dt><dd>Velsign / skyt</dd><dt>1–4 / musehjul</dt><dd>Halleluja, Vaffelkaster, Dåpskanon, Amen-bazooka</dd><dt>F / Enter</dt><dd>Inn og ut av bil</dd><dt>Mellomrom</dt><dd>Hopp, eller håndbrekk</dd><dt>Shift</dt><dd>Spring</dd><dt>Tab</dt><dd>Bytt mellom Jonas og Lydia</dd><dt>E</dt><dd>Knappen på skjermen når du er nær noe</dd><dt>1–9</dt><dd>Velg når det er flere knapper</dd><dt>H</dt><dd>Halleluja ut av bilvinduet</dd><dt>Q</dt><dd>Bytt radiokanal, også til fots</dd><dt>T</dt><dd>Pilegrimstaxi (i bil)</dd><dt>X</dt><dd>Avslutt vaffelbod, billøp eller fisking</dd><dt>M / P / Esc</dt><dd>Kart og pause</dd>
@@ -88,7 +96,7 @@
 </section>
 
 <section id="offer" class="panel">
-  <div class="sheet small"><header><h2 id="oname"></h2><p id="osub"></p></header><p id="odesc"></p><p id="oreward"></p><div id="olist" class="tabs"></div><footer><button id="ono">Avslå</button><button id="oyes" class="primary">Godta</button></footer></div>
+  <div class="sheet small"><header><time id="odate"></time><h2 id="oname"></h2><p id="osub"></p></header><p id="odesc"></p><p id="owhy"></p><p id="oreward"></p><div id="olist" class="tabs"></div><footer><button id="ono">Avslå</button><button id="oyes" class="primary">Godta</button></footer></div>
 </section>
 <section id="sideboard" class="panel">
   <div class="sheet small"><header><h2 id="sidename"></h2><p id="sidesub"></p></header><div id="siderows"></div><footer><button id="sideagain">En gang til</button><button id="sideclose" class="primary">Ferdig</button></footer></div>
