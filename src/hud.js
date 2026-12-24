@@ -48,7 +48,7 @@ export function updateHud(dt) {
   const s = G.save, f = G.focus, n = Math.floor(G.sin); set('kr', `kr ${s.kr.toLocaleString('nb-NO')}`); set('points', `${s.points.toLocaleString('nb-NO')} nåde`); set('rank', rank(s.points));
   const h = Math.floor(G.hour), m = Math.floor((G.hour % 1) * 60); set('clock', `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
   const st = $('sins'); if (st.dataset.n !== String(n) || G.evading !== st.evading) { st.dataset.n = n; st.evading = G.evading; st.innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}">✝</i>`).join(''); st.className = n ? (G.evading ? 'show evade' : 'show') : ''; }
-  $('hp').style.width = G.hp + '%'; $('hp').classList.toggle('low', G.hp < 30);
+  $('hp').style.width = G.hp + '%'; $('armor').style.width = (s.armor || 0) + '%'; $('armor').parentNode.hidden = !(s.armor > 0); $('hp').classList.toggle('low', G.hp < 30);
   const w = WEAPONS[G.weapon], conf = G.kind && G.weapon === 3; set('wicon', conf ? '🎉' : w.icon); set('wname', conf ? 'Konfettikanon' : w.name); set('wammo', G.weapon === 1 ? `${s.waffles} vafler` : G.weapon === 2 ? `${Math.round(G.water100)} % vann` : G.weapon === 3 ? `${s.booms} ${conf ? 'konfetti' : 'amen'}` : '∞');
   const c = G.car; $('speed').classList.toggle('on', !!c); if (c) { set('kmh', String(Math.round(Math.hypot(c.vx, c.vz) * 3.6))); $('chp').style.width = clamp(c.hp, 0, 100) + '%'; } document.body.classList.toggle('driving', !!c);
   distT -= dt; const d = G.inside ? G.inside.name : district(f.x, f.z); if (d !== lastD) { lastD = d; set('district', d); distT = 4; } $('district').classList.toggle('on', distT > 0);
@@ -62,7 +62,7 @@ const blips = () => {
   for (const p of G.people) if (p.kind === 'verge' && !p.blessed) L.push([p, '#c58bff', 3.5]); return L;
 };
 const icon = (g, x, y, t, r, bg) => { g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = bg; g.fill(); g.fillStyle = '#fff'; g.font = `${r * 1.35}px "Barlow Condensed"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 1); g.restore(); };
-const FIX = [['church', '✝', '#d8336f'], ['confess', '!', '#8a4bd8'], ['gas', 'N', '#d02a2a'], ['bonnpris', 'B', '#b58a00'], ['remi', 'R', '#123a8c'], ['nadesen', 'K', '#1f5f9e']];
+const FIX = [['church', '✝', '#d8336f'], ['confess', '!', '#8a4bd8'], ['gas', 'N', '#d02a2a'], ['bonnpris', 'B', '#b58a00'], ['remi', 'R', '#123a8c'], ['nadesen', 'K', '#1f5f9e'], ['bedehus', 'A', '#4f7a3a']];
 function drawMini() {
   const g = mctx, W = mini.width, H = mini.height, f = G.inside ? { ...G.inside.out, h: G.player.h } : G.focus, sp = G.car ? Math.abs(G.car.f || 0) : 0, z = (G.miniZ = (G.miniZ || 2) + ((2.1 - clamp(sp / 40, 0, 1) * 0.9) - (G.miniZ || 2)) * 0.05), cx = W / 2, cy = H * 0.62, yaw = G.cam.yaw;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#244a68'; g.fillRect(0, 0, W, H); g.translate(cx, cy); g.rotate(yaw + Math.PI); g.scale(z, z); g.translate(-f.x, -f.z); g.drawImage(map, MAP.x0, MAP.z0);
@@ -92,8 +92,15 @@ export function drawBigMap(cv, reset) {
   const g = cv.getContext('2d'), s = view.s, at = (p) => [W / 2 + (p.x - view.x) * s, H / 2 + (p.z - view.z) * s]; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#244a68'; g.fillRect(0, 0, W, H); g.drawImage(map, ...at({ x: MAP.x0, z: MAP.z0 }), MAP.w * s, MAP.h * s);
   const T = G.target; if (T) { g.strokeStyle = '#ff5db1'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); route(me(), T).forEach((p, i) => { const q = at({ x: p[0], z: p[1] }); i ? g.lineTo(...q) : g.moveTo(...q); }); g.stroke(); }
   for (const [k, t, c] of FIX) icon(g, ...at(PLACES[k]), t, 10, c); for (const s of SIDE) icon(g, ...at(s), s.icon, 12, s.color); g.font = '700 16px "Barlow Condensed"'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 3;
-  for (const k of ['church', 'park', 'mammon', 'gas', 'stave', 'ark', 'bonnpris', 'remi', 'nadesen', 'kana', 'aldershjem', 'bedehus', 'beach', 'jump']) { const p = PLACES[k], [x, y] = at(p); g.strokeText(p.name, x, y - 15); g.fillText(p.name, x, y - 15); }
-  for (const p of SIDE) { const [x, y] = at(p); g.strokeText(p.name, x, y + 27); g.fillText(p.name, x, y + 27); }
+  const names = [...['church', 'park', 'mammon', 'gas', 'stave', 'ark', 'bonnpris', 'remi', 'nadesen', 'kana', 'aldershjem', 'bedehus', 'beach', 'jump'].map((k) => PLACES[k]), ...SIDE], dots = [...FIX.map((f) => PLACES[f[0]]), ...SIDE].map(at);
+  const used = dots.map(([x, y]) => [x - 11, y - 11, x + 11, y + 11]); cv.labels = []; // navnene flytter seg så de ikke dekker hverandre eller ikonene
+  for (const p of names) {
+    const [x, y] = at(p), w = g.measureText(p.name).width / 2 + 3; if (x < 0 || x > W || y < 0 || y > H) continue;
+    for (const [dx, dy] of [[0, -15], [0, 27], [w + 13, 6], [-w - 13, 6], [0, -33], [0, 45], [w + 13, -14], [-w - 13, -14], [w + 13, 26], [-w - 13, 26]]) {
+      const cx = clamp(x + dx, w + 4, Math.max(w + 4, W - w - 4)), cy = clamp(y + dy, 19, H - 9), b = [cx - w, cy - 15, cx + w, cy + 5]; if (used.some((u) => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1])) continue;
+      used.push(b); cv.labels.push({ name: p.name, b }); g.strokeText(p.name, cx, cy); g.fillText(p.name, cx, cy); break;
+    }
+  }
   if (T) { g.beginPath(); g.arc(...at(T), 8, 0, 7); g.fillStyle = '#ff5db1'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
   g.translate(...at(me())); g.rotate(Math.PI - G.focus.h); g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 6); g.lineTo(-10, 11); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke();
 }

@@ -101,6 +101,11 @@ const scenarios = {
     for (const d of doors) { const dir = d.back ? 1 : -1; T.tp(G.player, d.x + 0.5, d.z - dir * 1.2); G.player.h = G.cam.yaw = d.back ? 0 : Math.PI; G.duo[1 - G.active].x = d.x + 3; G.duo[1 - G.active].z = d.z; k('keydown'); let n = 0; while (!G.inside && n++ < 90) { G.cam.yaw = d.back ? 0 : Math.PI; T.run(0.034); } if (G.inside?.key !== d.key) bad.push(d.key + ' inn'); else { T.run(0.15); if (!G.inside) bad.push(d.key + ' kastes ut igjen'); n = 0; while (G.inside && n++ < 120) { G.cam.yaw = 0; T.run(0.034); } if (G.inside) { bad.push(d.key + ' ut'); __gta.leaveRoom(); } } k('keyup'); T.run(0.07); }
     T.assert(!bad.length, bad.join(', ')); return `${doors.length} dører`;
   },
+  'Kart': () => {
+    const { G } = __gta, T = window.T, cv = document.getElementById('bigmap'), tap = () => document.getElementById('radar').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); T.run(1); cv.style.cssText = 'position:fixed;width:900px;height:600px'; document.querySelector('[data-tab=t-set]').click(); tap(); T.run(0.1);
+    T.assert(G.mode === 'pause' && document.querySelector('.tab.on').id === 't-map', 'minikartet åpnet ikke kartet'); for (let i = 0; i < 4; i++) cv.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 })); const L = cv.labels, hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; T.assert(L.length > 3, `for få navn: ${L.length} på ${cv.clientWidth}x${cv.clientHeight}`);
+    const clash = L.flatMap((a, i) => L.slice(i + 1).filter((b) => hit(a.b, b.b)).map((b) => a.name + '/' + b.name)); T.assert(!clash.length, 'navn overlapper: ' + clash.join(', ')); return `${L.length} navn uten overlapp`;
+  },
   'Rommene til fots': () => {
     const { G, doors, rooms, blocked, enterRoom, leaveRoom } = __gta, T = window.T, bad = [], s = 0.2, K = 500, key = (t) => dispatchEvent(new KeyboardEvent(t, { code: 'KeyW' })), jump = () => __gta.I.hit.add('jump'); let walked = 0, pockets = 0; G.save.mission = __gta.MISSIONS.length; T.run(0.5);
     const free = (x, z) => { if (blocked(x, z, 0.1)) return false; for (let i = 0; i < 12; i++) if (blocked(x + Math.sin(i * 0.5236) * 0.34, z + Math.cos(i * 0.5236) * 0.34, 0.1)) return false; return true; };
@@ -125,6 +130,12 @@ const scenarios = {
     T.assert(new Set(Object.values(lists)).size === 5, 'butikkene har samme varer');
     for (const r of Object.values(rooms)) { enterRoom(doors.find((d) => d.id === r.id)); for (const o of r.points) for (let i = 0; i < 9; i++) if (!o.menu && G.inside) { G.save.kr = 500; o.fn(); T.run(0.05); } T.run(0.5); T.assert(G.inside?.id === r.id, r.id + ' kastet ut spilleren'); leaveRoom(true); }
     return `${house.length} hus, 6 hjemmetyper, 5 butikker`;
+  },
+  'Amen-Nation': () => {
+    const { G, doors, rooms, enterRoom, leaveRoom } = __gta, T = window.T, s = G.save; T.run(1); enterRoom(doors.find((d) => d.id === 'bedehus')); T.run(0.2); const m = rooms.bedehus.points.find((o) => o.menu); T.tp(G.player, m.x, m.z); T.run(0.1);
+    const buy = (re, kr, ok) => { s.kr = kr; T.pick(re); T.run(0.1); T.assert(ok(), 'kjøp feilet: ' + re); }; const w = s.waffles, b = s.booms; buy(/50 vafler/, 110, () => s.waffles === w + 50 && s.kr === 0); buy(/50 vafler/, 109, () => s.waffles === w + 50 && s.kr === 109); buy(/1 amen/, 100, () => s.booms === b + 1); buy(/3 amen/, 270, () => s.booms === b + 4 && s.kr === 0);
+    buy(/rustning/, 150, () => s.armor === 100 && s.kr === 0); T.assert([...document.querySelectorAll('#prompt button')].find((q) => /rustning/.test(q.textContent)).disabled, 'kan kjøpe rustning to ganger'); buy(/døpefont/, 450, () => s.tank && s.kr === 0); T.assert(!/døpefont/.test(document.getElementById('prompt').textContent), 'døpefonten selges to ganger');
+    leaveRoom(true); T.run(4); G.hp = 100; G.safe = 0; G.hurt(60); T.run(0.04); T.assert(G.hp === 100 && s.armor === 40 && !document.getElementById('armor').parentNode.hidden, 'rustningen tar ikke støyten'); G.hurt(60); T.run(0.04); T.assert(G.hp === 80 && s.armor === 0 && document.getElementById('armor').parentNode.hidden, 'resten av skaden: ' + G.hp); return 'påfyll, rustning og døpefont';
   },
   'Vaffelrush': () => {
     const { G, side, I } = __gta, T = window.T, $ = (i) => document.getElementById(i), s = side.waffle.spot, key = (code) => dispatchEvent(new KeyboardEvent('keydown', { code })), folk = () => G.people.filter((p) => p.kind === 'mission').length; G.save.mission = __gta.MISSIONS.length; T.assert(!__gta.blocked(s.x, s.z), 'boden er sperret'); G.sin = 0; __gta.startMission(3); for (const q of side.spots) { T.tp(G.player, q.x, q.z); T.run(0.2); T.assert(!q.sign.visible && !/vaffelboden|Fisk|runden/.test($('prompt').textContent), 'tilbys under oppdrag: ' + q.name); } G.abortSide(); T.run(3); T.tp(G.player, s.x, s.z); T.run(1);
