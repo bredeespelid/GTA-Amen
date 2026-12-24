@@ -33,7 +33,7 @@ export function enterCar(c) {
 export function leaveCar(force) {
   const c = G.car, p = G.player; if (!c) return; const s = Math.sin(c.h), k = Math.cos(c.h); c.driver = null; c.left = 60; c.thr = c.brk = 0; c.hand = true;
   const put = (q, sides) => { q.car = null; q.pose = null; for (const e of [...sides, 0]) { q.x = c.x + (e ? k * e * (c.T.W / 2 + 0.6) : -s * (c.T.L / 2 + 0.7)); q.z = c.z - (e ? s * e * (c.T.W / 2 + 0.6) : k * (c.T.L / 2 + 0.7)); if (!blocked(q.x, q.z)) break; } q.y = Math.max(groundH(q.x, q.z), c.y); q.vx = c.vx * 0.4; q.vz = c.vz * 0.4; q.vy = 0; q.h = c.h; };
-  put(p, [1, -1]); const b = G.duo[1 - G.active]; if (b.car === c) put(b, [-1, 1]); sfx('door'); setStation(-1);
+  put(p, [1, -1]); const b = G.duo[1 - G.active]; if (b.car === c) put(b, [-1, 1]); sfx('door'); setStation(G.ears ?? -1);
   if (!force && Math.abs(c.f) > 11) { p.state = 'fall'; p.timer = 1.1; p.vx = c.vx * 0.7; p.vz = c.vz * 0.7; p.vy = 2; G.hurt(Math.abs(c.f)); }
 }
 
@@ -99,7 +99,8 @@ export function updatePlayer(dt) {
     c.thr = I.gas; c.brk = I.brake; c.hand = I.hand; c.str = clamp(I.x, -1, 1); p.x = c.x; p.y = c.y; p.z = c.z; p.h = c.h; const b = G.duo[1 - G.active]; if (b.car === c) { b.x = c.x; b.y = c.y; b.z = c.z; }
     G.cool -= dt; if ((tap('horn') || tap('fire') || tap('click') && !G.touch) && G.cool <= 0) hallelujah(c.x, c.z, c.h, true);
   } else {
-    p.aim -= 0; const near = nearestCar(p, 3.2); G.nearCar = near;
+    if (tap('radio')) { G.ears = (G.ears ?? -1) + 1 >= STATIONS.length ? -1 : (G.ears ?? -1) + 1; setStation(G.ears); toast(G.ears < 0 ? 'Byens egen musikk' : STATIONS[G.ears].name, G.ears < 0 ? 'Ørepluggene er ute' : 'I øreproppene', 2200); }
+    const near = nearestCar(p, 3.2); G.nearCar = near;
     if (tap('enter') && near && p.state !== 'fall' && near.driver !== 'mammon' && !near.locked) { enterCar(near); return; }
     if (p.state === 'fall') { p.tilt = damp(p.tilt, 1, 9, dt); if (p.grounded) { p.vx *= 0.93; p.vz *= 0.93; p.timer -= dt; } if (p.timer <= 0) p.state = 'up'; } else if (p.state === 'up') { p.tilt = damp(p.tilt, 0, 7, dt); p.vx = p.vz = 0; if (p.tilt < 0.05) { p.tilt = 0; p.state = 'idle'; G.safe = Math.max(G.safe, 1); } } else {
       const m = Math.min(1, Math.hypot(I.x, I.y)), wet = p.y < -0.7, sp = m * (I.run ? 8.4 : 5) * (wet ? 0.5 : 1); if (m > 0.1) { const a = cam.yaw + Math.atan2(-I.x, I.y); p.vx = damp(p.vx, Math.sin(a) * sp, 11, dt); p.vz = damp(p.vz, Math.cos(a) * sp, 11, dt); if (p.aim <= 0) p.h = dampAngle(p.h, a, 12, dt); p.dance = 0; } else { p.vx = damp(p.vx, 0, 13, dt); p.vz = damp(p.vz, 0, 13, dt); }

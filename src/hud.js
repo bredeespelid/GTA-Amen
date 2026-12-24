@@ -13,12 +13,12 @@ export function initHud() {
 }
 export function popup(text, color = '#fff') { const e = document.createElement('div'); e.textContent = text; e.style.color = color; const box = $('popups'); box.append(e); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => e.remove(), 2200); }
 let toastT; export function toast(title, sub = '', ms = 4200) { $('toast').innerHTML = '<b></b><span></span>'; $('toast').firstChild.textContent = title; $('toast').lastChild.textContent = sub; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), ms); }
-export function bubble(p, text) { let b = bubbles.find((q) => q.p === p && q.t > 0) || bubbles.reduce((a, q) => (q.t < a.t ? q : a)); b.p = p; b.t = 2.8; b.e.textContent = text; }
+export function bubble(p, text) { let b = bubbles.find((q) => q.p === p && q.t > 0) || bubbles.reduce((a, q) => (q.t < a.t ? q : a)); b.p = p; b.t = 2.8; p.talk = G.t + 2; b.e.textContent = text; }
 export function big(title, sub, cls = '') { const e = $('big'); e.className = cls + ' on'; e.innerHTML = '<h1></h1><p></p>'; e.firstChild.textContent = title; e.lastChild.textContent = sub; }
 export const bigOff = () => ($('big').className = '');
 export const objective = (t) => { $('objective').textContent = t || ''; };
 // next: replikken venter på at spilleren går videre.
-export function dialog(who, text, next = false) { $('next').hidden = !next; $('next').textContent = G.touch ? 'Neste' : 'Neste [E]'; $('dialog').classList.toggle('on', !!text); if (text) { $('dialog').firstElementChild.textContent = who; $('dialog').querySelector('span').textContent = text; } }
+export function dialog(who, text, next = false) { G.speaker = text ? who : null; $('next').hidden = !next; $('next').textContent = G.touch ? 'Neste' : 'Neste [E]'; $('dialog').classList.toggle('on', !!text); if (text) { $('dialog').firstElementChild.textContent = who; $('dialog').querySelector('span').textContent = text; } }
 export const timer = (s) => { $('timer').textContent = s === null ? '' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; $('timer').classList.toggle('low', s !== null && s < 15); };
 export const prompt = (t) => { const e = $('prompt'); if (e.textContent !== t) e.textContent = t; };
 

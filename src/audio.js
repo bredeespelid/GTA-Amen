@@ -73,6 +73,38 @@ export const STATIONS = [
   { name: 'Halleluja Brass', sub: 'Når de hellige marsjerer', bpm: 176, step(t, i, d, o) { song(SAINTS, i, (b, bar, e, r, q, on) => { if (e % 2 === 0) { tone(t, r + (e ? 7 : 0), d * 1.5, 0.3, { type: 'triangle', out: o }); drum(t, 'k', o); } else if (e % 2 === 1) { drum(t, 's', o); for (const m of triad(r + 24, q)) tone(t, m, 0.12, 0.07, { type: 'sawtooth', lp: 1800, pluck: 1, out: o }); } if (e % 1 === 0) drum(t, 'h', o); for (const [s, n, l] of on) if (n) for (const [k, v] of [[12, 0.13], [7.99, 0]]) if (v) tone(t + (s - b) * 2 * d, n + k, l * 2 * d * 0.85, v, { type: 'sawtooth', lp: 2300, a: 0.03, out: o, rev: 1 }); }); } },
   { name: 'Bedehuskanalen', sub: 'Glade jul, året rundt', bpm: 92, step(t, i, d, o) { song(GLADE, i, (b, bar, e, r, q, on) => { if (e === 0) { for (const m of triad(r, q)) organ(t, m, d * 5.9, 0.04, o); organ(t, r - 12, d * 5.9, 0.07, o); } if (e % 1 === 0) tone(t, triad(r + 24, q)[e], 0.8, 0.05, { type: 'triangle', pluck: 1, out: o, rev: 1 }); for (const [s, n, l] of on) if (n) organ(t + (s - b) * 2 * d, n, l * 2 * d * 0.95, 0.1, o); }); } },
 ];
+// ---------- Musikk utenfor bilen ----------
+// Egne låter som følger stedet og stemningen. Melodiene er laget av små motiver som gjentas.
+const rnd = (n) => { const s = Math.sin(n * 91.345) * 47453.545; return s - Math.floor(s); };
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
+const motif = (i, key, seed, dens) => { const bar = Math.floor(i / 8), e = i % 8, n = (bar % 2) * 8 + e + Math.floor(bar / 8) * 31 + (bar % 4 === 3 ? 100 : 0) + seed; if (rnd(n) > dens - (e % 2) * 0.2) return null; return key + PENTA[Math.floor((rnd(n + 7.7) + rnd(n + 3.3)) * 4)]; };
+const keys = (t, m, d, v, o) => { tone(t, m, d, v, { type: 'triangle', pluck: 1, out: o, rev: 1 }); tone(t, m + 12, d * 0.5, v * 0.3, { pluck: 1, out: o }); };
+const chordAt = (list, i, len = 8) => list[Math.floor(i / len) % list.length];
+export const MOODS = {
+  by: { name: 'Søndag i Nådevik', bpm: 92, step(t, i, d, o) {
+    const [r, q] = chordAt([[41, 'M'], [43, 'M'], [40, 'm'], [45, 'm'], [38, 'm'], [43, 'M'], [36, 'M'], [36, 'M']], i), e = i % 8, sec = Math.floor(i / 64) % 3, c = [...triad(r + 12, q), r + (q === 'M' ? 23 : 22)];
+    if (e === 0 || e === 5) drum(t, 'k', o); if (e === 2 || e === 6) { noise(t, 0.09, 0.13, 2300, { out: o }); } noise(t + d * 0.55, 0.03, 0.05, 9000, { out: o, type: 'highpass' });
+    if (e === 0 || e === 3 || e === 5) tone(t, r - (r > 40 ? 12 : 0) + (e === 5 ? 7 : 0), d * 1.6, 0.3, { type: 'triangle', out: o }); if (e === 1 || e === 4 || e === 7) for (const m of c) keys(t + d * 0.05, m + 12, 0.7, 0.035, o); if (e === 0) for (const m of c) tone(t, m, d * 7.5, 0.016, { type: 'sawtooth', lp: 900, a: 0.4, r: 0.4, out: o, rev: 1 });
+    if (sec) { const m = motif(i, 72, sec * 5, 0.62); if (m) keys(t, m, 1, 0.12, o); } } },
+  natt: { name: 'Nattverd', bpm: 66, step(t, i, d, o) {
+    const [r, q] = chordAt([[45, 'm'], [41, 'M'], [36, 'M'], [43, 'M']], i, 16), e = i % 16; if (e === 0) { for (const m of triad(r + 12, q)) tone(t, m, d * 15, 0.035, { type: 'sawtooth', lp: 650, a: 1.2, r: 1, det: 5, out: o, rev: 1 }); tone(t, r - (r > 40 ? 12 : 0), d * 14, 0.14, { a: 0.3, r: 0.6, out: o }); }
+    if (e % 4 === 2) keys(t, triad(r + 24, q)[(i >> 2) % 3], 2, 0.05, o); const m = motif(i, 72, 3, 0.3); if (m) keys(t, m, 2.4, 0.085, o); } },
+  jakt: { name: 'Vergene kommer', bpm: 138, step(t, i, d, o) {
+    const r = chordAt([33, 33, 36, 31], i, 16), e = i % 8; if (e % 2 === 0) drum(t, 'k', o); if (e === 2 || e === 6) drum(t, 's', o); drum(t + d / 2, 'h', o); for (let k = 0; k < 2; k++) tone(t + k * d / 2, r + [0, 0, 12, 0, 0, 10, 12, 7][(i * 2 + k) % 8], d * 0.42, 0.2, { type: 'sawtooth', lp: 620, out: o });
+    if (e === 0 || e === 3 || e === 6) for (const m of [r + 24, r + 31, r + 36]) tone(t, m, 0.16, 0.05, { type: 'sawtooth', lp: 2200, out: o, rev: 1 }); if (Math.floor(i / 32) % 2 && e === 0) organ(t, r + 36 + (i % 16 ? 3 : 0), d * 6, 0.05, o); } },
+  kirke: { name: 'Orgelandakt', bpm: 72, step(t, i, d, o) { const n = 2 * (GRACE.beats + GLADE.beats), k = i % n, s = k < GRACE.beats * 2 ? GRACE : GLADE; song(s, s === GRACE ? k : k - GRACE.beats * 2, (b, bar, e, r, q, on) => { if (e === 0) for (const m of triad(r + 12, q)) organ(t, m, d * 5.8, 0.022, o); if (e === 0) tone(t, r, d * 5.8, 0.12, { a: 0.08, out: o, rev: 1 }); for (const [x, m, l] of on) if (m) { organ(t + (x - b) * 2 * d, m, l * 2 * d * 0.96, 0.05, o); tone(t + (x - b) * 2 * d, m, l * 2 * d * 0.9, 0.03, { rev: 1, out: o }); } }); } },
+  heis: { name: 'Heis til himmelen', bpm: 118, step(t, i, d, o) {
+    const [r, q] = chordAt([[48, 'M'], [45, 'm'], [50, 'm'], [43, 'M']], i), e = i % 8; if (e === 0 || e === 3 || e === 4 || e === 7) tone(t, r - 12 + (e > 3 ? 7 : 0), d * 1.2, 0.24, { type: 'triangle', out: o }); if ([0, 3, 6].includes(e) || (i % 16 === 10)) for (const m of triad(r + 12, q)) keys(t, m, 0.45, 0.05, o); noise(t, 0.03, e % 2 ? 0.03 : 0.06, 7500, { out: o, type: 'highpass' }); const m = motif(i, 72, 11, 0.55); if (m) tone(t, m, d * 1.3, 0.07, { a: 0.03, out: o, rev: 1 }); } },
+  stue: { name: 'Peiskos', bpm: 76, step(t, i, d, o) {
+    const [r, q] = chordAt([[43, 'M'], [40, 'm'], [36, 'M'], [38, 'M']], i), e = i % 8, c = triad(r + 12, q); keys(t, [r, c[0], c[1], c[2], c[0] + 12, c[2], c[1], c[0]][e], 1.1, e ? 0.16 : 0.3, o); const m = motif(i, 67, 17, 0.42); if (m) keys(t, m, 1.6, 0.22, o); } },
+};
+function mood() {
+  if (!['play', 'pause', 'shop'].includes(G.mode) || G.car || G.over) return null; if (G.finale) return 'kirke';
+  if (G.inside) return { church: 'kirke', chapel: 'kirke', home: 'stue', stue: 'stue' }[G.inside.id] || 'heis';
+  return G.sin >= 1 ? 'jakt' : G.hour < 6 || G.hour > 21.5 ? 'natt' : 'by';
+}
+export const nowPlaying = () => (cur ? cur.name : null);
+export function audioLevel() { if (!ctx) return null; if (!audioLevel.a) { audioLevel.a = ctx.createAnalyser(); audioLevel.a.fftSize = 32768; master.connect(audioLevel.a); } const b = new Float32Array(32768); audioLevel.a.getFloatTimeDomainData(b); let s = 0, p = 0; for (const x of b) { s += x * x; p = Math.max(p, Math.abs(x)); } return { state: ctx.state, rms: Math.sqrt(s / b.length), peak: p }; }
 // Brukt av orgelspillet i kirken.
 export const SONGS = { grace: GRACE, saints: SAINTS, glade: GLADE };
 export const songClock = () => (ctx?.state === 'running' ? () => ctx.currentTime : () => performance.now() / 1000);
@@ -82,16 +114,17 @@ export function backing(id, i, delay, d) {
   song(SONGS[id], i, (b, bar, e, r, q) => { if (e === 0) { for (const m of triad(r + (r < 45 ? 12 : 0), q)) tone(t, m, d * SONGS[id].bar * 1.9, 0.035, { type: 'triangle', a: 0.05, r: 0.1, out: fx, rev: 1 }); tone(t, r, d * 1.8, 0.22, { type: 'triangle', out: fx }); drum(t, 'k', fx); } else if (e % 1 === 0) drum(t, 'h', fx); });
 }
 export function holdAudio(on) { if (ctx) on ? ctx.suspend() : ctx.resume(); }
-let st = -1, stepI = 0, next = 0, gain;
-export function setStation(i) {
-  if (!ctx) return; if (gain) { const g = gain; g.gain.setTargetAtTime(0, ctx.currentTime, 0.08); setTimeout(() => g.disconnect(), 600); gain = null; }
-  st = i; if (i < 0) return; gain = ctx.createGain(); gain.gain.value = 0.55; gain.connect(music); stepI = 0; next = ctx.currentTime + 0.1;
+let st = -1, cur = null, stepI = 0, next = 0, gain;
+function track(T, vol) { // bytter låt med en myk overgang
+  if (cur === T) return; cur = T; if (!ctx) return; if (gain) { const g = gain; g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => g.disconnect(), 1400); gain = null; }
+  if (!T) return; gain = ctx.createGain(); gain.gain.value = 0; gain.gain.setTargetAtTime(vol, ctx.currentTime, 0.25); gain.connect(music); stepI = 0; next = ctx.currentTime + 0.1;
 }
+export function setStation(i) { st = i; if (i >= 0) track(STATIONS[i], 0.55); else track(null); }
 export const station = () => st;
 export function updateAudio() {
   if (!ctx) return; const t = ctx.currentTime, s = G.settings, quiet = G.mode === 'pause' ? 0.25 : 1;
-  master.gain.setTargetAtTime(s.volume * quiet, t, 0.05); music.gain.setTargetAtTime(s.music, t, 0.05);
-  if (st >= 0 && gain && ctx.state === 'running') { const S = STATIONS[st], d = 30 / S.bpm; if (next < t - 0.5) next = t + 0.05; while (next < t + 0.35) { S.step(next, stepI++, d, gain); next += d; } }
+  master.gain.setTargetAtTime(s.volume * quiet, t, 0.05); music.gain.setTargetAtTime(s.music * (G.talking ? 0.45 : 1), t, 0.15); if (st < 0) { const m = mood(); track(m ? MOODS[m] : null, m === 'kirke' ? 0.75 : 0.6); }
+  if (cur && gain && ctx.state === 'running') { const S = cur, d = 30 / S.bpm; if (next < t - 0.5) next = t + 0.05; while (next < t + 0.35) { S.step(next, stepI++, d, gain); next += d; } }
   const c = G.mode === 'play' ? G.car : null, set = (p, v, k = 0.06) => p.setTargetAtTime(v, t, k);
   if (c && c.hp > 0) { const f = Math.abs(c.f || 0), T = c.T; if (T.ev) { set(eng.o1.frequency, 90 + f * 15); set(eng.o2.frequency, 180 + f * 22); set(eng.f.frequency, 700 + f * 20); set(eng.g.gain, 0.018 + Math.min(f, 25) * 0.0012); } else { const g = T.vmax / 5, n = Math.min(4, Math.floor(f / g)), r = f / g - n, h = 42 + (0.35 * n + r * 1.35 + 0.3 + c.thr * 0.25) * (T.vmax > 45 ? 62 : 42); set(eng.o1.frequency, h); set(eng.o2.frequency, h * 0.5); set(eng.f.frequency, 260 + h * 4 + c.thr * 500); set(eng.g.gain, 0.07 + c.thr * 0.05); } } else set(eng.g.gain, 0);
   set(eng.sg.gain, c && c.skid > 0 && G.weather === 'clear' ? 0.16 : 0, 0.03); set(eng.wa.gain, G.spraying ? 0.2 : 0, 0.03);

@@ -6,12 +6,13 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { G, clamp, loadSave, writeSave, resetSave } from './util.js';
 import { U, initSky, updateSky, initParticles, updateParticles, initWeather, updateWeather } from './gfx.js';
 import { buildWorld, updateProps, updateWorldLights, groundH, books, blocked, PLACES, doors } from './world.js';
-import { initPeople, updatePeople, renderPeople, flushPeople, makePerson } from './people.js';
+import { updatePeople, renderPeople, makePerson, randomLook, LOOKS } from './people.js';
+import { initFigures, flushPeople, figureLoad } from './figure.js';
 import { initCars, initParking, updateCars, renderCars, makeCar } from './cars.js';
 import { initPlayer, updatePlayer, updateCamera, updateShots, drawShots } from './player.js';
 import { initHud, updateHud, drawBigMap, initBigMap, toast, rank, popup } from './hud.js';
 import { initInput, readInput, endInput, tap, lock, I } from './input.js';
-import { initAudio, updateAudio, setStation, sfx, STATIONS, holdAudio } from './audio.js';
+import { initAudio, updateAudio, setStation, sfx, STATIONS, holdAudio, nowPlaying, audioLevel } from './audio.js';
 import { initChurch, updateChurch, spawnBus, members } from './church.js';
 import { initInterior, updateInterior, enterRoom, leaveRoom, rooms } from './interior.js';
 import { initOrgan, updateOrgan, organ, chart, press, HYMNS } from './organ.js';
@@ -33,7 +34,7 @@ async function boot() {
   try { G.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { $('loading').textContent = 'Nettleseren din støtter ikke WebGL. Prøv en nyere Chrome, Edge, Firefox eller Safari.'; return; }
   const r = G.renderer; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.95; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
   G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 4000);
-  initSky(); buildWorld(); initParticles(); initWeather(); initPeople(); initCars(); initParking(); initPlayer(); initHud(); initInput(canvas); initChurch(); initInterior(); initOrgan(); initOffer();
+  initSky(); buildWorld(); initParticles(); initWeather(); initFigures(); initCars(); initParking(); initPlayer(); initHud(); initInput(canvas); initChurch(); initInterior(); initOrgan(); initOffer();
   head = new THREE.SpotLight(0xffedc4, 0, 60, 0.55, 0.7, 1.1); G.scene.add(head, head.target); flash = new THREE.PointLight(0xffd890, 0, 60, 1.4); G.scene.add(flash);
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); composer = new EffectComposer(r, rt); composer.addPass(new RenderPass(G.scene, G.camera)); bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.36, 0.5, 1.45); composer.addPass(bloom); composer.addPass(new OutputPass());
   initBigMap($('bigmap')); addEventListener('resize', resize); resize(); updateWeather(); updateSky(G.player); updateWorldLights(); G.warm = 2; ui(); $('loading').remove(); $('title').classList.add('on'); if (!q.has('manual')) requestAnimationFrame(loop); window.__gta.ready = true;
@@ -83,5 +84,5 @@ function ui() {
 }
 setInterval(() => { if (G.mode === 'play') writeSave(); }, 15000);
 // Krok for testene i test/smoke.mjs.
-window.__gta = { G, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: () => composer.render(), STATIONS, addPeople: makePerson, organ, chart, press, HYMNS, members, doors, enterRoom, leaveRoom, rooms };
+window.__gta = { G, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: () => composer.render(), STATIONS, addPeople: makePerson, organ, chart, press, HYMNS, members, doors, enterRoom, leaveRoom, rooms, randomLook, LOOKS, figureLoad, nowPlaying, audioLevel, initAudio };
 boot();

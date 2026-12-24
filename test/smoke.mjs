@@ -66,6 +66,12 @@ const scenarios = {
     for (const r of Object.values(rooms)) for (const p of r.points) if (blocked(p.x, p.z)) bad.push(r.id + ': ' + p.label + ' er sperret');
     T.tp(G.player, -100, 80); const mine = makeCar('bobla', -100, 72, 0); T.run(0.1); enterRoom(doors.find((d) => d.key === 'home')); T.run(5); T.assert(G.cars.includes(mine), 'bilen forsvant mens vi var inne'); G.hp = 1; G.hurt(99); T.until(() => !G.inside, 10, null, 'gjenoppstå fra rom'); T.assert(!bad.length, bad.join('; ')); return `${doors.length} dører, ${Object.keys(rooms).length} rom`;
   },
+  'Figurer og musikk': async () => {
+    const { G, I, makeCar, randomLook, addPeople, figureLoad, nowPlaying, initAudio, enterRoom, leaveRoom, doors } = __gta, T = window.T; initAudio(); G.save.mission = 6; G.hour = 12; T.tp(G.player, 0, 60); T.run(1); const hear = (n) => { T.run(0.1); T.assert(nowPlaying() === n, `hører ${nowPlaying()}, ventet ${n}`); };
+    hear('Søndag i Nådevik'); G.sin = 2; hear('Vergene kommer'); G.sin = 0; G.hour = 23; hear('Nattverd'); enterRoom(doors.find((d) => d.key === 'church')); hear('Orgelandakt'); leaveRoom(true); enterRoom(doors.find((d) => d.key === 'remi')); hear('Heis til himmelen'); leaveRoom(true); T.tp(G.player, 0, 60); makeCar('bobla', 2.5, 60, 0); T.run(0.1); I.hit.add('enter'); T.run(0.1); T.assert(G.car, 'ingen bil'); const first = nowPlaying(); I.hit.add('radio'); T.run(0.1); T.assert(nowPlaying() !== first, 'radioen bytter ikke'); I.hit.add('enter'); T.run(0.5); hear('Nattverd'); I.hit.add('radio'); T.run(0.1); hear('Nåde FM');
+    T.tp(G.player, 0, 60); for (let i = 0; i < 90; i++) { const p = addPeople('flock', -9 + (i % 15) * 1.3, 62 + Math.floor(i / 15) * 1.3, randomLook()); p.state = p.base = 'idle'; } const acts = new Set(); T.run(25, () => { for (const p of G.people) if (p.j) { if (p.actT > 0) acts.add(p.act); if (p.j.some((v) => !Number.isFinite(v))) throw new Error('ugyldig positur ' + p.key); } });
+    for (const [n, max] of figureLoad()) T.assert(n < max, `for mange deler: ${n} av ${max}`); T.assert(acts.size > 2, 'folk gjør for lite: ' + [...acts]); return `${G.people.length} personer, gjør: ${[...acts].join(', ')}`;
+  },
 };
 const only = process.argv[2]; const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0;
 await Promise.all(Object.entries(scenarios).filter(([n]) => !only || n.includes(only)).map(async ([name, fn]) => {

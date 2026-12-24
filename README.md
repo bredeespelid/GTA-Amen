@@ -24,6 +24,10 @@ Oppdrag er frivillige. Still deg i den rosa markøren, trykk E, og velg **Godta*
 
 Du kan gå inn i kirken, stavkirken, bedehuset, butikkene, Kollektivet (sov, bytt klær, stek vafler), hotellene, Mammon Tower, omsorgssenteret og alle trehusene. Kontor- og leilighetsblokkene er låst.
 
+## Musikk
+
+All musikk lages i nettleseren. Til fots følger den stedet: egne låter for dag, natt, jakt, butikker og hjemmet, og orgel i kirkene. I bilen er det fire radiokanaler. Q bytter kanal, også til fots.
+
 ## Kirken
 
 Gå inn gjennom kirkedøra.
@@ -85,6 +89,7 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/organ.js` | Orgelspillet |
 | `src/interior.js` | Dører og rom |
 | `src/church.js` | Menighet og oppgraderinger |
+| `src/figure.js` | Tegner og beveger menneskene |
 | `src/audio.js` | Lydeffekter og radio, alt syntetisert |
 | `src/gfx.js` | Himmel, vann, vær, partikler |
 | `src/hud.js`, `src/input.js`, `src/main.js` | Skjermbilde, styring, oppstart |

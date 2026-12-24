@@ -1,0 +1,118 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { G, clamp } from './util.js';
+import { Batch } from './gfx.js';
+import { groundH } from './world.js';
+
+// Tegner menneskene. Alle deler er instansierte former, og skjelettet regnes ut her.
+// Nær kameraet får folk ansikt, tommel og detaljer. Langt unna tegnes bare det som synes.
+let caps, boxes, balls, cones, halos, torsos, rings, hairs, smiles;
+export function initFigures() {
+  const m = () => new THREE.MeshLambertMaterial({ color: 0xffffff }), two = () => new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  const cap = new THREE.CapsuleGeometry(0.5, 2, 4, 10); cap.scale(1, 1 / 3, 1); caps = new Batch(cap, m(), 1600);
+  boxes = new Batch(new RoundedBoxGeometry(1, 1, 1, 2, 0.22), m(), 1800); balls = new Batch(new THREE.SphereGeometry(0.5, 14, 10), m(), 2600);
+  cones = new Batch(new THREE.CylinderGeometry(0.32, 0.5, 1, 16), m(), 220);
+  halos = new Batch(new THREE.TorusGeometry(0.2, 0.025, 6, 22).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.7, 0.7) }), 160, false);
+  // Overkropp: smal midje, bred brystkasse og runde skuldre
+  torsos = new Batch(new THREE.LatheGeometry([[0, -0.5], [0.36, -0.5], [0.4, -0.42], [0.415, -0.25], [0.46, 0], [0.5, 0.2], [0.49, 0.32], [0.42, 0.41], [0.26, 0.47], [0.14, 0.5], [0, 0.5]].map((q) => new THREE.Vector2(...q)), 16), m(), 320);
+  rings = new Batch(new THREE.CylinderGeometry(0.5, 0.5, 1, 16), m(), 500);
+  hairs = new Batch(new THREE.SphereGeometry(0.5, 16, 9, 0, Math.PI * 2, 0, Math.PI * 0.5).rotateX(-0.5), two(), 220);
+  smiles = new Batch(new THREE.TorusGeometry(0.5, 0.14, 5, 9, Math.PI).rotateZ(Math.PI), two(), 500, false);
+}
+const cc = new Map(), col = (h) => { let c = cc.get(h); if (!c) cc.set(h, (c = new THREE.Color(h))); return c; };
+const A = new THREE.Matrix4(), B = new THREE.Matrix4(), H = new THREE.Matrix4(), M = new THREE.Matrix4(), L = new THREE.Matrix4(), T = new THREE.Matrix4(), E = new THREE.Euler();
+const put = (batch, base, x, y, z, sx, sy, sz, c, rx = 0, rz = 0) => { if (rx || rz) { E.set(rx, 0, rz); T.makeRotationFromEuler(E); T.setPosition(x, y, z); } else T.makeTranslation(x, y, z); M.multiplyMatrices(base, T); L.makeScale(sx, sy, sz); M.multiply(L); batch.add(M, col(c)); };
+const root = new THREE.Matrix4(), qa = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
+const THIGH = 0.42, SHIN = 0.4, FOOT = 0.07;
+
+// Felter i en positur: bein, knær, armer, albuer, utslag, helning, vridning, hode
+const LL = 0, LR = 1, KL = 2, KR = 3, AL = 4, AR = 5, EL = 6, ER = 7, ZL = 8, ZR = 9, LEAN = 10, TW = 11, HY = 12, HP = 13, FL = 14, FR = 15, N = 16;
+const q = new Float32Array(N), hash = (n) => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
+export const ACTS = ['phone', 'laugh', 'wave', 'look', 'talk'];
+// Skrittlengde i meter. Holder føttene i takt med farten.
+export const stride = (sp) => 0.5 + 0.14 * sp;
+export function actOf(p) {
+  if (p.actT > 0) return p.act; if (p === G.player && !(p.still > 4)) return null; if (p.talk > G.t) return 'talk';
+  const s = (G.t + p.seed * 3) / 6, n = Math.floor(s), r = hash(n + p.seed); return r < 0.5 ? null : r < 0.72 ? 'look' : r < 0.84 ? 'laugh' : r < 0.93 ? (p.kind === 'flock' ? 'clap' : 'look') : p.fixed ? null : 'phone';
+}
+function pose(p, t, sp) {
+  q.fill(0); q[KL] = q[KR] = 0.05; q[AL] = q[AR] = 0.05; q[EL] = q[ER] = -0.22; q[ZL] = q[ZR] = 0.1; let k = 'idle';
+  if (p.pose === 'sit' && !(p.dance > 0)) { k = 'sit'; q[LL] = q[LR] = -1.45; q[KL] = q[KR] = 1.3; q[AL] = q[AR] = p.car ? -1.1 : -0.55; q[EL] = q[ER] = p.car ? -0.35 : -0.9; q[HY] = p.car ? 0 : Math.sin(t * 0.5) * 0.3; } else if (p.state === 'fall') { k = 'fall'; q[LL] = Math.sin(t * 9) * 0.5; q[LR] = -q[LL]; q[AL] = -2.4; q[AR] = -2; q[ZL] = q[ZR] = 0.7; } else if (p.state === 'dance' || p.dance > 0) {
+    k = 'dance'; const s = Math.sin(t * 9), v = Math.floor(p.seed) % 3; q[LL] = s * 0.25; q[LR] = -q[LL]; q[KL] = 0.3 + s * 0.25; q[KR] = 0.3 - s * 0.25; q[TW] = s * 0.25; q[HP] = Math.abs(s) * 0.15;
+    if (v === 0) { q[AL] = q[AR] = -2.7 + s * 0.25; q[ZL] = q[ZR] = 0.35; q[EL] = q[ER] = -0.3 - s * 0.2; } else if (v === 1) { q[AL] = q[AR] = -1.9; q[ZL] = q[ZR] = 0.05 + Math.abs(s) * 0.35; q[EL] = q[ER] = -0.7; } else { q[AL] = -1.6 + s * 0.9; q[AR] = -1.6 - s * 0.9; q[EL] = q[ER] = -1; q[ZL] = q[ZR] = 0.3; }
+  } else if (!p.grounded && p.y > groundH(p.x, p.z) + 0.3) { k = 'air'; q[LL] = -0.7; q[LR] = 0.3; q[KL] = 1; q[KR] = 0.7; q[AL] = -1; q[AR] = -0.8; q[ZL] = q[ZR] = 0.6; } else if (sp > 0.3) {
+    k = 'go'; const s = Math.sin(p.phase), c = Math.cos(p.phase), run = clamp((sp - 2.2) / 4, 0, 1), a = Math.min(0.8, Math.asin(Math.min(0.72, stride(sp) / 1.64)) + 0.02);
+    q[LL] = -s * a - run * 0.12; q[LR] = s * a - run * 0.12; q[KL] = 0.08 + Math.max(0, c) * (0.75 + run * 0.85) + run * 0.2; q[KR] = 0.08 + Math.max(0, -c) * (0.75 + run * 0.85) + run * 0.2; q[FL] = -Math.max(0, s) * 0.3 + Math.max(0, -s) * 0.45; q[FR] = -Math.max(0, -s) * 0.3 + Math.max(0, s) * 0.45;
+    const w = 0.5 + run * 0.35; q[AL] = s * w; q[AR] = -s * w; q[EL] = -0.25 - run * 1.1 + Math.min(0, -s) * 0.2; q[ER] = -0.25 - run * 1.1 + Math.min(0, s) * 0.2; q[ZL] = q[ZR] = 0.08 + run * 0.06; q[LEAN] = 0.02 + run * 0.2; q[TW] = s * (0.07 + run * 0.09); q[HP] = -q[LEAN] * 0.7; q[HY] = -q[TW] * 0.8;
+  } else { q[AL] += Math.sin(t * 1.3) * 0.03; q[AR] -= Math.sin(t * 1.3) * 0.03; q[LEAN] = Math.sin(t * 1.7) * 0.012; q[TW] = Math.sin(t * 0.4) * 0.05; }
+  const act = k === 'idle' || (k === 'go' && sp < 2.4 && p.actT > 0) || (k === 'sit' && !p.car) ? actOf(p) : null; let mood = 0;
+  if (act === 'phone') { q[AR] = -1.9; q[ER] = -2.1; q[ZR] = -0.12; q[HY] = -0.12; q[HP] = 0.08; } else if (act === 'laugh') { const s = Math.sin(t * 17); q[AL] = q[AR] = -0.45; q[EL] = q[ER] = -1.55; q[ZL] = q[ZR] = -0.22; q[LEAN] = -0.09 + s * 0.022; q[HP] = -0.24 + s * 0.05; mood = 2; } else if (act === 'wave') { q[AR] = -2.75; q[ER] = -0.35; q[ZR] = 0.32 + Math.sin(t * 11) * 0.3; mood = 1; } else if (act === 'look') q[HY] = Math.sin(t * 0.9) * 0.85; else if (act === 'talk') { q[AR] = -0.45 + Math.sin(t * 2.6) * 0.22; q[ER] = -1.1 + Math.sin(t * 3.7) * 0.3; q[AL] = -0.25; q[EL] = -0.75 + Math.sin(t * 2.1) * 0.25; q[HP] = Math.sin(t * 4.3) * 0.05; } else if (act === 'clap') { const s = Math.abs(Math.sin(t * 7)); q[AL] = q[AR] = -0.95; q[EL] = q[ER] = -0.8; q[ZL] = q[ZR] = -0.42 + s * 0.3; mood = 1; }
+  if (p.aim > 0) { q[AR] = -1.55 + (p.aimPitch || 0); q[ER] = -0.05; q[ZR] = 0; if (p.aimBoth) { q[AL] = -1.5; q[ZL] = -0.3; q[EL] = -0.3; } }
+  if (p.shout > 0) { q[AL] = q[AR] = -2.5; q[ZL] = q[ZR] = 0.6; q[EL] = q[ER] = -0.1; mood = 2; }
+  if (k === 'idle' && act !== 'look' && p !== G.player && G.player) { const dx = G.focus.x - p.x, dz = G.focus.z - p.z; if (dx * dx + dz * dz < 36) { let a = Math.atan2(dx, dz) - p.h; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.9) q[HY] = clamp(a, -1.1, 1.1); } }
+  // Myk overgang når noen bytter fra én positur til en annen
+  const key = k + (act || '') + (p.aim > 0 ? 'a' : '') + (p.shout > 0 ? 's' : ''); if (!p.j) { p.j = new Float32Array(N); p.from = new Float32Array(N); p.key = key; p.bt = 1; p.drawn = G.t; } if (key !== p.key) { p.from.set(p.j); p.key = key; p.bt = 0; }
+  p.bt = G.t - p.drawn > 0.5 ? 1 : Math.min(1, p.bt + G.dt * 5.5); p.drawn = G.t; const e = p.bt * p.bt * (3 - 2 * p.bt); for (let i = 0; i < N; i++) p.j[i] = p.from[i] + (q[i] - p.from[i]) * e;
+  return { k, act, mood: k === 'dance' ? 2 : k === 'fall' ? -1 : mood };
+}
+function limb(base, x, y, z, rx, rz, l1, bend, l2, r1, r2, c1, c2) { // etterlater A ved håndleddet eller ankelen
+  E.set(rx, 0, rz); T.makeRotationFromEuler(E); T.setPosition(x, y, z); A.multiplyMatrices(base, T); put(caps, A, 0, -l1 / 2, 0, r1 * 2, l1 + r1, r1 * 2, c1);
+  T.makeRotationX(bend); T.setPosition(0, -l1, 0); A.multiply(T); put(caps, A, 0, -l2 / 2, 0, r2 * 2, l2 + r2, r2 * 2, c2);
+}
+const depth = (l, k, f) => THIGH * Math.cos(l) + SHIN * Math.cos(l + k) + FOOT + Math.abs(Math.sin(l + k + f)) * 0.09;
+
+export function drawPerson(p, d = 0) {
+  const k = p.look, t = G.t + p.seed, sp = Math.hypot(p.vx, p.vz), near = d < 17, mid = d < 45, st = pose(p, t, sp), j = p.j, sit = st.k === 'sit', fat = k.wide || 1, robe = k.robe, skirt = k.skirt;
+  // Hoftene følger det beinet som står på bakken, så føttene verken svever eller synker.
+  let hip = sit ? 0.47 : st.k === 'fall' || st.k === 'air' ? 0.9 : Math.max(depth(j[LL], j[KL], j[FL]), depth(j[LR], j[KR], j[FR])); if (st.k === 'go') hip += Math.abs(Math.cos(p.phase)) * 0.07 * clamp((sp - 2.5) / 4, 0, 1); if (st.k === 'dance') hip += Math.abs(Math.sin(t * 9)) * 0.05;
+  E.set(0, p.h + j[TW] * 0.3, 0); qa.setFromEuler(E); root.compose(pv.set(p.x, p.y, p.z), qa, sv.setScalar(k.size || 1));
+  if (p.tilt) { T.makeRotationX(-p.tilt * Math.PI / 2); T.setPosition(0, p.tilt * 0.15, 0); root.multiply(T); }
+  const { pants, shirt, skin } = k, legs = robe ? shirt : skirt ? k.tights ?? skin : pants, shoe = k.shoes || 0x2a2622, lr = skirt ? 0.07 : 0.085 * Math.sqrt(fat);
+  for (const s of [-1, 1]) { const i = s < 0 ? 0 : 1; limb(root, s * 0.095 * fat, hip, 0, j[LL + i], 0, THIGH, j[KL + i], SHIN, lr, lr * 0.76, sit && skirt ? k.skirt : legs, robe ? pants : legs); T.makeRotationX(j[FL + i]); T.setPosition(0, -SHIN, 0); A.multiply(T); put(balls, A, 0, -0.015, 0.065, 0.125, 0.115, 0.3, shoe); if (mid) put(boxes, A, 0, -0.052, 0.06, 0.12, 0.035, 0.29, k.sole ?? 0xe9e4da); }
+  E.set(j[LEAN], j[TW], 0); T.makeRotationFromEuler(E); T.setPosition(0, hip, 0); B.multiplyMatrices(root, T); const top = k.jacket ?? shirt, w = 0.43 * fat, dp = 0.255 * (0.5 + fat / 2) * (fat > 1.08 ? 1.12 : 1);
+  put(balls, B, 0, 0.01, 0, 0.35 * fat, 0.26, 0.25 * fat, robe ? shirt : skirt || pants); put(torsos, B, 0, 0.29, 0, w, 0.62, dp, top);
+  if (skirt && !sit) { const l = k.long2 ? 0.72 : 0.42; put(cones, B, 0, 0.08 - l / 2, 0, (k.long2 ? 0.66 : 0.52) * fat, l, (k.long2 ? 0.6 : 0.46) + Math.min(sp, 6) * 0.05, skirt); if (k.apron && mid) put(boxes, B, 0, -0.22, 0.235, 0.24, 0.5, 0.03, k.apron, -0.17); }
+  if (robe && !sit) put(cones, B, 0, -0.28, 0, 0.62 + Math.min(sp, 4) * 0.04, 0.74, 0.52 + Math.min(sp, 4) * 0.07, shirt);
+  if (mid) {
+    if (k.jacket !== undefined) { put(boxes, B, 0, 0.27, dp * 0.43, 0.13, 0.44, 0.05, shirt); if (!skirt) put(rings, B, 0, 0.0, 0, 0.4 * fat, 0.16, 0.29 * fat, k.jacket); if (near) for (const s of [-1, 1]) put(boxes, B, s * 0.075, 0.45, dp * 0.46, 0.05, 0.17, 0.03, k.jacket, 0, s * 0.3); }
+    if (k.band !== undefined) { put(rings, B, 0, 0.41, 0, w * 1.012, 0.05, dp * 1.02, k.band); put(rings, B, 0, 0.33, 0, w * 0.965, 0.03, dp * 0.98, k.band2 ?? k.band); }
+    if (k.collar) put(rings, B, 0, 0.6, 0, 0.16, 0.05, 0.16, k.collar); if (k.ruff) for (let i = 0; i < 3; i++) put(rings, B, 0, 0.575 + i * 0.026, 0, 0.36 - i * 0.02, 0.016, 0.34 - i * 0.02, i % 2 ? 0xd9d5cc : 0xffffff);
+    if (k.stole) for (const s of [-1, 1]) put(boxes, B, s * 0.085, 0.16, 0.135, 0.07, 0.72, 0.03, k.stole); if (k.silver && near) for (let i = 0; i < 3; i++) put(balls, B, 0, 0.42 - i * 0.09, dp * 0.52, 0.05, 0.05, 0.025, 0xdfe6ee); if (k.scarf) { put(rings, B, 0, 0.59, 0, 0.21, 0.1, 0.21, k.scarf); put(boxes, B, 0.07, 0.42, dp * 0.52, 0.08, 0.3, 0.04, k.scarf); }
+    if (k.bag) put(boxes, B, 0, 0.31, -0.2, 0.32, 0.4, 0.16, k.bag);
+  }
+  put(caps, B, 0, 0.61, 0, 0.115, 0.17, 0.115, skin);
+  // Hodet
+  E.set(j[HP], j[HY], 0); T.makeRotationFromEuler(E); T.setPosition(0, 0.6, 0); H.multiplyMatrices(B, T); T.makeTranslation(0, -0.56, 0); H.multiply(T);
+  put(balls, H, 0, 0.75, 0, 0.27, 0.31, 0.29, skin); if (mid) { put(balls, H, 0, 0.675, 0.03, 0.2, 0.17, 0.21, skin); put(balls, H, 0, 0.72, 0.15, 0.042, 0.06, 0.055, skin); }
+  const talk = p.talk > G.t || (G.speaker && (G.speaker === p.name || G.speaker === k.name));
+  if (mid) { const blink = (t * 0.27) % 1 > 0.965 || st.mood === 2 ? 0.16 : 1; for (const s of [-1, 1]) { put(balls, H, s * 0.057, 0.768, 0.128, 0.052, 0.056 * blink, 0.032, 0xffffff); put(balls, H, s * 0.055, 0.767, 0.139, 0.028, 0.036 * blink, 0.022, k.iris || 0x2a1a12); } }
+  if (near) {
+    const sad = st.mood < 0, brow = k.hair ?? 0x5a4030, up = st.mood > 0 || talk ? 0.01 : 0; for (const s of [-1, 1]) { put(boxes, H, s * 0.058, 0.815 + up, 0.133, 0.062, 0.015, 0.022, brow === 0xe9e4da ? 0xbdb6a8 : brow, 0, s * (sad ? -0.4 : p.kind === 'verge' ? 0.3 : -0.1)); put(balls, H, s * 0.137, 0.74, -0.005, 0.035, 0.07, 0.05, skin); }
+    const mz = k.beard ? 0.163 : 0.128; if (talk || st.mood === 2 || sad) put(balls, H, 0, 0.665, mz, 0.07, talk ? 0.018 + Math.abs(Math.sin(t * 13) * Math.sin(t * 5.1)) * 0.05 : 0.05, 0.03, 0x6a1f24); else put(smiles, H, 0, 0.676, mz, 0.085, p.blessed || st.mood ? 0.055 : 0.028, 0.06, 0x8f3f3c);
+    if (k.glasses) { for (const s of [-1, 1]) put(smiles, H, s * 0.058, 0.768, 0.148, 0.085, 0.07, 0.05, 0x22222a), put(smiles, H, s * 0.058, 0.768, 0.148, 0.085, -0.07, 0.05, 0x22222a); put(boxes, H, 0, 0.775, 0.152, 0.03, 0.012, 0.012, 0x22222a); }
+  }
+  hair(k, mid);
+  if (k.shades) put(boxes, H, 0, 0.77, 0.14, 0.21, 0.06, 0.04, 0x111111);
+  if (p.blessed || p.halo) put(halos, H, 0, 1.1 + Math.sin(t * 3) * 0.02, 0, 1, 1, 1, 0xffffff);
+  // Armer og hender
+  const sl = k.sleeve ?? top, sh = k.vest ? k.sleeve : top; for (const s of [-1, 1]) { const i = s < 0 ? 0 : 1; limb(B, s * 0.208 * (0.4 + fat * 0.6), 0.5, 0, j[AL + i], s * j[ZL + i], 0.29, j[EL + i], 0.25, 0.062, 0.047, sh, sl); put(balls, A, 0, -0.3, 0.005, 0.07, 0.13, 0.1, k.gloves ?? skin); if (near) { put(balls, A, -s * 0.03, -0.275, 0.045, 0.035, 0.085, 0.04, k.gloves ?? skin, -0.4); if (sl !== skin) put(rings, A, 0, -0.245, 0, 0.105, 0.03, 0.105, k.cuff ?? sl); } if (s > 0 && st.act === 'phone') put(boxes, A, -0.045, -0.33, 0.01, 0.03, 0.17, 0.08, 0x15151a); }
+}
+function hair(k, mid) {
+  const c = k.hair, hatted = k.lue || k.hat || k.mitra;
+  if (c !== null && c !== undefined) {
+    const s = k.hs || (k.long ? 'long' : 'short'); if (s !== 'bald') put(hairs, H, 0, 0.755, -0.012, 0.315, hatted ? 0.31 : 0.35, 0.335, c); else for (const e of [-1, 1]) put(balls, H, e * 0.115, 0.75, -0.05, 0.07, 0.14, 0.16, c);
+    if (s === 'short' && !hatted && mid) { put(balls, H, 0.035, 0.89, 0.075, 0.23, 0.09, 0.15, c, 0.3, -0.15); }
+    if (s === 'long') { put(boxes, H, 0, 0.64, -0.105, 0.29, 0.42, 0.12, c); if (mid) for (const e of [-1, 1]) put(caps, H, e * 0.135, 0.68, -0.02, 0.07, 0.3, 0.12, c); }
+    if (s === 'bob') { put(balls, H, 0, 0.72, -0.05, 0.35, 0.33, 0.3, c); }
+    if (s === 'bun') { if (!hatted) put(balls, H, 0, 0.95, -0.08, 0.16, 0.15, 0.16, c); } if (s === 'pony') { put(caps, H, 0, 0.7, -0.2, 0.09, 0.34, 0.09, c, 0.25); }
+    if (s === 'braids') for (const e of [-1, 1]) { for (let i = 0; i < (mid ? 4 : 2); i++) put(balls, H, e * 0.15, 0.68 - i * 0.075, 0.03 + i * 0.012, 0.075, 0.095, 0.075, c); }
+    if (s === 'curly' && !hatted) for (let i = 0; i < (mid ? 11 : 5); i++) { const a = i * 2.4, y = 0.98 - i * 0.022, r = 0.05 + i * 0.011; put(balls, H, Math.cos(a) * r, y, Math.sin(a) * r - 0.045, 0.16, 0.15, 0.16, c); }
+  }
+  if (k.beard) { put(balls, H, 0, 0.65, 0.055, 0.215, 0.17, 0.2, k.beard); if (mid) put(balls, H, 0, 0.698, 0.135, 0.11, 0.028, 0.04, k.beard); }
+  if (k.lue) { put(hairs, H, 0, 0.79, -0.012, 0.35, 0.36, 0.36, k.lue); put(rings, H, 0, 0.845, -0.01, 0.325, 0.055, 0.34, k.lue2 ?? 0xf2efe6, -0.12); put(balls, H, 0, 0.99, -0.06, 0.1, 0.1, 0.1, 0xffffff); }
+  if (k.hat) { put(rings, H, 0, 0.885, 0, 0.48, 0.02, 0.48, k.hat); put(rings, H, 0, 0.955, 0, 0.29, 0.14, 0.3, k.hat); } if (k.mitra) { put(boxes, H, 0, 1.01, 0, 0.28, 0.32, 0.2, k.mitra); put(boxes, H, 0, 1.01, 0, 0.05, 0.33, 0.21, 0xffd23f); }
+}
+export const drawBall = (x, y, z, sx, sy, sz, c, r = 0) => { E.set(r, r * 0.7, 0); qa.setFromEuler(E); M.compose(pv.set(x, y, z), qa, sv.set(sx, sy, sz)); balls.add(M, col(c)); };
+export const drawBox = (x, y, z, sx, sy, sz, c, r = 0, ry = 0) => { E.set(r, ry, 0); qa.setFromEuler(E); M.compose(pv.set(x, y, z), qa, sv.set(sx, sy, sz)); boxes.add(M, col(c)); };
+export const figureLoad = () => [caps, boxes, balls, cones, halos, torsos, rings, hairs, smiles].map((b) => [b.m.count, b.max]);
+export function flushPeople() { for (const b of [caps, boxes, balls, cones, halos, torsos, rings, hairs, smiles]) b.flush(); }

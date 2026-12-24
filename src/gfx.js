@@ -98,7 +98,7 @@ export class Batch {
     G.scene.add(this.m);
   }
   add(matrix, color) { if (this.n < this.max) { this.m.setMatrixAt(this.n, matrix); this.m.setColorAt(this.n, color); this.n++; } }
-  flush() { this.m.count = this.n; this.m.visible = this.n > 0; this.m.instanceMatrix.needsUpdate = true; this.m.instanceColor.needsUpdate = true; this.n = 0; }
+  flush() { this.m.count = this.n; this.m.visible = this.n > 0; for (const [a, k] of [[this.m.instanceMatrix, 16], [this.m.instanceColor, 3]]) { a.clearUpdateRanges(); if (this.n) { a.addUpdateRange(0, this.n * k); a.needsUpdate = true; } } this.n = 0; }
 }
 
 export function canvasTex(w, h, draw, repeat = false) {
