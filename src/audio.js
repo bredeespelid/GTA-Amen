@@ -11,7 +11,7 @@ export function initAudio() {
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const ir = ctx.createBuffer(2, ctx.sampleRate * 2, ctx.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 3); }
   reverb = ctx.createConvolver(); reverb.buffer = ir; const rg = ctx.createGain(); rg.gain.value = 0.35; reverb.connect(rg).connect(master);
-  const sk = ctx.createBufferSource(); sk.buffer = noiseBuf; sk.loop = true; const sf = ctx.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 1500; sf.Q.value = 5; const sg = ctx.createGain(); sg.gain.value = 0; sk.connect(sf).connect(sg).connect(fx); sk.start();
+  const sk = ctx.createBufferSource(); sk.buffer = noiseBuf; sk.loop = true; const sf = ctx.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 850; sf.Q.value = 3; const sg = ctx.createGain(); sg.gain.value = 0; sk.connect(sf).connect(sg).connect(fx); sk.start();
   const wa = ctx.createGain(); wa.gain.value = 0; const wf = ctx.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 900; sk.connect(wf).connect(wa).connect(fx);
   const so = ctx.createOscillator(), si = ctx.createGain(); so.type = 'triangle'; si.gain.value = 0; so.connect(si).connect(fx); so.start();
   eng = { own: new Motor(ctx, fx, noiseBuf), other: new Motor(ctx, fx, noiseBuf), sg, wa, so, si };
@@ -38,7 +38,7 @@ export function sfx(name, src, vol = 1) {
     case 'throw': noise(t, 0.16, 0.25 * v, 900, { to: 2400 }); break;
     case 'splat': noise(t, 0.12, 0.4 * v, 420); tone(t, 0, 0.1, 0.2 * v, { f: 260, to: 90 }); break;
     case 'bonk': tone(t, 0, 0.16, 0.4 * v, { f: 420, to: 130, type: 'triangle' }); noise(t, 0.1, 0.3 * v, 600); break;
-    case 'nitro': noise(t, 0.5, 0.6 * v, 500, { to: 3200 }); tone(t, 0, 0.4, 0.5 * v, { f: 70, to: 38 }); break;
+    case 'nitro': noise(t, 0.6, 0.55 * v, 160, { type: 'lowpass', to: 900 }); tone(t, 0, 0.4, 0.5 * v, { f: 70, to: 38 }); break;
     case 'crash': noise(t, 0.4, 0.75 * v, 1500, { type: 'lowpass', to: 180 }); tone(t, 0, 0.2, 0.4 * v, { f: 110, to: 45, type: 'square', lp: 500 }); break;
     case 'clank': tone(t, 0, 0.35, 0.2 * v, { f: 820, to: 760, type: 'square', lp: 2500, pluck: 1 }); noise(t, 0.12, 0.3 * v, 2200); break;
     case 'splash': noise(t, 1.1, 0.7 * v, 1800, { to: 350 }); break;
@@ -150,6 +150,6 @@ export function updateAudio() {
   if (cur && gain && ctx.state === 'running') { const S = cur, d = 30 / S.bpm; if (next < t - 0.5) next = t + 0.05; while (next < t + 0.35) { S.step(next, stepI++, d, gain); next += d; } }
   const c = G.mode === 'play' ? G.car : null, set = (p, v, k = 0.06) => p.setTargetAtTime(v, t, k);
   eng.own.update(c, c ? 1 : 0); passing(G.mode === 'play' && !G.cut && !G.inside ? c : false, eng.other);
-  set(eng.sg.gain, c && c.skid > 0 && G.weather === 'clear' ? 0.16 : 0, 0.03); set(eng.wa.gain, G.spraying ? 0.2 : 0, 0.03);
+  set(eng.sg.gain, c && c.skid > 0 && G.weather === 'clear' ? 0.11 : 0, 0.06); set(eng.wa.gain, G.spraying ? 0.2 : 0, 0.03);
   let near = 99; for (const q of G.cars) if (q.driver === 'verge') near = Math.min(near, Math.hypot(q.x - G.focus.x, q.z - G.focus.z)); set(eng.si.gain, G.mode === 'play' ? clamp(1 - near / 90, 0, 1) * 0.07 : 0); set(eng.so.frequency, Math.floor(G.t * 1.6) % 2 ? 392 : 523, 0.01);
 }
