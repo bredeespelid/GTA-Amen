@@ -24,12 +24,14 @@ function section(front) {
   const g = new THREE.Group(); g.add(mesh(b, bodyMat), mesh(n, glowMat, false)); g.rotation.order = 'YXZ'; g.userData.mirror = 1; G.scene.add(g); return g;
 }
 function addTram(s0) {
-  const t = { s: s0, v: 0, wait: 0, stuck: 0, off: false, last: -1, cars: [] }; for (const front of [true, false]) t.cars.push({ T, type: 'trikk', g: section(front), color: 0x9c1f2e, x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, vy: 0, yaw: 0, steer: 0, spin: 0, hp: 100, driver: 'trikk', rail: true, front, rear: !front, keep: { x: 0, z: 0 }, locked: true, grounded: true, pitch: 0, roll: 0, thr: 0, brk: 0, air: 0, f: 0 });
+  const t = { s: s0, v: 0, wait: 0, stuck: 0, off: false, last: -1, cars: [] }; for (const front of [true, false]) t.cars.push({ T, type: 'trikk', g: section(front), color: 0x9c1f2e, x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, vy: 0, yaw: 0, steer: 0, spin: 0, hp: 100, driver: 'trikk', rail: true, front, rear: !front, locked: true, grounded: true, pitch: 0, roll: 0, thr: 0, brk: 0, air: 0, f: 0 });
   trams.push(t); place(t); G.cars.push(...t.cars); return t;
 }
-function place(t) { t.cars.forEach((c, i) => { const m = t.s - i * GAP, a = tramAt(m + 2.6), b = tramAt(m - 2.6); c.x = (a[0] + b[0]) / 2; c.z = (a[1] + b[1]) / 2; c.h = Math.atan2(a[0] - b[0], a[1] - b[1]); c.y = 0; c.vx = Math.sin(c.h) * t.v; c.vz = Math.cos(c.h) * t.v; c.f = t.v; c.pitch = c.roll = c.vy = c.yaw = 0; c.hp = 100; c.grounded = true; c.keep.x = c.x; c.keep.z = c.z; }); }
+function place(t) { t.cars.forEach((c, i) => { const m = t.s - i * GAP, a = tramAt(m + 2.6), b = tramAt(m - 2.6); c.x = (a[0] + b[0]) / 2; c.z = (a[1] + b[1]) / 2; c.h = Math.atan2(a[0] - b[0], a[1] - b[1]); c.y = 0; c.vx = Math.sin(c.h) * t.v; c.vz = Math.cos(c.h) * t.v; c.f = t.v; c.pitch = c.roll = c.vy = c.yaw = 0; c.hp = 100; c.grounded = true; }); }
+let cutLast = false;
 function moveTram(t, dt) {
-  const off = G.raceOn || !t.on; if (off !== t.off) { const far = t.cars.every((c) => Math.hypot(c.x - G.camera.position.x, c.z - G.camera.position.z) > 90); if (off || far || G.warm > 0) { t.off = off; for (const c of t.cars) { c.g.visible = !off; const i = G.cars.indexOf(c); if (off && i >= 0) G.cars.splice(i, 1); else if (!off && i < 0) G.cars.push(c); } } }
+  if (cutLast) return; // filmscenene har sin egen, tomme by
+  const off = G.raceOn || !t.on; if (off !== t.off) { const far = t.cars.every((c) => Math.hypot(c.x - G.camera.position.x, c.z - G.camera.position.z) > 90); if (off || far || G.warm > 0) { t.off = off; for (const c of t.cars) { if (off) G.scene.remove(c.g); else G.scene.add(c.g); const i = G.cars.indexOf(c); if (off && i >= 0) G.cars.splice(i, 1); else if (!off && i < 0) G.cars.push(c); } } }
   if (t.off) return; for (const c of t.cars) if (c.gone || !G.cars.includes(c)) { c.gone = false; if (!c.g.parent) G.scene.add(c.g); if (!G.cars.includes(c)) G.cars.push(c); }
   // Er noen i veien? Sjekk skinnene et stykke foran fronten.
   let free = 99, who = null; const nose = t.s + LEN / 2 + 0.2, near = (o, r) => { const f = t.cars[0]; if (Math.abs(o.x - f.x) > 26 || Math.abs(o.z - f.z) > 26) return; for (let d = 0.4; d < Math.min(free, 19); d += 1.3) { const p = tramAt(nose + d); if (Math.hypot(o.x - p[0], o.z - p[1]) < r) { free = d; who = o; return; } } };
@@ -40,14 +42,14 @@ function moveTram(t, dt) {
 }
 
 // ---------- Båter ----------
-const boats = []; let wakeMat;
+const boats = [], fleet = new THREE.Group(); fleet.userData.mirror = 1; let wakeMat;
 function hull(g, l, w, h, c, c2 = 0xf4f1ea, y0 = -0.5) { // skrog med spiss baug mot +z
   const S = [[-l / 2, 0.86], [-l * 0.2, 1], [l * 0.18, 0.92], [l * 0.36, 0.6], [l / 2, 0.04]], P = (i, s, t) => [s * (w / 2) * S[i][1] * (t ? 1 : 0.72), t ? h + (i > 2 ? (i - 2) * 0.22 * h : 0) : y0, S[i][0] - (t ? 0 : i === 4 ? l * 0.07 : 0)], M = (i, s) => { const a = P(i, s, 0), b = P(i, s, 1); return [a[0] + (b[0] - a[0]) * 0.72, a[1] + (b[1] - a[1]) * 0.72, a[2] + (b[2] - a[2]) * 0.72]; };
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const q = (a, b, d, e, k) => (s > 0 ? g.quad(b, a, e, d, k) : g.quad(a, b, d, e, k)); q(P(i, s, 0), P(i + 1, s, 0), M(i + 1, s), M(i, s), c); q(M(i, s), M(i + 1, s), P(i + 1, s, 1), P(i, s, 1), c2); }
   for (let i = 0; i < 4; i++) g.quad(P(i, -1, 1), P(i, 1, 1), P(i + 1, 1, 1), P(i + 1, -1, 1), 0xa98d68); g.quad(P(0, 1, 0), P(0, -1, 0), P(0, -1, 1), P(0, 1, 1), c);
 }
 function initBoats() {
-  const mk = (build, o) => { const b = new Geo(), n = new Geo(); build(b, n); const g = new THREE.Group(); g.add(mesh(b, bodyMat), mesh(n, glowMat, false)); g.userData.mirror = 1; g.rotation.order = 'YXZ'; G.scene.add(g); if (o.v) { const w = new THREE.Mesh(new THREE.PlaneGeometry(o.w * 3.4, o.l * 2.6).rotateX(-Math.PI / 2).translate(0, 0, -o.l * 1.25), wakeMat); w.renderOrder = 6; G.scene.add(w); o.wake = w; } boats.push({ g, a: rand(0, TAU), ...o }); };
+  const mk = (build, o) => { const b = new Geo(), n = new Geo(); build(b, n); const g = new THREE.Group(); g.add(mesh(b, bodyMat), mesh(n, glowMat, false)); g.rotation.order = 'YXZ'; fleet.add(g); if (o.v) { const w = new THREE.Mesh(new THREE.PlaneGeometry(o.w * 3.4, o.l * 2.6).rotateX(-Math.PI / 2).translate(0, 0, -o.l * 1.25), wakeMat); w.renderOrder = 6; fleet.add(w); o.wake = w; } boats.push({ g, a: rand(0, TAU), ...o }); };
   wakeMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: skyUniforms, vertexShader: 'varying vec2 vQ; varying vec3 vW; void main(){ vQ=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec2 vQ; varying vec3 vW; uniform float uSunI; uniform vec3 uAmb; ${SKY_U} void main(){ float k=1.-vQ.y, x=abs(vQ.x-.5)*2., n=texture2D(uNoise,vW.xz*.09+uT*.01).g; float v=smoothstep(.2,.0,abs(x-.12-k*.8))*(1.-k); float c=smoothstep(.34,.0,x)*pow(1.-k,1.4); float a=clamp((v+c)*smoothstep(.22,.75,n+.22*(1.-k)),0.,1.)*smoothstep(0.,.04,k)*smoothstep(1.,.93,x); gl_FragColor=vec4((uAmb+uSunCol*uSunI*.8)*vec3(.95,1.,1.02),a*.75); }` });
   mk((b, n) => { hull(b, 46, 12, 3.2, 0x1f3f63); b.box(0, 3.1, -3, 10.5, 2.7, 30, 0xf6f4ee); b.box(0, 5.8, -4, 9.4, 2.4, 22, 0xffffff); b.box(0, 8.2, 3, 7.6, 2.3, 6, 0xffffff); b.box(0, 10.5, 3, 8.2, 0.25, 6.6, 0xc23a30); b.cyl(0, 8.2, -8, 1.5, 1.2, 4, 12, 0xc23a30); b.box(0, 11, -8, 2.5, 0.5, 2.5, 0x1e2226); b.cyl(0, 10.7, 4, 0.12, 0.06, 4.4, 6, 0xf0f0f0); b.box(0, 3.6, -3, 10.56, 0.35, 30.1, 0xc23a30);
     for (const s of [-1, 1]) { for (let i = 0; i < 13; i++) n.box(s * 5.27, 4.3, -16 + i * 2.1, 0.05, 0.85, 1.3, 0xffcf90); for (let i = 0; i < 9; i++) n.box(s * 4.72, 6.6, -13 + i * 2.1, 0.05, 0.9, 1.4, 0xffd9a8); for (let i = 0; i < 4; i++) n.box(s * 3.82, 9, 0.8 + i * 1.4, 0.05, 0.9, 1.1, 0xbfe0ff); } for (let i = 0; i < 5; i++) n.box(-2.8 + i * 1.4, 9, 6.02, 1.1, 0.9, 0.05, 0xbfe0ff); for (let i = 0; i < 12; i++) n.box(0, 8.7 + i * 0.5, 14 - i * 1.7 + 4, 0.18, 0.18, 0.18, [0xffc860, 0xff6050][i % 2]); }, { l: 46, w: 12, v: 5.5, cx: -20, cz: 505, rx: 330, rz: 62, a: 2.75, lights: [[0, 12, 20, 0xffd8a0, 6], [6, 5, 0, 0x50ff80, 3], [-6, 5, 0, 0xff4040, 3], [0, 15, 4, 0xffffff, 5]], name: 'ferge' });
@@ -91,10 +93,10 @@ function useDoors(dt) {
 
 export function initLife() {
   bodyMat = snowy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.85); glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
-  initBoats(); initGulls(); initFlags(); initRide(); addTram(STOPS[3].s - 40); addTram(STOPS[1].s - 60);
+  G.scene.add(fleet); initBoats(); initGulls(); initFlags(); initRide(); addTram(STOPS[3].s - 40); addTram(STOPS[1].s - 60);
 }
 export function lifeQuality(q) { gulls.geometry.instanceCount = q.gulls; boats.forEach((b, i) => (b.on = i < q.boats)); trams.forEach((t, i) => (t.on = i < q.trams)); }
 export function updateLife(dt, light) {
   const out = !G.inside, n = U.lamp.value, c = G.camera.position; glowMat.color.setRGB(0.24 + n * 1.35, 0.27 + n * 1.2, 0.3 + n * 1.0); gulls.visible = flags.visible = out;
-  if (out) for (const t of trams) moveTram(t, dt); moveBoats(dt, light); ride.visible = out && Math.abs(c.x - CAROUSEL.x) < 160 && Math.abs(c.z - CAROUSEL.z) < 160; rideT += dt; ride.rotation.y = rideT * 0.7; useDoors(dt);
+  if (G.cut) cutLast = true; if (out) for (const t of trams) moveTram(t, dt); cutLast = !!G.cut; moveBoats(dt, light); ride.visible = out && Math.abs(c.x - CAROUSEL.x) < 160 && Math.abs(c.z - CAROUSEL.z) < 160; rideT += dt; ride.rotation.y = rideT * 0.7; useDoors(dt);
 }

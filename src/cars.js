@@ -187,7 +187,7 @@ export function updateCars(dt) {
     const c = G.cars[i], d = Math.hypot(c.x - f.x, c.z - f.z);
     if (c.driver === 'npc') npc++; else if (c.driver === 'verge') vg++; else if (!c.driver) parked++;
     if (c.left !== undefined && !c.driver) c.left -= dt;
-    if (!c.keep && c.driver !== 'player' && (d > 215 || (c.left < 0 && d > 40) || (c.ai?.tries > 2 && d > 55) || (c.driver === 'verge' && G.sin < 1 && d > 60) || (c.hp <= 0 && d > 70))) { removeCar(c); continue; }
+    if (!c.keep && !c.rail && c.driver !== 'player' && (d > 215 || (c.left < 0 && d > 40) || (c.ai?.tries > 2 && d > 55) || (c.driver === 'verge' && G.sin < 1 && d > 60) || (c.hp <= 0 && d > 70))) { removeCar(c); continue; }
     if (c.driver === 'verge' && G.sin < 1) { c.driver = 'npc'; c.ai.lost = false; join(c); }
   }
   if (inCity && npc < nT) { const s = onRoad(G.warm ? 26 : 95, 165); if (s) makeCar(traffic(), s.x, s.z, s.h, { driver: 'npc', ai: s.ai, vx: Math.sin(s.h) * 8, vz: Math.cos(s.h) * 8 }); }
