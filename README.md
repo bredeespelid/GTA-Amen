@@ -67,7 +67,7 @@ Slås på fra forsiden eller i innstillingene. Folk hopper alltid unna biler, du
 | 1–4 / musehjul | Bytt våpen |
 | F | Inn og ut av bil |
 | Mellomrom | Hopp / håndbrekk |
-| Shift | Spring |
+| Shift | Spring, eller nitro i bil (også N) |
 | Tab | Bytt mellom Jonas og Lydia |
 | E, 1–9 | Knappene som dukker opp når du er nær noe |
 | H, Q, T | Rop fra bilen, radio, pilegrimstaxi |
@@ -112,6 +112,7 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/interior.js` | Dører, inn og ut |
 | `src/rooms.js`, `roomkit.js` | Rommene og møblene |
 | `src/church.js` | Menighet og oppgraderinger |
+| `src/motor.js` | Motorlyden, med egen motor for hver biltype |
 | `src/face.js` | Formene til ansikt, skjegg, hår og munn |
 | `src/figure.js` | Tegner og beveger menneskene |
 | `src/audio.js` | Lydeffekter og radio, alt syntetisert |

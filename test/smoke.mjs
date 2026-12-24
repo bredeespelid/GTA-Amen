@@ -21,6 +21,12 @@ const helpers = () => {
   if (G.cut) G.cut.skip(); // åpningen har sitt eget scenario
 };
 const scenarios = {
+  'Nitro': () => {
+    const { G, makeCar } = __gta, T = window.T, res = []; G.save.mission = 6; T.run(1);
+    const race = (type, on) => { for (const q of [...G.cars]) if (q !== G.car) q.gone = true; T.tp(G.player, 3.2, 200); const c = makeCar(type, 3.2, 250, Math.PI, { driver: null }); T.run(0.1); T.tp(G.player, 5, 250); T.run(0.1); __gta.I.hit.add('enter'); T.run(0.3); T.assert(G.car === c, 'kom ikke inn i ' + type); G.nitro = 1; const key = (t, k) => dispatchEvent(new KeyboardEvent(t, { code: k })); key('keydown', 'KeyW'); if (on) key('keydown', 'ShiftLeft'); T.run(3); const v = Math.hypot(c.vx, c.vz), left = G.nitro; T.run(1.2); key('keyup', 'KeyW'); key('keyup', 'ShiftLeft'); T.run(0.1); const lit = c.nitro; c.vx = c.vz = 0; T.run(0.2); __gta.I.hit.add('enter'); T.run(0.3); c.x = 900; return { v, left, lit }; };
+    for (const type of ['valfart', 'testament', 'buss']) { const a = race(type, false), b = race(type, true); T.assert(b.v > a.v * 1.15, `${type}: ${a.v} mot ${b.v}`); T.assert(a.left > 0.95 && b.left < 0.4 && !b.lit, 'tanken: ' + JSON.stringify([a, b])); res.push(`${type} ${Math.round(a.v * 3.6)}→${Math.round(b.v * 3.6)} km/t`); }
+    const before = G.nitro; T.run(5); T.assert(G.nitro > before || G.nitro === 1 || !G.car, 'tanken fylles ikke'); return res.join(', ');
+  },
   'Oppdrag 1–3': () => {
     const { G } = __gta, T = window.T, v = () => G.cars.find((c) => c.keep);
     T.accept(0); T.until(() => G.talking, 5, null, 'samtale'); const said = document.querySelector('#dialog span').textContent; T.run(30); T.assert(document.querySelector('#dialog span').textContent === said, 'replikken byttet av seg selv'); T.until(() => !G.talking && G.target, 30, T.follow, 'dialog'); T.tp(G.player, v().x, v().z - 1.6); __gta.I.hit.add('enter'); T.run(0.1); T.assert(G.car === v(), `kom ikke inn i bilen, men i ${G.car?.type}, nærmest ${G.nearCar?.type}, tilstand ${G.player.state}`);

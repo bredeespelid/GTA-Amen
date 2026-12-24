@@ -1,4 +1,5 @@
 import { G, clamp } from './util.js';
+import { Motor } from './motor.js';
 
 // All lyd og musikk syntetiseres her. Melodiene er falt i det fri.
 let ctx, master, music, fx, noiseBuf, eng, reverb;
@@ -10,11 +11,10 @@ export function initAudio() {
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const ir = ctx.createBuffer(2, ctx.sampleRate * 2, ctx.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 3); }
   reverb = ctx.createConvolver(); reverb.buffer = ir; const rg = ctx.createGain(); rg.gain.value = 0.35; reverb.connect(rg).connect(master);
-  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; const g = ctx.createGain(); g.gain.value = 0; const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(); o1.type = 'sawtooth'; o2.type = 'square'; const g2 = ctx.createGain(); g2.gain.value = 0.4; o1.connect(f); o2.connect(g2).connect(f); f.connect(g).connect(fx); o1.start(); o2.start();
   const sk = ctx.createBufferSource(); sk.buffer = noiseBuf; sk.loop = true; const sf = ctx.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 1500; sf.Q.value = 5; const sg = ctx.createGain(); sg.gain.value = 0; sk.connect(sf).connect(sg).connect(fx); sk.start();
   const wa = ctx.createGain(); wa.gain.value = 0; const wf = ctx.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 900; sk.connect(wf).connect(wa).connect(fx);
   const so = ctx.createOscillator(), si = ctx.createGain(); so.type = 'triangle'; si.gain.value = 0; so.connect(si).connect(fx); so.start();
-  eng = { o1, o2, f, g, sg, wa, so, si };
+  eng = { own: new Motor(ctx, fx, noiseBuf), other: new Motor(ctx, fx, noiseBuf), sg, wa, so, si };
 }
 export const bus = () => (ctx ? { ctx, out: master } : null);
 const freq = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -38,6 +38,7 @@ export function sfx(name, src, vol = 1) {
     case 'throw': noise(t, 0.16, 0.25 * v, 900, { to: 2400 }); break;
     case 'splat': noise(t, 0.12, 0.4 * v, 420); tone(t, 0, 0.1, 0.2 * v, { f: 260, to: 90 }); break;
     case 'bonk': tone(t, 0, 0.16, 0.4 * v, { f: 420, to: 130, type: 'triangle' }); noise(t, 0.1, 0.3 * v, 600); break;
+    case 'nitro': noise(t, 0.5, 0.6 * v, 500, { to: 3200 }); tone(t, 0, 0.4, 0.5 * v, { f: 70, to: 38 }); break;
     case 'crash': noise(t, 0.4, 0.75 * v, 1500, { type: 'lowpass', to: 180 }); tone(t, 0, 0.2, 0.4 * v, { f: 110, to: 45, type: 'square', lp: 500 }); break;
     case 'clank': tone(t, 0, 0.35, 0.2 * v, { f: 820, to: 760, type: 'square', lp: 2500, pluck: 1 }); noise(t, 0.12, 0.3 * v, 2200); break;
     case 'splash': noise(t, 1.1, 0.7 * v, 1800, { to: 350 }); break;
@@ -136,12 +137,19 @@ function track(T, vol) { // bytter låt med en myk overgang
 }
 export function setStation(i) { st = i; if (i >= 0) track(STATIONS[i], 0.55); else track(null); }
 export const station = () => st;
+// Nærmeste bil i trafikken høres også, med doppler når den suser forbi.
+let pass = null, passV = 0;
+function passing(own, m) {
+  let best = null, bd = 34; if (own !== false) for (const q of G.cars) { if (!q.driver || q === own || q.rail || q.hp <= 0) continue; const d = Math.hypot(q.x - G.focus.x, q.z - G.focus.z) - (q === pass ? 5 : 0); if (d < bd) { bd = d; best = q; } }
+  if (best !== pass && passV < 0.03) pass = best; const q = pass && pass === best && !pass.gone ? pass : null, d = q ? Math.hypot(q.x - G.focus.x, q.z - G.focus.z) : 99; passV += ((q ? clamp(1 - d / 34, 0, 1) ** 1.6 * 0.6 : 0) - passV) * 0.15;
+  const v = own || { vx: 0, vz: 0 }, app = q ? ((q.vx - v.vx) * (G.focus.x - q.x) + (q.vz - v.vz) * (G.focus.z - q.z)) / Math.max(d, 2) : 0; m.update(pass, passV, clamp(343 / (343 - clamp(app, -90, 90)), 0.8, 1.3));
+}
 export function updateAudio() {
   if (!ctx) return; const t = ctx.currentTime, s = G.settings, quiet = G.mode === 'pause' ? 0.25 : 1;
   master.gain.setTargetAtTime(s.volume * quiet, t, 0.05); music.gain.setTargetAtTime(s.music * (G.duet ? 0.1 : G.voice ? 0.4 : G.talking && !G.cut ? 0.45 : 1), t, 0.15); if (st < 0) { const m = mood(); track(m ? MOODS[m] : null, m === 'kirke' ? 0.75 : 0.6); }
   if (cur && gain && ctx.state === 'running') { const S = cur, d = 30 / S.bpm; if (next < t - 0.5) next = t + 0.05; while (next < t + 0.35) { S.step(next, stepI++, d, gain); next += d; } }
   const c = G.mode === 'play' ? G.car : null, set = (p, v, k = 0.06) => p.setTargetAtTime(v, t, k);
-  if (c && c.hp > 0) { const f = Math.abs(c.f || 0), T = c.T; if (T.ev) { set(eng.o1.frequency, 90 + f * 15); set(eng.o2.frequency, 180 + f * 22); set(eng.f.frequency, 700 + f * 20); set(eng.g.gain, 0.018 + Math.min(f, 25) * 0.0012); } else { const g = T.vmax / 5, n = Math.min(4, Math.floor(f / g)), r = f / g - n, h = 42 + (0.35 * n + r * 1.35 + 0.3 + c.thr * 0.25) * (T.vmax > 45 ? 62 : 42); set(eng.o1.frequency, h); set(eng.o2.frequency, h * 0.5); set(eng.f.frequency, 260 + h * 4 + c.thr * 500); set(eng.g.gain, 0.07 + c.thr * 0.05); } } else set(eng.g.gain, 0);
+  eng.own.update(c, c ? 1 : 0); passing(G.mode === 'play' && !G.cut && !G.inside ? c : false, eng.other);
   set(eng.sg.gain, c && c.skid > 0 && G.weather === 'clear' ? 0.16 : 0, 0.03); set(eng.wa.gain, G.spraying ? 0.2 : 0, 0.03);
   let near = 99; for (const q of G.cars) if (q.driver === 'verge') near = Math.min(near, Math.hypot(q.x - G.focus.x, q.z - G.focus.z)); set(eng.si.gain, G.mode === 'play' ? clamp(1 - near / 90, 0, 1) * 0.07 : 0); set(eng.so.frequency, Math.floor(G.t * 1.6) % 2 ? 392 : 523, 0.01);
 }

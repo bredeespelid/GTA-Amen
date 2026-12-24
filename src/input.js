@@ -1,8 +1,8 @@
 import { G, clamp } from './util.js';
 
 // Samler tastatur, mus og berøring i ett objekt som resten av spillet leser.
-export const I = { x: 0, y: 0, run: false, fire: false, hand: false, gas: 0, brake: 0, dx: 0, dy: 0, hit: new Set(), any: false };
-const keys = new Set(), touch = { x: 0, y: 0, gas: false, brake: false, fire: false, hand: false };
+export const I = { x: 0, y: 0, run: false, fire: false, hand: false, nitro: false, gas: 0, brake: 0, dx: 0, dy: 0, hit: new Set(), any: false };
+const keys = new Set(), touch = { x: 0, y: 0, gas: false, brake: false, fire: false, hand: false, nitro: false };
 const MAP = { KeyF: 'enter', Enter: 'enter', KeyE: 'use', Tab: 'swap', KeyQ: 'radio', KeyT: 'taxi', KeyH: 'horn', KeyM: 'map', Escape: 'pause', KeyP: 'pause', Space: 'jump', Digit1: 'w0', Digit2: 'w1', Digit3: 'w2', Digit4: 'w3' };
 export const tap = (n) => I.hit.has(n);
 export function initInput(canvas) {
@@ -27,6 +27,6 @@ export function initInput(canvas) {
 export function lock(canvas) { if (G.touch) return; try { const p = canvas.requestPointerLock(); if (p?.catch) p.catch(() => {}); } catch { /* ikke støttet */ } }
 export function readInput() {
   const k = (...c) => c.some((q) => keys.has(q)); const x = (k('KeyD', 'ArrowRight') ? 1 : 0) - (k('KeyA', 'ArrowLeft') ? 1 : 0), y = (k('KeyW', 'ArrowUp') ? 1 : 0) - (k('KeyS', 'ArrowDown') ? 1 : 0);
-  I.x = x || touch.x; I.y = y || touch.y; I.run = k('ShiftLeft', 'ShiftRight') || Math.hypot(touch.x, touch.y) > 0.94; I.fire = I.mouse() || touch.fire; I.hand = k('Space') || touch.hand; I.gas = y > 0 || touch.gas ? 1 : 0; I.brake = y < 0 || touch.brake ? 1 : 0;
+  I.x = x || touch.x; I.y = y || touch.y; I.run = k('ShiftLeft', 'ShiftRight') || Math.hypot(touch.x, touch.y) > 0.94; I.fire = I.mouse() || touch.fire; I.hand = k('Space') || touch.hand; I.nitro = k('ShiftLeft', 'ShiftRight', 'KeyN') || touch.nitro; I.gas = y > 0 || touch.gas ? 1 : 0; I.brake = y < 0 || touch.brake ? 1 : 0;
 }
 export function endInput() { I.hit.clear(); I.dx = I.dy = 0; }

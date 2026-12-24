@@ -72,6 +72,10 @@ export function makeCar(type, x, z, h, o = {}) {
   if (T.siren) { c.sir = [0xb06cff, 0xffffff].map((k, i) => { const q = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.24), new THREE.MeshBasicMaterial({ color: k })); q.position.set(i ? 0.3 : -0.3, T.H + 0.14, -0.1); g.add(q); return q; }); }
   g.rotation.order = 'YXZ'; g.userData.mirror = 1; G.scene.add(g); G.cars.push(c); sync(c); return c;
 }
+// Pinsenitro: ild fra eksosrørene
+export function flames(c, dt) {
+  const s = Math.sin(c.h), k = Math.cos(c.h); c.fl = (c.fl || 0) + dt * 190; while (c.fl > 1) { c.fl--; const e = Math.random() < 0.5 ? 1 : -1, w = c.T.W * 0.3 * e, j = Math.random(), b = c.T.L / 2 + 0.1 + j * 0.75, blue = j < 0.45, back = 4 + Math.random() * 5; puff(c.x - s * b + k * w, c.y + 0.34, c.z - k * b - s * w, { vx: c.vx - s * back, vy: c.vy + 0.3, vz: c.vz - k * back, spread: 0.7, color: blue ? 0x58a8ff : 0xff8a2a, glow: blue ? 3.2 : 2.6, alpha: 0.85, life: blue ? 0.07 : 0.13, size: 0.36 - j * 0.2, size1: 0.05 }); }
+}
 export function removeCar(c) { c.gone = true; G.scene.remove(c.g); if (c.sir) c.sir.forEach((s) => { s.geometry.dispose(); s.material.dispose(); }); const i = G.cars.indexOf(c); if (i >= 0) G.cars.splice(i, 1); }
 function sync(c) { c.g.position.set(c.x, c.y, c.z); c.g.rotation.set(c.pitch, c.h, c.roll); }
 
@@ -82,6 +86,7 @@ function physics(c, dt) {
   if (c.grounded) {
     const slow = c.y < -0.35 ? 0.45 : 1; // sand og vannkant
     if (thr > 0) f += T.acc * thr * (f < 0 ? 2 : Math.max(0, 1 - f / (T.vmax * slow * (c.boost || 1)))) * dt * (c.boost || 1);
+    if (c.nitro && !dead) { const top = Math.min(72, T.vmax * slow * (c.boost || 1) * 1.38); if (f < top) f += (13 + T.acc * 0.5) * Math.min(1, (1 - f / top) * 3) * dt; }
     if (c.brk > 0) f = f > 0.5 ? Math.max(0, f - 24 * c.brk * dt) : f - T.acc * 0.6 * c.brk * Math.max(0, 1 + f / 9) * dt;
     if (c.hand) f *= Math.exp(-0.9 * dt); f *= Math.exp(-(0.06 + (thr || c.brk ? 0 : 0.35)) * dt); if (!thr && !c.brk && Math.abs(f) < 0.25) f = 0;
     l *= Math.exp(-(c.hand ? 1.5 : T.grip) * dt); f += Math.sin(c.pitch) * 9 * dt;

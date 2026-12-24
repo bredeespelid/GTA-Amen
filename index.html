@@ -30,7 +30,7 @@
   <div id="stats"><div id="clock"></div><div id="kr"></div><div id="points"></div><div id="rank"></div><div id="sins"></div></div>
   <div id="weapon"><span id="wicon"></span><div><b id="wname"></b><small id="wammo"></small></div></div>
   <div id="radar" data-tap="map" title="Åpne kartet"><canvas id="mini" width="300" height="200"></canvas><kbd id="mkey">M</kbd><div class="bar"><i id="hp"></i></div><div class="bar" hidden><i id="armor"></i></div></div>
-  <div id="speed"><b id="kmh">0</b><small>km/t</small><div class="bar"><i id="chp"></i></div></div>
+  <div id="speed"><b id="kmh">0</b><small>km/t</small><div class="bar"><i id="chp"></i></div><div class="bar nit"><i id="nit"></i></div><em>Nitro<span> · Shift</span></em></div>
   <div id="bond"><span></span><b></b></div>
   <div id="district"></div><div id="carname"></div>
   <div id="timer"></div><div id="prompt"></div><div id="objective"></div>
@@ -67,6 +67,7 @@
   <button data-hold="gas" class="b-gas car">Gass</button>
   <button data-hold="brake" class="b-brake car">Brems</button>
   <button data-hold="hand" class="b-hand car">Drift</button>
+  <button data-hold="nitro" class="b-nitro car">Nitro</button>
   <button data-tap="horn" class="b-horn car">Rop</button>
   <button data-tap="radio" class="s3 car">Radio</button>
   <button data-tap="taxi" class="s4 car">Taxi</button>
@@ -80,7 +81,7 @@
     <div id="t-story" class="tab"><p id="sgoal"></p><div id="slist"></div><button id="sagain">Se åpningen igjen</button></div>
     <div id="t-keys" class="tab">
       <dl>
-        <dt>WASD / piler</dt><dd>Gå, eller gass, brems og sving</dd><dt>Mus</dt><dd>Se deg rundt</dd><dt>Venstre museknapp</dt><dd>Velsign / skyt</dd><dt>1–4 / musehjul</dt><dd>Halleluja, Vaffelkaster, Dåpskanon, Amen-bazooka</dd><dt>F / Enter</dt><dd>Inn og ut av bil</dd><dt>Mellomrom</dt><dd>Hopp, eller håndbrekk</dd><dt>Shift</dt><dd>Spring</dd><dt>Tab</dt><dd>Bytt mellom Jonas og Lydia</dd><dt>E</dt><dd>Knappen på skjermen når du er nær noe</dd><dt>E nær makkeren</dt><dd>Snakk, syng, gi en klem eller hold hånda. I bilen kan makkeren kjøre. Eller bare stopp og snu deg mot hverandre</dd><dt>1–9</dt><dd>Velg når det er flere knapper</dd><dt>H</dt><dd>Halleluja ut av bilvinduet</dd><dt>Q</dt><dd>Bytt radiokanal, også til fots</dd><dt>T</dt><dd>Pilegrimstaxi (i bil)</dd><dt>X</dt><dd>Avslutt vaffelbod, billøp eller fisking</dd><dt>M / P / Esc</dt><dd>Kart og pause</dd>
+        <dt>WASD / piler</dt><dd>Gå, eller gass, brems og sving</dd><dt>Mus</dt><dd>Se deg rundt</dd><dt>Venstre museknapp</dt><dd>Velsign / skyt</dd><dt>1–4 / musehjul</dt><dd>Halleluja, Vaffelkaster, Dåpskanon, Amen-bazooka</dd><dt>F / Enter</dt><dd>Inn og ut av bil</dd><dt>Mellomrom</dt><dd>Hopp, eller håndbrekk</dd><dt>Shift</dt><dd>Spring, eller nitro i bil (N går også)</dd><dt>Tab</dt><dd>Bytt mellom Jonas og Lydia</dd><dt>E</dt><dd>Knappen på skjermen når du er nær noe</dd><dt>E nær makkeren</dt><dd>Snakk, syng, gi en klem eller hold hånda. I bilen kan makkeren kjøre. Eller bare stopp og snu deg mot hverandre</dd><dt>1–9</dt><dd>Velg når det er flere knapper</dd><dt>H</dt><dd>Halleluja ut av bilvinduet</dd><dt>Q</dt><dd>Bytt radiokanal, også til fots</dd><dt>T</dt><dd>Pilegrimstaxi (i bil)</dd><dt>X</dt><dd>Avslutt vaffelbod, billøp eller fisking</dd><dt>M / P / Esc</dt><dd>Kart og pause</dd>
       </dl>
       <p>Synder du, kommer kirkevergene. Bli usynlig en stund, velsign dem, bruk skriftestolen ved kirken eller hopp i fjorden og bli døpt.</p>
     </div>

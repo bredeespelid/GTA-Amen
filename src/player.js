@@ -3,7 +3,7 @@ import { G, clamp, wrap, damp, dampAngle, dist, rand, pick } from './util.js';
 import { I, tap } from './input.js';
 import { groundH, collide, blocked, WATER, PLACES, ISLE } from './world.js';
 import { moveBody, bless, knock, makePerson, setSin, LOOKS, line, drawBall, drawBox, adopt, addPoints } from './people.js';
-import { nearestCar, splash } from './cars.js';
+import { flames, nearestCar, splash } from './cars.js';
 import { puff } from './gfx.js';
 import { popup, bubble, toast, big, bigOff, prompt, WEAPONS } from './hud.js';
 import { sfx, setStation, STATIONS, station } from './audio.js';
@@ -31,7 +31,7 @@ export function enterCar(c) {
   c.driver = 'player'; c.ai = null; c.left = undefined; p.car = c; p.pose = 'sit'; p.vx = p.vz = 0; const b = G.duo[1 - G.active]; if (dist(b, p) < 30 && b.state !== 'fall') { b.car = c; b.dance = 0; } sfx('door'); G.cam.idle = 2; setStation(G.radio); if (G.radio >= 0) toast(STATIONS[G.radio].name, STATIONS[G.radio].sub, 2600); G.onEnter?.(c);
 }
 export function leaveCar(force) {
-  const c = G.car, p = G.player; if (!c) return; const s = Math.sin(c.h), k = Math.cos(c.h); c.auto = c.route = null; c.driver = null; c.left = 60; c.thr = c.brk = 0; c.hand = true;
+  const c = G.car, p = G.player; if (!c) return; const s = Math.sin(c.h), k = Math.cos(c.h); c.auto = c.route = null; c.driver = null; c.nitro = false; c.left = 60; c.thr = c.brk = 0; c.hand = true;
   const put = (q, sides) => { q.car = null; q.pose = null; for (const e of [...sides, 0]) { q.x = c.x + (e ? k * e * (c.T.W / 2 + 0.6) : -s * (c.T.L / 2 + 0.7)); q.z = c.z - (e ? s * e * (c.T.W / 2 + 0.6) : k * (c.T.L / 2 + 0.7)); if (!blocked(q.x, q.z)) break; } q.y = Math.max(groundH(q.x, q.z), c.y); q.vx = c.vx * 0.4; q.vz = c.vz * 0.4; q.vy = 0; q.h = c.h; };
   put(p, [1, -1]); const b = G.duo[1 - G.active]; if (b.car === c) put(b, [-1, 1]); sfx('door'); setStation(G.ears ?? -1);
   if (!force && Math.abs(c.f) > 11) { p.state = 'fall'; p.timer = 1.1; p.vx = c.vx * 0.7; p.vz = c.vz * 0.7; p.vy = 2; G.hurt(Math.abs(c.f)); }
@@ -87,6 +87,13 @@ export function drawShots() {
   if (!p.car && G.weapon === 3 && p.state !== 'fall') { const s = Math.sin(p.h), c = Math.cos(p.h); drawBox(p.x - c * 0.3 + s * 0.15, p.y + 1.58, p.z + s * 0.3 + c * 0.15, 0.2, 0.2, 1.25, 0xe8c34a, 0, p.h); drawBox(p.x - c * 0.3 + s * 0.8, p.y + 1.58, p.z + s * 0.3 + c * 0.8, 0.3, 0.3, 0.12, 0xffffff, 0, p.h); }
 }
 
+// Tanken varer i vel tre sekunder og fylles av seg selv, raskere når du drifter eller flyr.
+function nitro(c, dt) {
+  const was = c.nitro; G.nitro ??= 1; c.nitro = !!I.nitro && !c.auto && !I.brake && c.hp > 0 && G.nitro > (was ? 0 : 0.12);
+  if (!c.nitro) { G.nitro = Math.min(1, G.nitro + dt * (c.skid > 0 || !c.grounded ? 0.3 : 0.085)); return; }
+  G.nitro = Math.max(0, G.nitro - dt / 3.4); flames(c, dt); G.cam.shake = Math.max(G.cam.shake, 0.2); if (!was) { sfx('nitro', c); if (!G.save.seen.nitro) { G.save.seen.nitro = 1; toast('Pinsenitro!', 'Ild fra oven. Drift og hopp fyller tanken fortere.'); } }
+}
+
 // ---------- Oppdatering ----------
 export function updatePlayer(dt) {
   const p = G.player, cam = G.cam; G.safe -= dt; if (G.hurtT > 0) G.hurtT -= dt; else if (G.hp < 60) G.hp = Math.min(60, G.hp + dt * 4);
@@ -96,7 +103,7 @@ export function updatePlayer(dt) {
   const c = G.car;
   if (c) {
     if (tap('enter')) { if (c.auto && Math.abs(c.f) > 3) c.route.stop = true; else leaveCar(); return; } if (tap('radio')) { G.radio = G.radio + 1 >= STATIONS.length ? -1 : G.radio + 1; setStation(G.radio); toast(G.radio < 0 ? 'Radio av' : STATIONS[G.radio].name, G.radio < 0 ? 'Stille bønn' : STATIONS[G.radio].sub, 2200); }
-    c.thr = I.gas; c.brk = I.brake; c.hand = I.hand; c.str = clamp(I.x, -1, 1); p.x = c.x; p.y = c.y; p.z = c.z; p.h = c.h; const b = G.duo[1 - G.active]; if (b.car === c) { b.x = c.x; b.y = c.y; b.z = c.z; }
+    nitro(c, dt); c.thr = I.gas; c.brk = I.brake; c.hand = I.hand; c.str = clamp(I.x, -1, 1); p.x = c.x; p.y = c.y; p.z = c.z; p.h = c.h; const b = G.duo[1 - G.active]; if (b.car === c) { b.x = c.x; b.y = c.y; b.z = c.z; }
     G.cool -= dt; if ((tap('horn') || tap('fire') || tap('click') && !G.touch) && G.cool <= 0) hallelujah(c.x, c.z, c.h, true);
   } else {
     if (tap('radio')) { G.ears = (G.ears ?? -1) + 1 >= STATIONS.length ? -1 : (G.ears ?? -1) + 1; setStation(G.ears); toast(G.ears < 0 ? 'Byens egen musikk' : STATIONS[G.ears].name, G.ears < 0 ? 'Ørepluggene er ute' : 'I øreproppene', 2200); }
@@ -122,5 +129,5 @@ export function updateCamera(dt) {
   let d = cam.dist; for (let i = 1; i <= 14; i++) { const k = (i / 14) * cam.dist, x = tgt.x - fx * k, z = tgt.z - fz * k, y = tgt.y - fy * k; if (blocked(x, z, y) || blocked(x + 0.25, z, y) || blocked(x, z + 0.25, y) || (G.inside && y > G.inside.H - 0.2) || y < groundH(x, z) + 0.25) { d = Math.max(0.6, k - 0.45); break; } }
   cam.real = d < (cam.real ?? d) ? d : damp(cam.real ?? d, d, 5, dt); d = cam.real; pos.set(tgt.x - fx * d, Math.max(tgt.y - fy * d, groundH(tgt.x - fx * d, tgt.z - fz * d) + 0.3), tgt.z - fz * d);
   cam.shake = Math.max(0, cam.shake - dt * 1.6); const q = cam.shake * cam.shake * 0.35; pos.x += rand(-q, q); pos.y += rand(-q, q); pos.z += rand(-q, q); G.camera.position.copy(pos); look.set(tgt.x + fx * 10, tgt.y + fy * 10, tgt.z + fz * 10); G.camera.lookAt(look);
-  fov = damp(fov, 62 + clamp(sp - 12, 0, 40) * 0.42, 4, dt); if (Math.abs(G.camera.fov - fov) > 0.05) { G.camera.fov = fov; G.camera.updateProjectionMatrix(); }
+  fov = damp(fov, 62 + clamp(sp - 12, 0, 40) * 0.42 + (c?.nitro ? 13 : 0), 4, dt); if (Math.abs(G.camera.fov - fov) > 0.05) { G.camera.fov = fov; G.camera.updateProjectionMatrix(); }
 }
