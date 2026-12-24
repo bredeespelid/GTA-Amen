@@ -42,8 +42,7 @@
   <div id="stick"><i></i></div>
   <button id="pausebtn" aria-label="Pause">II</button>
   <button data-tap="swap" class="s1">Bytt</button>
-  <button data-tap="use" class="s2">Bruk</button>
-  <button data-tap="enter" class="b-enter">Bil</button>
+  <button data-tap="enter" class="b-enter" id="carbtn">Bil</button>
   <button data-tap="wnext" class="b-weap foot">Våpen</button>
   <button data-tap="jump" class="b-jump foot">Hopp</button>
   <button data-hold="fire" class="b-fire foot">Velsign</button>
@@ -62,7 +61,7 @@
     <div id="t-map" class="tab on"><canvas id="bigmap" width="840" height="1020"></canvas></div>
     <div id="t-keys" class="tab">
       <dl>
-        <dt>WASD / piler</dt><dd>Gå, eller gass, brems og sving</dd><dt>Mus</dt><dd>Se deg rundt</dd><dt>Venstre museknapp</dt><dd>Velsign / skyt</dd><dt>1–4 / musehjul</dt><dd>Halleluja, Vaffelkaster, Dåpskanon, Amen-bazooka</dd><dt>F / Enter</dt><dd>Inn og ut av bil</dd><dt>Mellomrom</dt><dd>Hopp, eller håndbrekk</dd><dt>Shift</dt><dd>Spring</dd><dt>Tab</dt><dd>Bytt mellom Jonas og Lydia</dd><dt>E</dt><dd>Handle, skrifte, reparere</dd><dt>H</dt><dd>Halleluja ut av bilvinduet</dd><dt>Q</dt><dd>Bytt radiokanal, også til fots</dd><dt>T</dt><dd>Pilegrimstaxi (i bil)</dd><dt>M / P / Esc</dt><dd>Kart og pause</dd>
+        <dt>WASD / piler</dt><dd>Gå, eller gass, brems og sving</dd><dt>Mus</dt><dd>Se deg rundt</dd><dt>Venstre museknapp</dt><dd>Velsign / skyt</dd><dt>1–4 / musehjul</dt><dd>Halleluja, Vaffelkaster, Dåpskanon, Amen-bazooka</dd><dt>F / Enter</dt><dd>Inn og ut av bil</dd><dt>Mellomrom</dt><dd>Hopp, eller håndbrekk</dd><dt>Shift</dt><dd>Spring</dd><dt>Tab</dt><dd>Bytt mellom Jonas og Lydia</dd><dt>E</dt><dd>Knappen på skjermen når du er nær noe</dd><dt>1–9</dt><dd>Velg når det er flere knapper</dd><dt>H</dt><dd>Halleluja ut av bilvinduet</dd><dt>Q</dt><dd>Bytt radiokanal, også til fots</dd><dt>T</dt><dd>Pilegrimstaxi (i bil)</dd><dt>M / P / Esc</dt><dd>Kart og pause</dd>
       </dl>
       <p>Synder du, kommer kirkevergene. Bli usynlig en stund, velsign dem, bruk skriftestolen ved kirken eller hopp i fjorden og bli døpt.</p>
     </div>
@@ -78,19 +77,8 @@
   </div>
 </section>
 
-<section id="shop" class="panel">
-  <div class="sheet small"><header><h2 id="shopname"></h2><p id="shopkr"></p></header><div id="goods"></div><footer><button id="shopclose" class="primary">Takk for handelen</button></footer></div>
-</section>
 <section id="offer" class="panel">
   <div class="sheet small"><header><h2 id="oname"></h2><p id="osub"></p></header><p id="odesc"></p><p id="oreward"></p><div id="olist" class="tabs"></div><footer><button id="ono">Avslå</button><button id="oyes" class="primary">Godta</button></footer></div>
-</section>
-<section id="church" class="panel">
-  <div class="sheet"><header><h2>Allmennkirken</h2><p id="ckr"></p></header>
-    <div class="cols">
-      <div><h3><b id="cmem"></b> i menigheten</h3><p id="csize"></p><div class="bar"><i id="cbar"></i></div><p id="cnext"></p><h3>Bruk kollekten</h3><div id="upgrades" class="list"></div></div>
-      <div><h3>Spill orgel</h3><div id="olevels" class="tabs"></div><div id="hymns" class="list"></div><p>Treff notene når de når tangentene. På PC: D F J K eller piltastene. På mobil: trykk på banen.</p></div>
-    </div>
-    <footer><button id="churchclose" class="primary">Ut i byen</button></footer></div>
 </section>
 <section id="organ" class="panel"><canvas id="organcv"></canvas><button id="oquit">Avslutt</button>
   <div id="oresult" class="sheet small" hidden><h2 id="otitle"></h2><div id="ostars"></div><p id="ostats"></p><p id="opay"></p><footer><button id="oback">Tilbake</button><button id="oagain" class="primary">Spill igjen</button></footer></div>

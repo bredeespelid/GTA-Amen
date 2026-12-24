@@ -34,7 +34,7 @@ Gå inn gjennom kirkedøra.
 
 - **Orgelet:** tre salmer og tre vanskelighetsgrader. Treff notene med D F J K, piltastene eller ved å trykke på banen.
 - **Menigheten:** alle du velsigner, blir medlemmer og dukker opp ved kirken. De gir kollekt hver time i spillet.
-- **Kollekten:** bygg vaffelbod, større kor, lyskastere, turbobuss og gulltak.
+- **Kollekten:** gå til kollektbøssa innenfor døra og bygg vaffelbod, større kor, lyskastere, turbobuss og gulltak.
 
 ## Snill modus
 

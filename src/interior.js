@@ -3,10 +3,10 @@ import { G, dist, pick, rand, writeSave } from './util.js';
 import { Geo, puff } from './gfx.js';
 import { PLACES, addBoxCollider, doors, groundH, blocked, INSIDE_X } from './world.js';
 import { makePerson, removePerson, randomLook, LOOKS } from './people.js';
-import { bubble, popup, prompt, toast } from './hud.js';
+import { bubble, popup, prompt, choose, toast } from './hud.js';
 import { sfx } from './audio.js';
 import { I, tap } from './input.js';
-import { members } from './church.js';
+import { members, organMenu, boxMenu, boxTitle } from './church.js';
 
 // Rommene ligger langt øst for byen og vises bare når noen er inne i dem.
 // Flere dører kan dele samme rom. G.inside husker hvor man skal ut igjen.
@@ -21,7 +21,7 @@ function room(id, W, D, H, wall, floor, light, build) {
   for (const [a, b, w, d] of [[0, -D / 2 - 0.2, W + 0.8, 0.4], [0, D / 2 + 0.2, W + 0.8, 0.4], [-W / 2 - 0.2, 0, 0.4, D], [W / 2 + 0.2, 0, 0.4, D]]) { g.box(x + a, 0, z + b, w, H, d, wall); g.box(x + a * 0.995, 0, z + b * 0.995, w, 0.18, d, 0xf2ece0); addBoxCollider(x + a, z + b, w, d); }
   g.box(x, 0, D / 2 - 0.04, 1.7, 2.5, 0.12, 0xf2ece0); g.box(x, 0, D / 2 - 0.1, 1.35, 2.3, 0.1, 0x5b3a22); n.box(x, 2.62, D / 2 - 0.08, 0.7, 0.24, 0.08, 0x5dff9a);
   const solid = (dx, dz, w, d, h, col, y = 0) => { g.box(x + dx, y, z + dz, w, h, d, col); if (y < 1) addBoxCollider(x + dx, z + dz, w, d, y + h); };
-  const point = (dx, dz, label, fn, rad = 1.9) => r.points.push({ x: x + dx, z: z + dz, r: rad, label, fn }), windows = (col, zs, h = 1.5, y = 1.3) => { for (const s of [-1, 1]) for (const q of zs) { g.box(x + s * (W / 2 - 0.04), y - 0.12, z + q, 0.1, h + 0.24, 1.64, 0xffffff); n.box(x + s * (W / 2 - 0.08), y, z + q, 0.1, h, 1.4, Array.isArray(col) ? col[(Math.abs(q * 3) | 0) % col.length] : col); } };
+  const point = (dx, dz, label, fn, rad = 1.9) => r.points.push({ x: x + dx, z: z + dz, r: rad, label, fn, menu: label !== undefined && (typeof label === 'function' || fn === organMenu) }), windows = (col, zs, h = 1.5, y = 1.3) => { for (const s of [-1, 1]) for (const q of zs) { g.box(x + s * (W / 2 - 0.04), y - 0.12, z + q, 0.1, h + 0.24, 1.64, 0xffffff); n.box(x + s * (W / 2 - 0.08), y, z + q, 0.1, h, 1.4, Array.isArray(col) ? col[(Math.abs(q * 3) | 0) % col.length] : col); } };
   build({ g, n, x, z, W, D, H, solid, point, windows, r });
   const m = g.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }), false); m.receiveShadow = false; grp.add(m, n.mesh(new THREE.MeshBasicMaterial({ vertexColors: true }), false)); grp.visible = false; G.scene.add(grp); rooms[id] = r;
 }
@@ -37,12 +37,12 @@ export function initInterior() {
     const { g, n, x, solid, point, windows } = o; altar(o, 12, 4.4); pews(o, 8, -6.5, 4.4, 5.6); windows([0xff7aa8, 0x6fd0f0, 0xffc860, 0x90e0a0], [-9, -4, 1, 6, 11], 5, 2.6); g.box(x, 0, 2, 2, 0.02, 26, 0x9c2c40); g.box(x, 0.0, -11, 2, 0.02, 3, 0x9c2c40);
     for (const s of [-1, 1]) for (const z of [-7, 0, 7]) { g.cyl(x + s * 7.9, 0, z + 1, 0.35, 0.3, 11, 10, 0xe2d8c4); addBoxCollider(x + s * 7.9, z + 1, 0.6, 0.6); }
     solid(6.2, -12, 2.6, 1.1, 1.3, 0x6b4428); g.box(x + 6.2, 0.95, -11.3, 2, 0.1, 0.5, 0xffffff); solid(6.2, -10.4, 1.4, 0.5, 0.5, 0x6b4428); for (let k = 0; k < 13; k++) { const h = 3 + Math.abs(k - 6) * 0.42; g.cyl(x + 4 + k * 0.36, 1.3, -14.6, 0.15, 0.15, h, 8, 0xdcae55); } solid(6.2, -14.6, 5, 0.8, 1.3, 0x5b3a22);
-    point(6.2, -9.4, 'Spill orgel og styr menigheten', () => G.openChurch(), 2.1); for (const z of [-5, 3, 10]) for (let k = 0; k < 8; k++) { const a = (k / 8) * 6.28; n.box(x + Math.cos(a) * 1.1, 6.4, z + Math.sin(a) * 1.1, 0.12, 0.26, 0.12, 0xffe2a0); }
+    point(6.2, -9.4, 'Spill orgel', organMenu, 2.1); solid(4, 12.4, 0.7, 0.5, 1.05, 0x8a5a36); g.box(x + 4, 1.05, 12.4, 0.8, 0.12, 0.6, 0xd9ab55); cross(n, x + 4, 0.35, 12.68, 0.5, 0xffe08a); point(4, 11.6, boxTitle, boxMenu, 1.7); for (const z of [-5, 3, 10]) for (let k = 0; k < 8; k++) { const a = (k / 8) * 6.28; n.box(x + Math.cos(a) * 1.1, 6.4, z + Math.sin(a) * 1.1, 0.12, 0.26, 0.12, 0xffe2a0); }
   });
   room('chapel', 10, 18, 6, 0x9a6a3c, 0x6f4a2a, 90, (o) => { altar(o, 7, 2.4); pews(o, 4, -3.4, 2.7, 3.4); o.windows(0xffe6b0, [-4, 0, 4]); });
   room('shop', 20, 16, 4.4, 0xeef0ee, 0xd8dcdc, 130, ({ g, n, x, solid, point }) => {
     const c = [0xd84a4a, 0xffc04d, 0x3f7d58, 0x4a7ac0, 0xe88ab0, 0xf2ece0]; for (const dx of [-6.4, -2.6, 1.2]) { solid(dx, -1.6, 1, 8, 1.9, 0xb8bcc0); for (let y = 0; y < 3; y++) for (let k = 0; k < 13; k++) for (const s of [-1, 1]) g.box(x + dx + s * 0.42, 0.3 + y * 0.55, -5.3 + k * 0.6, 0.3, 0.34, 0.42, c[(k * 5 + y * 2 + s + 9) % 6]); }
-    solid(6.6, 2.4, 1.2, 4.4, 1, 0xc4161c); g.box(x + 6.6, 1, 2.4, 1.4, 0.06, 4.6, 0x2f3338); g.box(x + 6.6, 1.06, 1.4, 0.5, 0.4, 0.5, 0x2f3338); solid(0, -7.4, 16, 0.9, 2.3, 0xe4eaee); n.box(x, 0.4, -6.92, 15.4, 1.6, 0.04, 0xbfe8ff); for (const a of [-5, 0, 5]) n.box(x + a, 4.3, 0, 0.3, 0.06, 13, 0xffffff); point(5, 2.4, 'Handle', () => G.openShop(G.inside.name), 2);
+    solid(6.6, 2.4, 1.2, 4.4, 1, 0xc4161c); g.box(x + 6.6, 1, 2.4, 1.4, 0.06, 4.6, 0x2f3338); g.box(x + 6.6, 1.06, 1.4, 0.5, 0.4, 0.5, 0x2f3338); solid(0, -7.4, 16, 0.9, 2.3, 0xe4eaee); n.box(x, 0.4, -6.92, 15.4, 1.6, 0.04, 0xbfe8ff); for (const a of [-5, 0, 5]) n.box(x + a, 4.3, 0, 0.3, 0.06, 13, 0xffffff); point(5, 2.4, () => G.inside.name, () => G.goods(), 2);
   });
   const sofa = ({ solid }, dx, dz, c) => { solid(dx, dz, 2.6, 1, 0.5, c); solid(dx, dz + 0.45, 2.6, 0.25, 1.05, c); };
   room('home', 14, 11, 3.6, 0xd9c7ae, 0x9a7048, 70, (o) => {
@@ -83,7 +83,7 @@ export function updateInterior(dt) {
   if (G.inside) {
     const r = rooms[G.inside.id]; for (const q of folk) if (q.dance <= 0 && r.id === 'church' && Math.random() < dt * 0.02) q.dance = 2;
     if (Math.abs(p.x - r.door.x) < 1 && p.z > r.D / 2 - 0.75 && pushing(p, 1)) { leaveRoom(); return; }
-    for (const o of r.points) if (dist(p, o) < o.r) { prompt(key(o.label)); if (tap('use')) o.fn(); return; }
+    for (const o of r.points) if (dist(p, o) < o.r) { if (o.menu) { choose(o.fn(), typeof o.label === 'function' ? o.label() : o.label); return; } prompt(key(o.label)); if (tap('use')) o.fn(); return; }
     if (dist(p, r.door) < 1.5) { prompt(key('Gå ut')); if (tap('use')) leaveRoom(); } return;
   }
   if (G.car || p.state === 'fall') return; for (const d of doors) {
