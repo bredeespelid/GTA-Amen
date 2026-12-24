@@ -16,7 +16,7 @@ Du er **Jonas** og **Lydia** i fjordbyen **Nådevik**. Eiendomshaien Magnus Mamm
 | Taxioppdrag | Pilegrimstaxi |
 | Bilverksted | Håndspåleggelse, eller Sirkel Nåde |
 
-Innhold: 6 oppdrag, 8 bilmodeller, 4 våpen, 4 radiokanaler, 24 gullsalmebøker, hopp, butikker, døgnrytme med nordlys, sol, regn og snø. Spillet lagres i nettleseren.
+Innhold: 12 oppdrag, 8 bilmodeller, 4 våpen, 4 radiokanaler, 24 gullsalmebøker, hopp, butikker, døgnrytme med nordlys, sol, regn og snø. Spillet lagres i nettleseren.
 
 ## Oppdrag og bygninger
 
@@ -51,7 +51,7 @@ Slås på fra forsiden eller i innstillingene. Folk hopper alltid unna biler, du
 | Mellomrom | Hopp / håndbrekk |
 | Shift | Spring |
 | Tab | Bytt mellom Jonas og Lydia |
-| E | Handle, skrifte, reparere, starte oppdrag |
+| E, 1–9 | Knappene som dukker opp når du er nær noe |
 | H, Q, T | Rop fra bilen, radio, pilegrimstaxi |
 | M / P / Esc | Kart og pause |
 
