@@ -73,6 +73,15 @@ export const STATIONS = [
   { name: 'Halleluja Brass', sub: 'Når de hellige marsjerer', bpm: 176, step(t, i, d, o) { song(SAINTS, i, (b, bar, e, r, q, on) => { if (e % 2 === 0) { tone(t, r + (e ? 7 : 0), d * 1.5, 0.3, { type: 'triangle', out: o }); drum(t, 'k', o); } else if (e % 2 === 1) { drum(t, 's', o); for (const m of triad(r + 24, q)) tone(t, m, 0.12, 0.07, { type: 'sawtooth', lp: 1800, pluck: 1, out: o }); } if (e % 1 === 0) drum(t, 'h', o); for (const [s, n, l] of on) if (n) for (const [k, v] of [[12, 0.13], [7.99, 0]]) if (v) tone(t + (s - b) * 2 * d, n + k, l * 2 * d * 0.85, v, { type: 'sawtooth', lp: 2300, a: 0.03, out: o, rev: 1 }); }); } },
   { name: 'Bedehuskanalen', sub: 'Glade jul, året rundt', bpm: 92, step(t, i, d, o) { song(GLADE, i, (b, bar, e, r, q, on) => { if (e === 0) { for (const m of triad(r, q)) organ(t, m, d * 5.9, 0.04, o); organ(t, r - 12, d * 5.9, 0.07, o); } if (e % 1 === 0) tone(t, triad(r + 24, q)[e], 0.8, 0.05, { type: 'triangle', pluck: 1, out: o, rev: 1 }); for (const [s, n, l] of on) if (n) organ(t + (s - b) * 2 * d, n, l * 2 * d * 0.95, 0.1, o); }); } },
 ];
+// Brukt av orgelspillet i kirken.
+export const SONGS = { grace: GRACE, saints: SAINTS, glade: GLADE };
+export const songClock = () => (ctx?.state === 'running' ? () => ctx.currentTime : () => performance.now() / 1000);
+export const organNote = (m, d) => { if (ctx) organ(ctx.currentTime, m, d, 0.2, fx); };
+export function backing(id, i, delay, d) {
+  if (!ctx) return; const t = ctx.currentTime + Math.max(0, delay);
+  song(SONGS[id], i, (b, bar, e, r, q) => { if (e === 0) { for (const m of triad(r + (r < 45 ? 12 : 0), q)) tone(t, m, d * SONGS[id].bar * 1.9, 0.035, { type: 'triangle', a: 0.05, r: 0.1, out: fx, rev: 1 }); tone(t, r, d * 1.8, 0.22, { type: 'triangle', out: fx }); drum(t, 'k', fx); } else if (e % 1 === 0) drum(t, 'h', fx); });
+}
+export function holdAudio(on) { if (ctx) on ? ctx.suspend() : ctx.resume(); }
 let st = -1, stepI = 0, next = 0, gain;
 export function setStation(i) {
   if (!ctx) return; if (gain) { const g = gain; g.gain.setTargetAtTime(0, ctx.currentTime, 0.08); setTimeout(() => g.disconnect(), 600); gain = null; }

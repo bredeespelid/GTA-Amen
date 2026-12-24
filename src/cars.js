@@ -129,7 +129,7 @@ function carVsCar() {
     a.yaw += clamp((Math.sin(a.h) * nz - Math.cos(a.h) * nx) * p * J * ma * 0.2, -2, 2); b.yaw -= clamp((Math.sin(b.h) * nz - Math.cos(b.h) * nx) * q * J * mb * 0.2, -2, 2);
     const v = -rv, x = a.x + nx * ra, z = a.z + nz * ra; crash(a, v * 0.8, x, z); crash(b, v * 0.8, x, z);
     const pl = a.driver === 'player' ? b : b.driver === 'player' ? a : null;
-    if (pl && v > 5) { if (pl.driver === 'npc') { setSin(G.sin + 0.15); if (Math.random() < 0.5) bubble(pl, line('hit')); } if (pl.driver === 'verge') setSin(G.sin + 0.12); G.onRam?.(pl, v); }
+    if (pl && v > 5) { if (pl.driver === 'npc' && !G.kind) { setSin(G.sin + 0.15); if (Math.random() < 0.5) bubble(pl, line('hit')); } if (pl.driver === 'verge' && !G.kind) setSin(G.sin + 0.12); G.onRam?.(pl, v); }
   }
 }
 

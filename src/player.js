@@ -15,19 +15,19 @@ export function initPlayer() {
 }
 
 // ---------- Hendelser ----------
-G.hurt = (n) => { if (G.safe > 0 || G.over || n <= 0) return; G.hp -= n; G.hurtT = 6; G.cam.shake = Math.max(G.cam.shake, 0.3); document.body.classList.add('hurt'); setTimeout(() => document.body.classList.remove('hurt'), 180); if (G.hp <= 0) { G.hp = 0; over('HVIL I FRED', 'en liten stund, bare', 'rest', () => { respawn(PLACES.church); G.save.kr = Math.max(0, G.save.kr - 50); popup('−50 kr til blomster', '#ff9f9f'); }); } };
+G.hurt = (n) => { if (G.safe > 0 || G.over || n <= 0) return; if (G.kind) n *= 0.4; G.hp -= n; G.hurtT = 6; G.cam.shake = Math.max(G.cam.shake, 0.3); document.body.classList.add('hurt'); setTimeout(() => document.body.classList.remove('hurt'), 180); if (G.hp <= 0) { G.hp = 0; over(G.kind ? 'TID FOR KIRKEKAFFE' : 'HVIL I FRED', G.kind ? 'Du trenger en vaffel og en stol' : 'en liten stund, bare', 'rest', () => { respawn(PLACES.church); G.save.kr = Math.max(0, G.save.kr - 50); popup(G.kind ? '−50 kr til kaffekassa' : '−50 kr til blomster', '#ff9f9f'); }); } };
 export function over(title, sub, cls, fn) { if (G.over) return; G.over = { t: 0, fn }; big(title, sub, cls); sfx(cls === 'dopt' ? 'amen' : 'fail'); G.onOver?.(cls); }
 function respawn(p) { leaveCar(true); const a = G.player; a.x = p.x; a.z = p.z; a.y = groundH(p.x, p.z); a.vx = a.vy = a.vz = 0; a.state = 'idle'; a.tilt = 0; a.h = Math.PI; G.hp = 100; G.sin = 0; G.safe = 3; G.caught = 0; const b = G.duo[1 - G.active]; b.x = a.x + 1.4; b.z = a.z; b.y = a.y; b.state = 'idle'; b.tilt = 0; G.warm = 1.5; }
 G.baptize = () => {
   if (G.over) return; const f = G.focus, had = G.sin >= 1; splash(f.x, f.z);
   over('DØPT!', had ? 'Alle synder er vasket bort' : 'Full neddykking. Gratulerer.', 'dopt', () => { let x, z; if (f.z < -300) { x = 0; z = f.z < -430 ? -446 : -330; } else { const d = Math.max(Math.abs(f.x), Math.abs(f.z)); x = clamp((f.x / d) * 297, -297, 297); z = clamp((f.z / d) * 297, -290, 297); if (z > 285 && Math.abs(x + 144) < 14) z = 296; } if (blocked(x, z)) x += 4; respawn({ x, z }); popup(had ? 'Syndsnivå: 0' : 'Litt våt i håret', '#8fe3ff'); });
 };
-G.throwBook = (p) => { const f = G.focus, d = dist(p, f); shoot('book', p.x, p.y + 1.6, p.z, f.x + (f.vx || 0) * d / 22, f.y + 1.1, f.z + (f.vz || 0) * d / 22, 22, p); sfx('throw', p); };
+G.throwBook = (p) => { if (G.kind) return; const f = G.focus, d = dist(p, f); shoot('book', p.x, p.y + 1.6, p.z, f.x + (f.vx || 0) * d / 22, f.y + 1.1, f.z + (f.vz || 0) * d / 22, 22, p); sfx('throw', p); };
 G.landed = (c) => { const s = c.air; if (s < 0.8) return; const n = Math.round(s * 20); addPoints(n, true); toast('HIMMELFERD!', `${s.toFixed(1).replace('.', ',')} sekunder nærmere Gud. +${n} nåde`, 3000); sfx('coin'); };
 
 // ---------- Bil ----------
 export function enterCar(c) {
-  const p = G.player; if (c.driver === 'npc') { const s = Math.sin(c.h), k = Math.cos(c.h), q = makePerson('ped', c.x + k * (c.T.W / 2 + 0.7), c.z - s * (c.T.W / 2 + 0.7)); adopt(q); q.scared = 3; bubble(q, pick(['Ta den, bror! Jeg har kollektivkort.', 'Du skal ikke begjære din nestes Volvo!', 'Jeg tilgir deg. Forsikringen gjør det ikke.', 'Var det DET han mente med å gi alt?'])); setSin(G.sin + 0.35, 'Du skal ikke stjele'); } else if (c.driver === 'verge') setSin(Math.max(2, G.sin + 0.5), 'Tjenestebil på avveie');
+  const p = G.player; if (c.driver === 'npc') { const s = Math.sin(c.h), k = Math.cos(c.h), q = makePerson('ped', c.x + k * (c.T.W / 2 + 0.7), c.z - s * (c.T.W / 2 + 0.7)); adopt(q); q.scared = 3; bubble(q, G.kind ? pick(['Klart du kan låne den!', 'Bare kos deg, jeg trenger å gå litt.', 'Husk å fylle bensin!']) : pick(['Ta den, bror! Jeg har kollektivkort.', 'Du skal ikke begjære din nestes Volvo!', 'Jeg tilgir deg. Forsikringen gjør det ikke.', 'Var det DET han mente med å gi alt?'])); if (!G.kind) setSin(G.sin + 0.35, 'Du skal ikke stjele'); } else if (c.driver === 'verge' && !G.kind) setSin(Math.max(2, G.sin + 0.5), 'Tjenestebil på avveie');
   c.driver = 'player'; c.ai = null; c.left = undefined; p.car = c; p.pose = 'sit'; p.vx = p.vz = 0; const b = G.duo[1 - G.active]; if (dist(b, p) < 30 && b.state !== 'fall') { b.car = c; b.dance = 0; } sfx('door'); G.cam.idle = 2; setStation(G.radio); if (G.radio >= 0) toast(STATIONS[G.radio].name, STATIONS[G.radio].sub, 2600); G.onEnter?.(c);
 }
 export function leaveCar(force) {
@@ -49,15 +49,15 @@ function aim(max) { // mykt sikte: nærmeste mål i kameraretningen
 function hallelujah(x, z, h, inCar) {
   sfx('hallelujah'); G.cool = 1.15; let n = 0; const y = groundH(x, z);
   for (let i = 0; i < 46; i++) { const a = h + rand(-0.75, 0.75), s = rand(7, 15); puff(x, y + 1.6, z, { color: pick([0xffe08a, 0xff9ad5, 0xffffff]), vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: rand(-0.5, 2), spread: 1, life: 0.75, size: 0.32, size1: 0.05, glow: 1.7 }); }
-  for (const q of G.people) { if (q.kind === 'duo' || q.car || q.hidden) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < (inCar ? 9 : 12) && (d < 2.5 || Math.abs(wrap(Math.atan2(q.x - x, q.z - z) - h)) < (inCar ? 3.2 : 0.95)) && bless(q)) n++; }
+  for (const q of G.people) { if (q.kind === 'duo' || q.car || q.hidden) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < (inCar ? 9 : 12) * (G.save.church.kor ? 1.4 : 1) && (d < 2.5 || Math.abs(wrap(Math.atan2(q.x - x, q.z - z) - h)) < (inCar ? 3.2 : 0.95)) && bless(q)) n++; }
   if (!inCar) for (const c of G.cars) if (c.hp < 100 && Math.hypot(c.x - x, c.z - z) < 7 && c.driver !== 'mammon') { c.hp = 100; c.told = false; popup('Bilen er helbredet!', '#9dffb0'); for (let i = 0; i < 20; i++) puff(c.x, c.y + 1, c.z, { color: 0x9dffb0, vy: 3, spread: 4, life: 1, size: 0.2, glow: 1.5 }); }
   return n;
 }
 function explode(x, y, z) {
-  sfx('boom', { x, z }); G.cam.shake = 1; G.flash = { x, z, t: 1.6 };
-  for (let i = 0; i < 130; i++) { const a = rand(0, 6.28), s = rand(4, 19); puff(x, y + 0.6, z, { color: pick([0xffe08a, 0xffffff, 0xffb347, 0xff9ad5]), vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: rand(1, 15), g: 7, spread: 1, life: 1.5, size: 0.55, size1: 0.05, glow: 2 }); }
-  for (const c of G.cars) { const d = Math.hypot(c.x - x, c.z - z); if (d < 13 && c.driver !== 'player') { const f = (1 - d / 15) / Math.sqrt(c.T.mass); c.vy = 11 * f; c.y += 0.5; c.grounded = false; c.vx += ((c.x - x) / (d || 1)) * 11 * f; c.vz += ((c.z - z) / (d || 1)) * 11 * f; c.yaw += rand(-3, 3); G.onHitCar?.(c, 45); } }
-  for (const q of [...G.people]) { const d = Math.hypot(q.x - x, q.z - z); if (d < 14 && q.kind !== 'duo' && !q.car && !q.hidden) { bless(q); q.vy = 7 * (1 - d / 16); q.y += 0.3; q.grounded = false; } }
+  const K = G.kind; if (K) sfx('hallelujah', { x, z }); else { sfx('boom', { x, z }); G.cam.shake = 1; } G.flash = { x, z, t: 1.6 };
+  for (let i = 0; i < 130; i++) { const a = rand(0, 6.28), s = rand(4, 19); puff(x, y + 0.6, z, { color: pick(K ? [0xff5db1, 0xffc04d, 0x4fd8c4, 0xa98bff, 0x7cf57c] : [0xffe08a, 0xffffff, 0xffb347, 0xff9ad5]), vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: rand(1, 15), g: 7, spread: 1, life: 1.5, size: K ? 0.28 : 0.55, size1: K ? 0.2 : 0.05, glow: K ? 1 : 2 }); }
+  for (const c of G.cars) { const d = Math.hypot(c.x - x, c.z - z); if (d < 13 && K) G.onHitCar?.(c, 45); else if (d < 13 && c.driver !== 'player') { const f = (1 - d / 15) / Math.sqrt(c.T.mass); c.vy = 11 * f; c.y += 0.5; c.grounded = false; c.vx += ((c.x - x) / (d || 1)) * 11 * f; c.vz += ((c.z - z) / (d || 1)) * 11 * f; c.yaw += rand(-3, 3); G.onHitCar?.(c, 45); } }
+  for (const q of [...G.people]) { const d = Math.hypot(q.x - x, q.z - z); if (d < 14 && q.kind !== 'duo' && !q.car && !q.hidden) { bless(q); if (K) continue; q.vy = 7 * (1 - d / 16); q.y += 0.3; q.grounded = false; } }
 }
 function fire(dt) {
   const p = G.player, w = G.weapon, s = G.save; G.cool -= dt; G.spraying = false; if (w !== 2 || !I.fire) G.water100 = Math.min(100, G.water100 + dt * 14); if (!I.fire && !tap('fire')) return; if (p.state === 'fall') return;
@@ -109,7 +109,7 @@ export function updatePlayer(dt) {
   }
   // Synd: forsvinner når ingen ser deg.
   if (G.sin > 0) { let seen = false; for (const q of G.cars) if (q.driver === 'verge' && dist(q, G.focus) < 58) seen = true; for (const q of G.people) if (q.kind === 'verge' && !q.blessed && dist(q, G.focus) < 32) seen = true; G.evading = !seen; G.sinTimer = seen ? 0 : G.sinTimer + dt; if (G.sin < 1) G.sin = Math.max(0, G.sin - dt * 0.03); else if (G.sinTimer > 11) { G.sinTimer = 5; G.sin = Math.max(0, Math.floor(G.sin) - 1); if (G.sin < 1) { popup('Synderen er tilgitt', '#9dffb0'); } } }
-  let grab = false; if (G.sin >= 1 && (!c || Math.abs(c.f) < 2.5)) for (const q of G.people) if (q.kind === 'verge' && q.dance <= 0 && !q.blessed && q.state !== 'fall' && dist(q, G.focus) < (c ? 2.9 : 1.7)) grab = true; G.caught = clamp(G.caught + (grab ? dt : -dt * 2), 0, 2); document.body.style.setProperty('--grab', clamp(G.caught / 1.4, 0, 1)); if (G.caught > 1.4 && G.safe <= 0) { G.caught = 0; const f = Math.round(G.save.kr * 0.1); over('TATT TIL SKRIFTEMÅL', `Kollekt: ${f} kr`, 'busted', () => { G.save.kr -= f; respawn(PLACES.confess); }); }
+  let grab = false; if (G.sin >= 1 && (!c || Math.abs(c.f) < 2.5)) for (const q of G.people) if (q.kind === 'verge' && q.dance <= 0 && !q.blessed && q.state !== 'fall' && dist(q, G.focus) < (c ? 2.9 : 1.7)) grab = true; G.caught = clamp(G.caught + (grab ? dt : -dt * 2), 0, 2); document.body.style.setProperty('--grab', clamp(G.caught / 1.4, 0, 1)); if (G.caught > 1.4 && G.safe <= 0) { G.caught = 0; const f = Math.round(G.save.kr * 0.1); over(G.kind ? 'INVITERT PÅ KIRKEKAFFE' : 'TATT TIL SKRIFTEMÅL', `Kollekt: ${f} kr`, 'busted', () => { G.save.kr -= f; respawn(PLACES.confess); }); }
 }
 
 const look = new THREE.Vector3(), pos = new THREE.Vector3(), tgt = new THREE.Vector3(); let fov = 62, sY = 0;

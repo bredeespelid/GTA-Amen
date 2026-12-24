@@ -20,6 +20,7 @@
   <nav>
     <button id="start" class="primary">Start spillet</button>
     <button id="new" hidden>Nytt spill</button>
+    <button id="kind">Snill modus: av</button>
     <button id="full">Fullskjerm</button>
   </nav>
   <footer>Parodi. Ikke tilknyttet Rockstar Games, Take-Two eller noe kirkesamfunn.</footer>
@@ -68,6 +69,7 @@
     <div id="t-set" class="tab">
       <label>Grafikk <select data-set="quality"><option value="high">Høy</option><option value="medium">Middels</option><option value="low">Lav</option></select></label>
       <label>Vær <select data-set="weather"><option value="auto">Etter årstiden</option><option value="clear">Sol</option><option value="rain">Bergen (regn)</option><option value="snow">Snø</option></select></label>
+      <label>Snill modus <select data-set="kind"><option value="off">Av</option><option value="on">På: ingen påkjørsler eller biltyveri</option></select></label>
       <label>Lyd <input type="range" min="0" max="1" step="0.05" data-set="volume"></label>
       <label>Radio <input type="range" min="0" max="1" step="0.05" data-set="music"></label>
       <label>Musefølsomhet <input type="range" min="0.3" max="2.5" step="0.1" data-set="sens"></label>
@@ -78,6 +80,17 @@
 
 <section id="shop" class="panel">
   <div class="sheet small"><header><h2 id="shopname"></h2><p id="shopkr"></p></header><div id="goods"></div><footer><button id="shopclose" class="primary">Takk for handelen</button></footer></div>
+</section>
+<section id="church" class="panel">
+  <div class="sheet"><header><h2>Allmennkirken</h2><p id="ckr"></p></header>
+    <div class="cols">
+      <div><h3><b id="cmem"></b> i menigheten</h3><p id="csize"></p><div class="bar"><i id="cbar"></i></div><p id="cnext"></p><h3>Bruk kollekten</h3><div id="upgrades" class="list"></div></div>
+      <div><h3>Spill orgel</h3><div id="olevels" class="tabs"></div><div id="hymns" class="list"></div><p>Treff notene når de når tangentene. På PC: D F J K eller piltastene. På mobil: trykk på banen.</p></div>
+    </div>
+    <footer><button id="churchclose" class="primary">Ut i byen</button></footer></div>
+</section>
+<section id="organ" class="panel"><canvas id="organcv"></canvas><button id="oquit">Avslutt</button>
+  <div id="oresult" class="sheet small" hidden><h2 id="otitle"></h2><div id="ostars"></div><p id="ostats"></p><p id="opay"></p><footer><button id="oback">Tilbake</button><button id="oagain" class="primary">Spill igjen</button></footer></div>
 </section>
 <noscript>Spillet krever JavaScript.</noscript>
 <script type="module" src="src/main.js"></script>

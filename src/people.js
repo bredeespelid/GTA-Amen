@@ -130,6 +130,9 @@ export function moveBody(p, dt, r = 0.32) {
     const s = Math.sin(o.h), k = Math.cos(o.h), dx = p.x - o.x, dz = p.z - o.z, f = dx * s + dz * k, l = dx * k - dz * s, hx = o.T.W / 2 + r, hz = o.T.L / 2 + r;
     if (Math.abs(f) < hz && Math.abs(l) < hx) {
       const sp = Math.hypot(o.vx, o.vz), rel = o.vx * dx + o.vz * dz;
+      if (G.kind && sp > 3 && rel > 0 && p.state !== 'fall') { // alle rekker å hoppe unna
+        const e = Math.sign(l || 1), m = hx - Math.abs(l) + 0.35; p.x += k * e * m; p.z -= s * e * m; if (p.grounded) { p.vy = 5; p.grounded = false; } if (p !== G.player && !(p.hopT > G.t)) { p.hopT = G.t + 4; bubble(p, pick(['Hopp!', 'Oi! Fin bil!', 'Etter deg!', 'God tur!'])); } continue;
+      }
       if (sp > 4 && rel > 0 && p.state !== 'fall') { const pl = o.driver === 'player'; if (!(p === G.player && G.safe > 0)) { knock(p, o.vx * 0.9, 3 + sp * 0.16, o.vz * 0.9, pl); if (p === G.player) G.hurt(sp * 1.6); } continue; }
       if (hx - Math.abs(l) < hz - Math.abs(f)) { const m = (hx - Math.abs(l)) * Math.sign(l || 1); p.x += k * m; p.z -= s * m; } else { const m = (hz - Math.abs(f)) * Math.sign(f || 1); p.x += s * m; p.z += k * m; }
     }

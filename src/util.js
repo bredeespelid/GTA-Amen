@@ -30,8 +30,10 @@ export const G = {
   sin: 0, sinTimer: 0, caught: 0,
   cam: { yaw: Math.PI, pitch: 0.12, dist: 5.4, idle: 0, shake: 0 },
   touch: false,
-  settings: { quality: 'high', weather: 'auto', volume: 0.7, music: 0.6, sens: 1 },
+  settings: { quality: 'high', weather: 'auto', volume: 0.7, music: 0.6, sens: 1, kind: 'off' },
   save: null,
+  // Snill modus: ingen blir påkjørt, frastjålet noe eller kastet i lufta.
+  get kind() { return this.settings.kind === 'on'; },
   get player() { return this.duo[this.active]; },
   get car() { return this.player ? this.player.car : null; },
   // Posisjonen til den som styres, enten til fots eller i bil.
@@ -39,7 +41,7 @@ export const G = {
 };
 
 const KEY = 'gta-gospel-save-v1';
-const fresh = () => ({ mission: 0, points: 0, kr: 150, books: [], ramps: [], waffles: 20, booms: 1, blessed: 0, unlocked: false, settings: null });
+const fresh = () => ({ mission: 0, points: 0, kr: 150, books: [], ramps: [], waffles: 20, booms: 1, blessed: 0, unlocked: false, members: 0, church: {}, organ: {}, settings: null });
 export function loadSave() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch { /* privat modus */ }

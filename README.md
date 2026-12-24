@@ -18,6 +18,18 @@ Du er **Jonas** og **Lydia** i fjordbyen **Nådevik**. Eiendomshaien Magnus Mamm
 
 Innhold: 6 oppdrag, 8 bilmodeller, 4 våpen, 4 radiokanaler, 24 gullsalmebøker, hopp, butikker, døgnrytme med nordlys, sol, regn og snø. Spillet lagres i nettleseren.
 
+## Kirken
+
+Gå inn ved ♪ på kartet, til høyre for kirkedøra.
+
+- **Orgelet:** tre salmer og tre vanskelighetsgrader. Treff notene med D F J K, piltastene eller ved å trykke på banen.
+- **Menigheten:** alle du velsigner, blir medlemmer og dukker opp ved kirken. De gir kollekt hver time i spillet.
+- **Kollekten:** bygg vaffelbod, større kor, lyskastere, turbobuss og gulltak.
+
+## Snill modus
+
+Slås på fra forsiden eller i innstillingene. Folk hopper alltid unna biler, du får låne biler frivillig, bazookaen blir konfettikanon, og kirkevergene inviterer til kirkekaffe.
+
 ## Styring
 
 | Tast | Handling |
@@ -64,6 +76,8 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/people.js` | Figurer, fotgjengere, kirkeverger, velsignelse |
 | `src/player.js` | Spiller, våpen, kamera, synd |
 | `src/missions.js` | Oppdrag, dialog, taxi, samleobjekter |
+| `src/organ.js` | Orgelspillet |
+| `src/church.js` | Menighet og oppgraderinger |
 | `src/audio.js` | Lydeffekter og radio, alt syntetisert |
 | `src/gfx.js` | Himmel, vann, vær, partikler |
 | `src/hud.js`, `src/input.js`, `src/main.js` | Skjermbilde, styring, oppstart |

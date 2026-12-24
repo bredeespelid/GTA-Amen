@@ -84,6 +84,7 @@ export function district(x, z) {
 export const PLACES = {
   church: { x: -36, z: -3.5 - 6.5, name: 'Allmennkirken' },
   confess: { x: -52, z: -10.5, name: 'Skriftestolen' },
+  organ: { x: -20, z: -11, name: 'Orgelet' },
   park: { x: 36, z: -36, name: 'Edens hage' },
   square: { x: -36, z: 36, name: 'Torget' },
   mammon: { x: 36, z: 36, name: 'Mammon Tower' },
