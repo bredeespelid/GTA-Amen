@@ -115,7 +115,7 @@ G.onOver = (cls) => { if (run && cls !== 'dopt') failWhy = cls === 'busted' ? 'D
 const next = () => (G.save.mission < MISSIONS.length ? MISSIONS[G.save.mission] : null);
 export const missionInfo = () => ({ active: run ? run.side || MISSIONS[run.i] || null : null, side: !!run?.side, next: next() });
 export function abortMission() { if (run) failWhy = 'Avbrutt'; G.cut?.finish(); }
-G.hideBeams = () => beams.forEach((b) => (b.visible = false));
+G.hideBeams = () => [...beams, ...(bookMesh || [])].forEach((b) => (b.visible = false));
 
 let idle = null, shopNear = null;
 export function updateMissions(dt) {

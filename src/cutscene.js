@@ -41,9 +41,11 @@ class Scene {
   // ---------- Skuespillere ----------
   cast(k, x, z, h = 0, o = {}) {
     const [name, look] = CAST[k] || [o.name || '', o.look], p = makePerson('actor', x, z, o.look || look); Object.assign(p, { name: o.name || name, state: 'idle', base: 'idle', fixed: true, h: this.ang(p, h), gy: 0, gp: 0, cue: o.act || '', cueT: 9, own: o.act || '', feel: o.feel || 'rolig', seed: o.seed ?? 20 + G.people.length * 7.3, key: undefined }); p.hT = p.h; if (o.y !== undefined) p.y = p.fy = o.y; if (o.pose) p.pose = o.pose; if (o.name) p.look = { ...p.look, name: o.name };
-    this.a[k] = p; if (this.def.inside) G.duo.push(p); p.tgt = o.look2 ?? null; return p;
+    // Noen ser mot en som ikke er satt inn ennå. De snur seg når den andre kommer.
+    if (typeof h === 'string' && !this.a[h]) p.late = h.replace(/0$/, ''); this.a[k] = p; for (const q of G.people) if (q.late === k) { q.h = q.hT = this.ang(q, k); q.late = null; }
+    if (this.def.inside) G.duo.push(p); p.tgt = o.look2 ?? null; return p;
   }
-  ang(p, h) { if (typeof h === 'number') return h; const q = this.at(h); return Math.atan2(q[0] - p.x, q[2] - p.z); }
+  ang(p, h) { if (typeof h === 'number') return h; if (typeof h === 'string' && !this.a[h] && h !== 'cam') return p.hT ?? 0; const q = this.at(h); return Math.atan2(q[0] - p.x, q[2] - p.z); }
   at(t) { return typeof t === 'string' ? (t === 'cam' ? G.camera.position.toArray() : this.head(t)) : t.length === 2 ? [t[0], 1.5, t[1]] : xyz(t); }
   head(k) { const p = typeof k === 'string' ? this.a[k] : k, s = p.look.size || 1; return [p.x + Math.sin(p.h) * 0.05, p.y + ((p.pose === 'sit' ? 0.47 : 0.89) + 0.77) * s, p.z + Math.cos(p.h) * 0.05]; }
   act(k, a, once) { const p = this.a[k]; p.cue = a; p.cueT = 0; if (!once) p.own = a; }
@@ -75,9 +77,10 @@ class Scene {
   cam(shot) { this.shot = shot; this.ct = 0; for (const p of G.people) if (p.kind === 'actor') { if (!p.goal) p.h = p.hT; this.gaze(p, 1e3, 1); } }
   pan(from, to, look, look2 = look, o = {}) { this.cam({ at: (k) => [mix(from, to, k), mix(look, look2, k)], fov: 45, tau: 5, see: [], ...o }); }
   // Nærbilde. to: den som skuespilleren snakker med, yaw: hvor langt kameraet står fra blikklinjen.
-  cu(k, to, o = {}) { const { yaw = 0.42, d = 1.5, push = 0.16, up = 0, fov = 27 } = o; const h = this.head(k), t = to === undefined ? null : this.at(to), a0 = t ? Math.atan2(t[0] - h[0], t[2] - h[2]) : this.a[k].hT; this.cam({ kind: 'cu', see: [k], face: [k], tau: 6, fov, at: (q) => { const p = this.head(k), a = a0 + yaw, r = d - push * q; return [[p[0] + Math.sin(a) * r, p[1] + up, p[2] + Math.cos(a) * r], [p[0], p[1] - 0.05, p[2]]]; }, ...o }); }
+  cu(k, to, o = {}) { const { yaw = 0.42, d = 1.5, push = 0.16, up = 0, fov = 27 } = o; const h = this.head(k), t = to === undefined ? null : this.at(to), a0 = t ? Math.atan2(t[0] - h[0], t[2] - h[2]) : this.a[k].hT; let A = null; this.cam({ kind: 'cu', see: [k], face: [k], tau: 6, fov, at: (q) => { const p = this.head(k), r = d - push * q; if (A === null) { const g = this.a[k].h + this.a[k].gy; A = g + clamp(wrap(a0 + yaw - g), -0.62, 0.62); } const a = A; // ansiktet skal alltid synes, også når noen ser bort
+ return [[p[0] + Math.sin(a) * r, p[1] + up, p[2] + Math.cos(a) * r], [p[0], p[1] - 0.05, p[2]]]; }, ...o }); }
   // Over skulderen på a, mot b.
-  ots(a, b, o = {}) { const { side = 1, back = 0.95, off = 0.52, up = 0.1, fov = 30 } = o; this.cam({ kind: 'ots', see: [b], face: [b], tau: 7, fov, at: (q) => { const p = this.head(a), h = this.head(b), dx = h[0] - p[0], dz = h[2] - p[2], d = Math.hypot(dx, dz) || 1, x = dx / d, z = dz / d, r = back - 0.08 * q; return [[p[0] - x * r - z * off * side, Math.max(p[1], h[1]) * 0.5 + p[1] * 0.5 + up, p[2] - z * r + x * off * side], [h[0] + (p[0] - h[0]) * 0.06, h[1] - 0.06, h[2] + (p[2] - h[2]) * 0.06]]; }, ...o }); }
+  ots(a, b, o = {}) { const { side = 1, back = 1.25, off = 0.78, up = 0.12, fov = 28 } = o; this.cam({ kind: 'ots', see: [b], face: [b], tau: 7, fov, at: (q) => { const p = this.head(a), h = this.head(b), dx = h[0] - p[0], dz = h[2] - p[2], d = Math.hypot(dx, dz) || 1, x = dx / d, z = dz / d, r = back - 0.08 * q; return [[p[0] - x * r - z * off * side, Math.max(p[1], h[1]) * 0.5 + p[1] * 0.5 + up, p[2] - z * r + x * off * side], [h[0] + (p[0] - h[0]) * 0.06, h[1] - 0.06, h[2] + (p[2] - h[2]) * 0.06]]; }, ...o }); }
   // Flere i bildet, sett fra siden. bias dreier mot den ene.
   two(ks, o = {}) { const { side = 1, d = 3, up = 0, bias = 0, fov = 34, low = 0.12, push = 0.25 } = o; const A = this.head(ks[0]), B = this.head(ks.at(-1)), a0 = Math.atan2(B[0] - A[0], B[2] - A[2]) + side * Math.PI / 2 + bias; this.cam({ kind: 'two', see: ks, face: [], tau: 7, fov, at: (q) => { const H = ks.map((k) => this.head(k)), c = [0, 1, 2].map((i) => H.reduce((s, h) => s + h[i], 0) / H.length), r = d - push * q; return [[c[0] + Math.sin(a0) * r, c[1] + up, c[2] + Math.cos(a0) * r], [c[0], c[1] - low, c[2]]]; }, ...o }); }
   // Følger en skuespiller med fast avstand.
