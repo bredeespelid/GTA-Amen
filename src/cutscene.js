@@ -4,6 +4,7 @@
 // Det som skal endre seg i spillet, gjør den som starter scenen, etterpå. Da blir resultatet alltid det samme.
 import * as THREE from 'three';
 import { G, clamp, wrap, dampAngle, damp, forceWeather } from './util.js';
+import { tap } from './input.js';
 import { groundH } from './world.js';
 import { makePerson, LOOKS } from './people.js';
 import { stride } from './figure.js';
@@ -94,16 +95,16 @@ class Scene {
     if (!G.inside) { const L = here.lamp, near = s.see?.length && s.key !== 0; L.color.set(s.warm ?? 0xffd6ae); L.intensity = near ? (s.key ?? 1) * this.keyI * (0.35 + G.night * 2.6) : 0; if (near) { const h = this.head(s.see.at(-1)), dx = p[0] - h[0], dz = p[2] - h[2], d = Math.hypot(dx, dz) || 1, r = Math.min(d, 2.6); L.position.set(h[0] + (dx / d) * r + (dz / d) * 1.1, h[1] + 0.8, h[2] + (dz / d) * r - (dx / d) * 1.1); } }
   }
   // ---------- Tid og replikker ----------
-  *hold(s) { let t = 0; yield; while (t < s) { t += G.dt; yield; } }
-  *until(fn, max = 8) { let t = 0; yield; while (!fn() && t < max) { t += G.dt; yield; } }
+  *hold(s) { let t = 0; yield; while (t < s && !(t > 0.35 && tap('next'))) { t += G.dt; yield; } }
+  *until(fn, max = 8) { let t = 0; yield; while (!fn() && t < max && !(t > 0.35 && tap('next'))) { t += G.dt; yield; } }
   *say(k, text, o = {}) {
     const p = this.a[k], name = o.name || p?.name || CAST[k]?.[0] || ''; this.line = { k, text }; this.sub(name, text); if (p) { if (o.feel) p.feel = o.feel; if (o.act !== undefined) { p.cue = o.act; p.cueT = 0; } else if (!p.own && !p.goal) { p.cue = 'prat'; p.cueT = 0; } }
-    // Replikken går videre av seg selv: når stemmen er ferdig, eller når man har rukket å lese den.
+    // Replikken går videre av seg selv: når stemmen er ferdig, eller når man har rukket å lese den. E eller «Neste» spoler.
     const V = (this.voice = speak(k, text)), read = clamp(1.4 + text.length * 0.062, 2, 8.5), dur = V ? V.dur : clamp(text.length * 0.05, 0.7, 4.5); let t = 0, gap = 0, blip = 0; yield;
-    while (V && !V.failed ? gap < 0.4 && t < dur + 3 : t < read) { t += G.dt; if (V?.ended) gap += G.dt; const on = V && !V.failed ? !V.ended : t < dur; G.speaker = on && (p || k === 'jl') ? name : null; if (k === 'jl') for (const q of ['j', 'l']) this.a[q].talk = on ? G.t + 0.1 : 0; blip -= G.dt; if (!V && blip < 0 && t < dur * 0.7) { sfx('talk'); blip = 0.09; } yield; }
+    while (!(t > 0.3 && tap('next')) && (V && !V.failed ? gap < 0.4 && t < dur + 3 : t < read)) { t += G.dt; if (V?.ended) gap += G.dt; const on = V && !V.failed ? !V.ended : t < dur; G.speaker = on && (p || k === 'jl') ? name : null; if (k === 'jl') for (const q of ['j', 'l']) this.a[q].talk = on ? G.t + 0.1 : 0; blip -= G.dt; if (!V && blip < 0 && t < dur * 0.7) { sfx('talk'); blip = 0.09; } yield; }
     V?.stop(); G.speaker = null; if (p && p.cue !== p.own) { p.cue = p.own; p.cueT = 9; } this.line = null; this.sub();
   }
-  sub(who = '', text = '') { $('csub').hidden = !text; $('cwho').textContent = who; $('ctext').textContent = text; }
+  sub(who = '', text = '') { $('csub').hidden = !text; $('cwho').textContent = who; $('ctext').textContent = text; $('cnext').textContent = G.touch ? 'Neste' : 'Neste [E]'; }
   // Kort: '' er datokortet nede til venstre, 'logo' er tittelen midt i bildet
   card(title = '', sub = '', cls = '') { const e = $('ccard'); e.className = title ? 'on ' + cls : ''; if (title) { e.firstElementChild.textContent = title; e.lastElementChild.textContent = sub; } }
   fade(to, sec = 0.7) { this.blackTo = to; this.blackV = 1 / Math.max(0.05, sec); }
