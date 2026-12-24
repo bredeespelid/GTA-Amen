@@ -11,6 +11,7 @@ import { stride } from './figure.js';
 import { makeCar } from './cars.js';
 import { sfx, setStation, station } from './audio.js';
 import { here } from './rooms.js';
+import { speak, preload } from './voice.js';
 
 const $ = (id) => document.getElementById(id);
 export const NOA = { name: 'Noa', skin: 0xc98d62, hair: 0xe9e4da, beard: 0xe9e4da, shirt: 0x7a5a36, jacket: 0x2d5a4a, pants: 0x4a3a2a, lue: 0x1f3557, wide: 1.12 };
@@ -98,8 +99,8 @@ class Scene {
   *until(fn, max = 8) { let t = 0; yield; while (!fn() && t < max && !(t > 0.35 && tap('next'))) { t += G.dt; yield; } }
   *say(k, text, o = {}) {
     const p = this.a[k], name = o.name || p?.name || CAST[k]?.[0] || ''; this.line = { k, text }; this.sub(name, text); if (p) { if (o.feel) p.feel = o.feel; if (o.act !== undefined) { p.cue = o.act; p.cueT = 0; } else if (!p.own && !p.goal) { p.cue = 'prat'; p.cueT = 0; } }
-    const dur = clamp(text.length * 0.05, 0.7, 4.5); let t = 0, blip = 0; yield; while (!(t > 0.3 && tap('next'))) { t += G.dt; G.speaker = t < dur && (p || k === 'jl') ? name : null; if (k === 'jl') for (const q of ['j', 'l']) this.a[q].talk = t < dur ? G.t + 0.1 : 0; blip -= G.dt; if (blip < 0 && t < dur * 0.7) { sfx('talk'); blip = 0.09; } yield; }
-    G.speaker = null; if (p && p.cue !== p.own) { p.cue = p.own; p.cueT = 9; } this.line = null; this.sub();
+    const V = (this.voice = speak(k, text)), dur = V ? V.dur : clamp(text.length * 0.05, 0.7, 4.5); let t = 0, blip = 0; yield; while (!(t > 0.3 && tap('next'))) { t += G.dt; G.speaker = t < dur && (p || k === 'jl') ? name : null; if (k === 'jl') for (const q of ['j', 'l']) this.a[q].talk = t < dur ? G.t + 0.1 : 0; blip -= G.dt; if (!V && blip < 0 && t < dur * 0.7) { sfx('talk'); blip = 0.09; } yield; }
+    V?.stop(); G.speaker = null; if (p && p.cue !== p.own) { p.cue = p.own; p.cueT = 9; } this.line = null; this.sub();
   }
   sub(who = '', text = '') { $('csub').hidden = !text; $('cwho').textContent = who; $('ctext').textContent = text; $('cnext').textContent = G.touch ? 'Neste' : 'Neste [E]'; }
   // Kort: '' er datokortet nede til venstre, 'logo' er tittelen midt i bildet
@@ -120,13 +121,13 @@ class Scene {
     for (const g of this.props) if (g.held) { const h = g.held, p = this.a[h.k]; if (h.hand) this.handM(p, h.hand); else { m1.makeRotationY(p.h); m1.setPosition(p.x, p.y, p.z); } m2.makeRotationFromEuler(e1.set(...h.rot)); m2.setPosition(...h.off); m1.multiply(m2).decompose(g.position, g.quaternion, v); }
   }
   finish() {
-    if (this.over) return; this.over = true; const o = this.old, L = here.lamp; for (const c of G.cars) G.scene.remove(c.g); for (const g of this.props) G.scene.remove(g); for (const p of G.people) p.gone = true;
+    if (this.over) return; this.over = true; this.voice?.stop(); const o = this.old, L = here.lamp; for (const c of G.cars) G.scene.remove(c.g); for (const g of this.props) G.scene.remove(g); for (const p of G.people) p.gone = true;
     Object.assign(G, { people: o.people, cars: o.cars, duo: o.duo, active: o.active, hour: o.hour, lastHour: o.last, inside: o.inside, talking: o.talking, speaker: o.speaker, finale: o.finale, flash: o.flash, clock: o.clock }); G.cars.forEach((c, i) => (c.g.visible = o.vis[i])); here.folk = o.folk; L.position.copy(o.lamp[0]); L.color.copy(o.lamp[1]); L.intensity = o.lamp[2];
     forceWeather('scene', null); const c = G.camera; c.clearViewOffset(); c.fov = o.fov; c.updateProjectionMatrix(); document.body.classList.remove('cut'); $('cut').hidden = true; $('ccred').hidden = true; this.card(); this.sub(); G.cut = null; setStation(o.st); const f = $('fade'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); this.done?.(this);
   }
 }
 
-export function startCut(def, done) { G.cut?.finish(); G.cut = new Scene(def, done); G.cut.step(0); G.cut?.view(0); return G.cut; }
+export function startCut(def, done) { G.cut?.finish(); preload(def.id); G.cut = new Scene(def, done); G.cut.step(0); G.cut?.view(0); return G.cut; }
 // Brukes i oppdragene: yield* cut(scene). Oppdraget står stille til scenen er over.
 export function* cut(def) { startCut(def); while (G.cut) yield; }
 export function updateCut(dt) { G.cut.step(dt); }

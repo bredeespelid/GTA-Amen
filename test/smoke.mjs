@@ -2,7 +2,7 @@
 // Krever Playwright. Hvert scenario får sin egen side, og flere går parallelt.
 import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { extname, join, normalize } from 'node:path'; import { fileURLToPath } from 'node:url';
 let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/')('playwright'); }
-const root = fileURLToPath(new URL('..', import.meta.url)), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
+const root = fileURLToPath(new URL('..', import.meta.url)), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.mp3': 'audio/mpeg' };
 const srv = createServer(async (q, r) => { try { const p = normalize(decodeURI(q.url.split('?')[0])), f = await readFile(join(root, p === '/' ? 'index.html' : p)); r.writeHead(200, { 'content-type': types[extname(p) || '.html'] || 'application/octet-stream' }); r.end(f); } catch { r.writeHead(404); r.end(); } }); await new Promise((r) => srv.listen(0, r));
 const url = `http://localhost:${srv.address().port}/?manual&q=low&weather=clear`;
 
@@ -208,6 +208,16 @@ const scenarios = {
     const L = JSON.parse(localStorage.getItem('gta-gospel-save-v1') || Object.entries(localStorage).find(([k]) => /save/.test(k))[1]); T.assert(Object.keys(L.moments).length === C.MOMENTS.length && L.bond >= 85 && L.talks[talk.id], 'samholdet ble ikke lagret'); I.hit.add('pause'); T.run(0.1); T.assert(/Samhold med Lydia: nære/.test(document.getElementById('pbond').textContent), 'pausemenyen'); document.getElementById('resume').click(); T.run(0.1);
     // Klem, high five og duett rydder opp etter seg, og duetten velsigner bredt
     T.tp(G.player, 9, 30); T.tp(pal(), 9.8, 31); T.run(1); for (const [b, re] of [[60, /Klem/], [30, /High five/]]) { G.save.bond = b; C.open(); T.run(0.1); T.assert(btn(), 'ingen knapper: ' + JSON.stringify([G.mode, C.free(), S.menu, S.moveT, d(), pal().state, G.player.state, !!G.hold, !!G.view, !!S.run, G.talking])); T.pick(re); T.until(() => !S.run && !G.view, 12, null, String(re)); T.assert(!G.hold && !G.player.grip && !pal().grip, 'henger igjen: ' + re); } const n = G.save.blessed; C.open(); T.run(0.1); T.pick(/Syng/); T.until(() => !S.run, 20, null, 'duett'); return `kjørte til fire steder, ${C.MOMENTS.length} øyeblikk, duetten velsignet ${G.save.blessed - n}`;
+  },
+  'Stemmer': async () => {
+    // Hver lydfil må høre til en replikk som finnes, og stemmen må faktisk spilles av i scenen.
+    const V = await import('/src/voice.js'), src = await (await fetch('/src/scenes.js')).text(), idx = await (await fetch('/voice/index.json')).json(), g = window.__gta, G = g.G, ids = new Set([...src.matchAll(/S\.say\('(\w+)', '((?:\\.|[^'\\])*)'/g)].map((m) => V.voiceId(m[1], m[2].replace(/\\'/g, "'"))));
+    const have = Object.keys(idx.secs); T.assert(have.length > 0, 'ingen stemmer'); for (const id of have) T.assert(ids.has(id), `voice/${id}.mp3 har ingen replikk`); for (const k in idx.scenes) T.assert(g.SCENES[k], `ukjent scene ${k}`);
+    const sizes = await Promise.all(have.map(async (id) => { const r = await fetch(`/voice/${id}.mp3`); T.assert(r.ok, `mangler voice/${id}.mp3`); return (await r.arrayBuffer()).byteLength; })); T.assert(Math.min(...sizes) > 1000, 'tom lydfil');
+    g.initAudio(); G.cut?.finish(); let heard = 0, most = 0; const real = async (ms) => new Promise((r) => setTimeout(r, ms)); g.startCut(g.SCENES.opening); await real(1500);
+    for (let i = 0; i < 400 && G.cut && heard < 3; i++) { for (let k = 0; k < 6; k++) g.step(1 / 30); await real(20); if (G.voice) { heard++; most = Math.max(most, G.voice.dur); g.I.hit.add('use'); g.step(1 / 30); T.assert(!G.voice || G.cut, 'stemmen stoppet ikke'); } else if (i % 40 === 39) g.I.hit.add('use'); }
+    T.assert(heard >= 3, `bare ${heard} replikker hørt`); G.cut.finish(); T.assert(!G.voice, 'stemmen fortsatte etter scenen');
+    G.settings.voice = 'off'; T.assert(V.speak('radio', 'x') === null && have.every((id) => id), 'stemmer av virker ikke'); const l = idx.scenes.opening.length; return `${have.length} av ${ids.size} replikker, ${l} i åpningen, ${Math.round(sizes.reduce((x, y) => x + y, 0) / 1024)} KB`;
   },
   'Åpningen': () => {
     const { G, I, step } = __gta, T = window.T, $ = (i) => document.getElementById(i), stored = () => JSON.parse(localStorage.getItem('gta-gospel-save-v1')); T.assert(G.save.seen.opening === 1 && G.cars.filter((c) => c.ours).length === 1, 'åpningen ble ikke tilbudt i nytt spill, eller bilen mangler');

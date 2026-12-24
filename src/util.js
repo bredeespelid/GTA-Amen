@@ -30,7 +30,7 @@ export const G = {
   sin: 0, sinTimer: 0, caught: 0,
   cam: { yaw: Math.PI, pitch: 0.12, dist: 5.4, idle: 0, shake: 0 },
   touch: false,
-  settings: { quality: 'high', weather: 'auto', volume: 0.7, music: 0.6, sens: 1, kind: 'off' },
+  settings: { quality: 'high', weather: 'auto', volume: 0.7, music: 0.6, sens: 1, kind: 'off', voice: 'on' },
   save: null,
   // Snill modus: ingen blir påkjørt, frastjålet noe eller kastet i lufta.
   get kind() { return this.settings.kind === 'on'; },

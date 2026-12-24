@@ -32,6 +32,8 @@ All musikk lages i nettleseren. Til fots følger den stedet: egne låter for dag
 
 Jonas kommer hjem med nattbussen 1. desember. Allmennkirken skal rives på julaften, og Lydia har klart alt alene i sju år. Tolv oppdrag i tre kapitler fører fram til julekonserten, med filmscener underveis. Oppdragene er frivillige, og scenene kan hoppes over (trykk to ganger eller hold **X**). «Historien» i pausemenyen viser hva som har skjedd og hva som venter. Hele fortellingen står i [docs/HISTORIE.md](docs/HISTORIE.md) (avslører slutten).
 
+Scenene får stemmer etter hvert som de er innspilt. Stemmene er laget med KI ([Chatterbox](https://github.com/resemble-ai/chatterbox), MIT) fra kunstige stemmeprøver, ikke fra ekte personer. De ligger ferdige i `voice/` og kan slås av i innstillingene. Replikker uten lyd vises som tekst. Skriptene som lager dem, ligger i `tools/stemmer/`.
+
 ## Lydia og Jonas
 
 Den du ikke styrer, er makkeren din. Stopp opp ved siden av makkeren, trykk E eller trykk på figuren, så kan dere snakke, holde hender, klemme, synge sammen eller vente på hverandre. I bilen kan makkeren kjøre. Samholdet vokser med samtaler, oppdrag og små øyeblikk rundt i byen, og gir hjelp underveis.
@@ -104,6 +106,7 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/missions.js` | Oppdrag, dialog, taxi, samleobjekter |
 | `src/activities.js`, `side.js`, `waffles.js`, `race.js`, `fishing.js` | Sideaktivitetene |
 | `src/story.js`, `cutscene.js`, `scenes.js` | Historien: meldinger, filmmotor og scener |
+| `src/voice.js`, `voice/` | Stemmene i filmscenene |
 | `src/companion.js`, `talks.js`, `remarks.js`, `moments.js`, `chauffeur.js` | Makkeren: samtaler, kommentarer, øyeblikk og kjøring |
 | `src/organ.js` | Orgelspillet |
 | `src/interior.js` | Dører, inn og ut |

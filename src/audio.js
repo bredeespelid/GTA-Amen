@@ -16,6 +16,7 @@ export function initAudio() {
   const so = ctx.createOscillator(), si = ctx.createGain(); so.type = 'triangle'; si.gain.value = 0; so.connect(si).connect(fx); so.start();
   eng = { o1, o2, f, g, sg, wa, so, si };
 }
+export const bus = () => (ctx ? { ctx, out: master } : null);
 const freq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function tone(t, m, dur, vol, o = {}) {
   const w = ctx.createOscillator(), g = ctx.createGain(); w.type = o.type || 'sine'; w.frequency.setValueAtTime(o.f || freq(m), t); if (o.to) w.frequency.exponentialRampToValueAtTime(o.to, t + dur); if (o.det) w.detune.value = o.det;
@@ -136,7 +137,7 @@ export function setStation(i) { st = i; if (i >= 0) track(STATIONS[i], 0.55); el
 export const station = () => st;
 export function updateAudio() {
   if (!ctx) return; const t = ctx.currentTime, s = G.settings, quiet = G.mode === 'pause' ? 0.25 : 1;
-  master.gain.setTargetAtTime(s.volume * quiet, t, 0.05); music.gain.setTargetAtTime(s.music * (G.duet ? 0.1 : G.talking && !G.cut ? 0.45 : 1), t, 0.15); if (st < 0) { const m = mood(); track(m ? MOODS[m] : null, m === 'kirke' ? 0.75 : 0.6); }
+  master.gain.setTargetAtTime(s.volume * quiet, t, 0.05); music.gain.setTargetAtTime(s.music * (G.duet ? 0.1 : G.voice ? 0.4 : G.talking && !G.cut ? 0.45 : 1), t, 0.15); if (st < 0) { const m = mood(); track(m ? MOODS[m] : null, m === 'kirke' ? 0.75 : 0.6); }
   if (cur && gain && ctx.state === 'running') { const S = cur, d = 30 / S.bpm; if (next < t - 0.5) next = t + 0.05; while (next < t + 0.35) { S.step(next, stepI++, d, gain); next += d; } }
   const c = G.mode === 'play' ? G.car : null, set = (p, v, k = 0.06) => p.setTargetAtTime(v, t, k);
   if (c && c.hp > 0) { const f = Math.abs(c.f || 0), T = c.T; if (T.ev) { set(eng.o1.frequency, 90 + f * 15); set(eng.o2.frequency, 180 + f * 22); set(eng.f.frequency, 700 + f * 20); set(eng.g.gain, 0.018 + Math.min(f, 25) * 0.0012); } else { const g = T.vmax / 5, n = Math.min(4, Math.floor(f / g)), r = f / g - n, h = 42 + (0.35 * n + r * 1.35 + 0.3 + c.thr * 0.25) * (T.vmax > 45 ? 62 : 42); set(eng.o1.frequency, h); set(eng.o2.frequency, h * 0.5); set(eng.f.frequency, 260 + h * 4 + c.thr * 500); set(eng.g.gain, 0.07 + c.thr * 0.05); } } else set(eng.g.gain, 0);

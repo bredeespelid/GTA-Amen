@@ -1,0 +1,4 @@
+import { readFileSync, writeFileSync } from 'fs'; const s = readFileSync('/home/user/GTA-Amen/src/scenes.js', 'utf8'); const heads = [...s.matchAll(/^  (\w+): \{ hour/gm)].map((m) => [m.index, m[1]]);
+export const id = (w, t) => { let h = 2166136261; for (const c of `${w}|${t}`) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+const L = [...s.matchAll(/S\.say\('(\w+)', '((?:\\.|[^'\\])*)'(?:, \{([^}]*)\})?/g)].map((m) => ({ scene: heads.filter((h) => h[0] < m.index).at(-1)?.[1], who: m[1], text: m[2].replace(/\\'/g, "'"), feel: /feel: '(\w+)'/.exec(m[3] || '')?.[1] || '' })).map((l) => ({ id: id(l.who, l.text), ...l }));
+writeFileSync('linjer.json', JSON.stringify(L)); console.log(L.length, 'unike', new Set(L.map((l) => l.id)).size, 'uten scene', L.filter((l) => !l.scene).length, [...new Set(L.map((l) => l.scene))].join());

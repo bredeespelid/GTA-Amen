@@ -333,3 +333,4 @@ function* credits(S) {
   S.cam({ see: [], fov: 50, up: 0, shake: 0, at: (_, t) => { const a = 2.6 + t * 0.028; return [[-36 + Math.sin(a) * 150, 66 + Math.sin(t * 0.05) * 10, -10 + Math.cos(a) * 150], [-36, 20, -10]]; } }); S.fade(0.38, 1.2); e.hidden = false; const H = () => innerHeight; let y = H() * 0.96, v = 46; yield;
   const end = () => -e.offsetHeight; while (y > end()) { if (tap('next')) y -= H() * 0.45; y -= v * (H() / 720 + 0.35) * G.dt; e.style.transform = `translate(-50%,${y}px)`; yield; } e.hidden = true; S.fade(0, 1); S.card('Byen er din', 'Gledelig jul', 'mid'); yield* S.hold(3.6); S.card(); S.fade(1, 0.6); yield* S.hold(0.7);
 }
+for (const k in SCENES) SCENES[k].id = k;
