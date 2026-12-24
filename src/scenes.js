@@ -7,7 +7,6 @@ import { splash } from './cars.js';
 import { groundH } from './world.js';
 import { puff, signTex } from './gfx.js';
 import { sfx } from './audio.js';
-import { tap } from './input.js';
 import { part, sign } from './cutscene.js';
 import { rooms } from './interior.js';
 
@@ -331,6 +330,6 @@ function* credits(S) {
   const e = $('ccred'); e.textContent = ''; const add = (t, x) => { const q = document.createElement(t); q.textContent = x; e.append(q); }; add('h2', 'GTA'); add('b', 'Gospel Treenigheten Allmennkirke'); for (const r of ROLLS) { if (!r) { add('h2', 'Uunnværlige'); continue; } add('small', r[1]); add('b', r[0]); }
   add('h2', 'Laget med'); add('b', 'Three.js'); add('b', 'Skriftene Anton og Barlow Condensed'); add('small', 'Figurer, by, lyd og musikk'); add('b', 'Laget av kode, i nettleseren din'); add('small', 'Glade jul, Amazing Grace, When the Saints'); add('b', 'Folkeeie'); add('h2', 'Takk for at du ble'); add('small', 'Parodi. Ikke tilknyttet Rockstar Games eller Take-Two.');
   S.cam({ see: [], fov: 50, up: 0, shake: 0, at: (_, t) => { const a = 2.6 + t * 0.028; return [[-36 + Math.sin(a) * 150, 66 + Math.sin(t * 0.05) * 10, -10 + Math.cos(a) * 150], [-36, 20, -10]]; } }); S.fade(0.38, 1.2); e.hidden = false; const H = () => innerHeight; let y = H() * 0.96, v = 46; yield;
-  const end = () => -e.offsetHeight; while (y > end()) { if (tap('next')) y -= H() * 0.45; y -= v * (H() / 720 + 0.35) * G.dt; e.style.transform = `translate(-50%,${y}px)`; yield; } e.hidden = true; S.fade(0, 1); S.card('Byen er din', 'Gledelig jul', 'mid'); yield* S.hold(3.6); S.card(); S.fade(1, 0.6); yield* S.hold(0.7);
+  const end = () => -e.offsetHeight; while (y > end()) { y -= v * (H() / 720 + 0.35) * G.dt; e.style.transform = `translate(-50%,${y}px)`; yield; } e.hidden = true; S.fade(0, 1); S.card('Byen er din', 'Gledelig jul', 'mid'); yield* S.hold(3.6); S.card(); S.fade(1, 0.6); yield* S.hold(0.7);
 }
 for (const k in SCENES) SCENES[k].id = k;

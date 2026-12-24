@@ -30,7 +30,7 @@ All musikk lages i nettleseren. Til fots følger den stedet: egne låter for dag
 
 ## Historien
 
-Jonas kommer hjem med nattbussen 1. desember. Allmennkirken skal rives på julaften, og Lydia har klart alt alene i sju år. Tolv oppdrag i tre kapitler fører fram til julekonserten, med filmscener underveis. Oppdragene er frivillige, og scenene kan hoppes over (trykk to ganger eller hold **X**). «Historien» i pausemenyen viser hva som har skjedd og hva som venter. Hele fortellingen står i [docs/HISTORIE.md](docs/HISTORIE.md) (avslører slutten).
+Jonas kommer hjem med nattbussen 1. desember. Allmennkirken skal rives på julaften, og Lydia har klart alt alene i sju år. Tolv oppdrag i tre kapitler fører fram til julekonserten, med filmscener underveis. Oppdragene er frivillige, og scenene kan hoppes over med **X** eller «Hopp over». «Historien» i pausemenyen viser hva som har skjedd og hva som venter. Hele fortellingen står i [docs/HISTORIE.md](docs/HISTORIE.md) (avslører slutten).
 
 Scenene får stemmer etter hvert som de er innspilt. Stemmene er laget med KI ([Chatterbox](https://github.com/resemble-ai/chatterbox), MIT) fra kunstige stemmeprøver, ikke fra ekte personer. De ligger ferdige i `voice/` og kan slås av i innstillingene. Replikker uten lyd vises som tekst. Skriptene som lager dem, ligger i `tools/stemmer/`.
 

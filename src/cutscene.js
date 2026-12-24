@@ -4,7 +4,6 @@
 // Det som skal endre seg i spillet, gjør den som starter scenen, etterpå. Da blir resultatet alltid det samme.
 import * as THREE from 'three';
 import { G, clamp, wrap, dampAngle, damp, forceWeather } from './util.js';
-import { tap } from './input.js';
 import { groundH } from './world.js';
 import { makePerson, LOOKS } from './people.js';
 import { stride } from './figure.js';
@@ -30,12 +29,12 @@ export const portrait = () => innerWidth / innerHeight < 0.9;
 
 class Scene {
   constructor(def, done) {
-    Object.assign(this, { def, done, id: def.id, a: {}, props: [], cars: [], t: 0, ct: 0, shot: null, black: def.black ?? 1, blackTo: 0, blackV: 1.6, music: def.music ?? null, hour: def.hour, skipT: 0, holdT: null, keyI: def.key ?? 1 });
+    Object.assign(this, { def, done, id: def.id, a: {}, props: [], cars: [], t: 0, ct: 0, shot: null, black: def.black ?? 1, blackTo: 0, blackV: 1.6, music: def.music ?? null, hour: def.hour, keyI: def.key ?? 1 });
     const L = here.lamp; this.old = { people: G.people, cars: G.cars, duo: G.duo, active: G.active, hour: G.hour, last: G.lastHour, inside: G.inside, talking: G.talking, speaker: G.speaker, finale: G.finale, flash: G.flash, folk: here.folk, st: station(), clock: G.clock, lamp: [L.position.clone(), L.color.clone(), L.intensity], vis: G.cars.map((c) => c.g.visible), fov: G.camera.fov };
     const f = this.focus = { x: def.focus?.[0] ?? G.focus.x, z: def.focus?.[1] ?? G.focus.z, y: 0, h: 0, vx: 0, vz: 0, car: null, name: '', state: 'idle', look: {}, aim: 0 }; f.y = groundH(f.x, f.z);
     G.cars.forEach((c) => (c.g.visible = false)); G.people = []; G.cars = []; G.duo = [f]; G.active = 0; G.talking = true; G.speaker = null; G.finale = null; G.flash = null; G.hideBeams?.(); if (!def.inside) { G.inside = null; L.intensity = 0; } here.folk = []; setStation(-1);
     if (def.weather) forceWeather('scene', def.weather); this.setHour(def.hour ?? G.hour); if (def.clock) G.clock = def.clock;
-    document.body.classList.add('cut'); $('cut').hidden = false; this.sub(); this.card(); $('ccred').hidden = true; this.label(); this.paintBlack();
+    document.body.classList.add('cut'); $('cut').hidden = false; this.sub(); this.card(); $('ccred').hidden = true; this.paintBlack();
     this.gen = def.play(this);
   }
   setHour(h) { this.hour = h; G.hour = h; G.lastHour = Math.floor(h); }
@@ -95,27 +94,27 @@ class Scene {
     if (!G.inside) { const L = here.lamp, near = s.see?.length && s.key !== 0; L.color.set(s.warm ?? 0xffd6ae); L.intensity = near ? (s.key ?? 1) * this.keyI * (0.35 + G.night * 2.6) : 0; if (near) { const h = this.head(s.see.at(-1)), dx = p[0] - h[0], dz = p[2] - h[2], d = Math.hypot(dx, dz) || 1, r = Math.min(d, 2.6); L.position.set(h[0] + (dx / d) * r + (dz / d) * 1.1, h[1] + 0.8, h[2] + (dz / d) * r - (dx / d) * 1.1); } }
   }
   // ---------- Tid og replikker ----------
-  *hold(s) { let t = 0; yield; while (t < s && !(t > 0.35 && tap('next'))) { t += G.dt; yield; } }
-  *until(fn, max = 8) { let t = 0; yield; while (!fn() && t < max && !(t > 0.35 && tap('next'))) { t += G.dt; yield; } }
+  *hold(s) { let t = 0; yield; while (t < s) { t += G.dt; yield; } }
+  *until(fn, max = 8) { let t = 0; yield; while (!fn() && t < max) { t += G.dt; yield; } }
   *say(k, text, o = {}) {
     const p = this.a[k], name = o.name || p?.name || CAST[k]?.[0] || ''; this.line = { k, text }; this.sub(name, text); if (p) { if (o.feel) p.feel = o.feel; if (o.act !== undefined) { p.cue = o.act; p.cueT = 0; } else if (!p.own && !p.goal) { p.cue = 'prat'; p.cueT = 0; } }
-    const V = (this.voice = speak(k, text)), dur = V ? V.dur : clamp(text.length * 0.05, 0.7, 4.5); let t = 0, blip = 0; yield; while (!(t > 0.3 && tap('next'))) { t += G.dt; G.speaker = t < dur && (p || k === 'jl') ? name : null; if (k === 'jl') for (const q of ['j', 'l']) this.a[q].talk = t < dur ? G.t + 0.1 : 0; blip -= G.dt; if (!V && blip < 0 && t < dur * 0.7) { sfx('talk'); blip = 0.09; } yield; }
+    // Replikken går videre av seg selv: når stemmen er ferdig, eller når man har rukket å lese den.
+    const V = (this.voice = speak(k, text)), read = clamp(1.4 + text.length * 0.062, 2, 8.5), dur = V ? V.dur : clamp(text.length * 0.05, 0.7, 4.5); let t = 0, gap = 0, blip = 0; yield;
+    while (V && !V.failed ? gap < 0.4 && t < dur + 3 : t < read) { t += G.dt; if (V?.ended) gap += G.dt; const on = V && !V.failed ? !V.ended : t < dur; G.speaker = on && (p || k === 'jl') ? name : null; if (k === 'jl') for (const q of ['j', 'l']) this.a[q].talk = on ? G.t + 0.1 : 0; blip -= G.dt; if (!V && blip < 0 && t < dur * 0.7) { sfx('talk'); blip = 0.09; } yield; }
     V?.stop(); G.speaker = null; if (p && p.cue !== p.own) { p.cue = p.own; p.cueT = 9; } this.line = null; this.sub();
   }
-  sub(who = '', text = '') { $('csub').hidden = !text; $('cwho').textContent = who; $('ctext').textContent = text; $('cnext').textContent = G.touch ? 'Neste' : 'Neste [E]'; }
+  sub(who = '', text = '') { $('csub').hidden = !text; $('cwho').textContent = who; $('ctext').textContent = text; }
   // Kort: '' er datokortet nede til venstre, 'logo' er tittelen midt i bildet
   card(title = '', sub = '', cls = '') { const e = $('ccard'); e.className = title ? 'on ' + cls : ''; if (title) { e.firstElementChild.textContent = title; e.lastElementChild.textContent = sub; } }
   fade(to, sec = 0.7) { this.blackTo = to; this.blackV = 1 / Math.max(0.05, sec); }
   *dip(sec = 0.6) { this.fade(1, sec); let t = 0; while (t < sec) { t += G.dt; yield; } this.fade(0, sec); }
   paintBlack() { $('cblack').style.opacity = this.black; }
-  // ---------- Hopp over: hold inne, eller trykk to ganger ----------
-  label() { const e = $('cskip'); e.classList.toggle('sure', this.skipT > 0); e.firstElementChild.textContent = this.skipT > 0 ? 'Trykk en gang til' : 'Hopp over'; e.style.setProperty('--h', this.holdT ? clamp(this.holdT / 0.8, 0, 1) : 0); }
-  press() { if (this.skipT > 0) { this.skip(); return; } this.skipT = 2.6; this.holdT = 0.001; this.label(); }
-  release() { this.holdT = null; if (!this.over) this.label(); }
+  // ---------- Hopp over: ett trykk på X eller knappen ----------
+  press() { if (this.t > 0.5) this.skip(); }
   skip() { this.skipped = true; this.finish(); }
 
   step(dt) {
-    this.t += dt; G.hour = this.hour; if (this.holdT !== null) { this.holdT += dt; if (this.holdT > 0.8) { this.skip(); return; } this.label(); } if (this.skipT > 0 && (this.skipT -= dt) <= 0) this.label();
+    this.t += dt; G.hour = this.hour;
     if (this.black !== this.blackTo) { const d = this.blackTo - this.black; this.black += Math.sign(d) * Math.min(Math.abs(d), this.blackV * dt); this.paintBlack(); }
     try { const r = this.gen.next(); if (this.over) return; this.move(dt); this.each?.(dt); if (r.done) { this.finish(); return; } } catch (e) { G.cutError = e; console.error('Scenen stoppet:', this.id, e); this.finish(); return; }
     for (const g of this.props) if (g.held) { const h = g.held, p = this.a[h.k]; if (h.hand) this.handM(p, h.hand); else { m1.makeRotationY(p.h); m1.setPosition(p.x, p.y, p.z); } m2.makeRotationFromEuler(e1.set(...h.rot)); m2.setPosition(...h.off); m1.multiply(m2).decompose(g.position, g.quaternion, v); }
@@ -132,6 +131,6 @@ export function startCut(def, done) { G.cut?.finish(); preload(def.id); G.cut = 
 export function* cut(def) { startCut(def); while (G.cut) yield; }
 export function updateCut(dt) { G.cut.step(dt); }
 export function initCut() {
-  const e = $('cskip'); e.addEventListener('pointerdown', (q) => { q.preventDefault(); q.stopPropagation(); G.cut?.press(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) e.addEventListener(n, () => G.cut?.release());
-  addEventListener('keydown', (q) => { if (q.code === 'KeyX' && !q.repeat && G.cut && G.mode === 'play') G.cut.press(); }); addEventListener('keyup', (q) => { if (q.code === 'KeyX') G.cut?.release(); });
+  const e = $('cskip'); e.addEventListener('pointerdown', (q) => { q.preventDefault(); q.stopPropagation(); G.cut?.press(); });
+  addEventListener('keydown', (q) => { if (q.code === 'KeyX' && !q.repeat && G.cut && G.mode === 'play') G.cut.press(); });
 }
