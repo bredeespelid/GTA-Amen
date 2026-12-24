@@ -1,0 +1,81 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { G, clamp, loadSave, writeSave, resetSave } from './util.js';
+import { U, initSky, updateSky, initParticles, updateParticles, initWeather, updateWeather } from './gfx.js';
+import { buildWorld, updateProps, updateWorldLights, groundH, books, blocked, PLACES } from './world.js';
+import { initPeople, updatePeople, renderPeople, flushPeople, makePerson } from './people.js';
+import { initCars, initParking, updateCars, renderCars, makeCar } from './cars.js';
+import { initPlayer, updatePlayer, updateCamera, updateShots, drawShots } from './player.js';
+import { initHud, updateHud, drawBigMap, initBigMap, toast, rank, popup } from './hud.js';
+import { initInput, readInput, endInput, tap, lock, I } from './input.js';
+import { initAudio, updateAudio, setStation, sfx, STATIONS } from './audio.js';
+import { updateMissions, missionInfo, abortMission, unlocks, MISSIONS, startMission } from './missions.js';
+
+const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), canvas = $('game');
+let composer, bloom, head, flash, slow = 0, frames = 0, fpsT = 0;
+const hasSave = loadSave(); G.markers = []; G.target = null;
+G.touch = matchMedia('(pointer: coarse)').matches; if (G.touch) { document.body.classList.add('touch'); if (!hasSave) G.settings.quality = 'medium'; }
+if (q.has('q')) G.settings.quality = q.get('q'); if (q.has('hour')) G.hour = +q.get('hour'); if (q.has('weather')) G.settings.weather = q.get('weather');
+
+function applyQuality() {
+  const s = G.settings.quality, r = G.renderer; r.setPixelRatio(Math.min(devicePixelRatio, s === 'high' ? 1.75 : s === 'medium' ? 1.25 : 0.85)); r.setSize(innerWidth, innerHeight); G.sun.castShadow = s !== 'low'; composer.setPixelRatio(r.getPixelRatio()); composer.setSize(innerWidth, innerHeight); bloom.enabled = s === 'high';
+}
+function resize() { G.camera.aspect = innerWidth / innerHeight; G.camera.updateProjectionMatrix(); applyQuality(); }
+
+async function boot() {
+  await Promise.all(['40px Anton', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f))).catch(() => {});
+  try { G.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { $('loading').textContent = 'Nettleseren din støtter ikke WebGL. Prøv en nyere Chrome, Edge, Firefox eller Safari.'; return; }
+  const r = G.renderer; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.95; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+  G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 4000);
+  initSky(); buildWorld(); initParticles(); initWeather(); initPeople(); initCars(); initParking(); initPlayer(); initHud(); initInput(canvas);
+  head = new THREE.SpotLight(0xffedc4, 0, 60, 0.55, 0.7, 1.1); G.scene.add(head, head.target); flash = new THREE.PointLight(0xffd890, 0, 60, 1.4); G.scene.add(flash);
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); composer = new EffectComposer(r, rt); composer.addPass(new RenderPass(G.scene, G.camera)); bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.36, 0.5, 1.45); composer.addPass(bloom); composer.addPass(new OutputPass());
+  initBigMap($('bigmap')); addEventListener('resize', resize); resize(); updateWeather(); updateSky(G.player); updateWorldLights(); G.warm = 2; ui(); $('loading').remove(); $('title').classList.add('on'); if (!q.has('manual')) requestAnimationFrame(loop); window.__gta.ready = true;
+}
+
+// ---------- Hovedløkke ----------
+let last = 0;
+function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (raw > 0.001) { step(Math.min(raw, 0.05)); watchFps(raw); } composer.render(); }
+export function step(real) {
+  const playing = G.mode === 'play', dt = G.over ? real * 0.3 : real; G.dt = G.mode === 'pause' || G.mode === 'shop' ? 0 : dt;
+  if (G.mode !== 'pause' && G.mode !== 'shop') {
+    G.t += dt; U.time.value = G.t; G.hour = (G.hour + dt / 50 * (playing ? 1 : 0)) % 24; if (playing && Math.floor(G.hour) !== G.lastHour) { if (G.lastHour !== undefined) sfx('bell', { x: -36, z: -36 }, 0.9); G.lastHour = Math.floor(G.hour); }
+    readInput(); if (playing && G.talking) { I.fire = false; I.hit.delete('fire'); }
+    if (playing) { if (tap('pause') || tap('map')) { pause(); endInput(); return; } updatePlayer(dt); }
+    updatePeople(dt); updateCars(dt); updateShots(dt); updateProps(dt); updateParticles(dt); if (playing) updateMissions(dt); G.warm -= dt;
+    if (playing) { updateCamera(real); updateHud(real); } else { const a = G.t * 0.05 + 0.75; G.camera.position.set(-36 + Math.sin(a) * 78, 30 + Math.sin(a * 0.7) * 7, -20 + Math.cos(a) * 78); G.camera.lookAt(-36 + Math.cos(a) * 8, 17, -24); G.cam.yaw = a + Math.PI; }
+    updateWeather(); updateSky(playing ? G.focus : { x: -36, z: 0 }); updateWorldLights(); lights(dt); renderPeople(); drawShots(); renderCars(); flushPeople();
+  }
+  updateAudio(); endInput();
+}
+function lights(dt) {
+  const c = G.car; if (c && G.night > 0.05) { const s = Math.sin(c.h), k = Math.cos(c.h); head.position.set(c.x + s * c.T.L * 0.42, c.y + 0.9, c.z + k * c.T.L * 0.42); head.target.position.set(c.x + s * 18, c.y - 0.6, c.z + k * 18); head.intensity = 130 * G.night; } else head.intensity = 0;
+  const f = G.flash; if (f) { f.t -= dt; flash.position.set(f.x, 3, f.z); flash.intensity = Math.max(0, f.t) * 300; if (f.t <= 0) G.flash = null; } else if (G.finale) { flash.position.set(-36, 9, -8); flash.intensity = 200; } else flash.intensity = 0;
+}
+function watchFps(raw) { if (q.has('q') || document.hidden || G.mode !== 'play') { fpsT = frames = 0; return; } frames++; fpsT += raw; if (fpsT > 3) { const fps = frames / fpsT; frames = fpsT = 0; slow = fps < 27 ? slow + 1 : 0; if (slow > 1 && G.settings.quality !== 'low') { G.settings.quality = G.settings.quality === 'high' ? 'medium' : 'low'; slow = 0; applyQuality(); syncUi(); toast('Grafikk justert', 'Litt enklere grafikk for jevnere spill. Kan endres i menyen.', 3000); } } }
+
+// ---------- Menyer ----------
+function play(resume) { initAudio(); G.mode = 'play'; document.body.classList.add('playing'); for (const e of document.querySelectorAll('.panel')) e.classList.remove('on'); lock(canvas); if (!resume) { setStation(-1); G.cam.yaw = 0; G.cam.pitch = 0.1; G.player.h = 0; G.warm = 2; unlocks(); if (G.save.mission === 0) toast('Nådevik, Norge', 'Der Den smale vei møter E39', 5000); } }
+function pause() { G.mode = 'pause'; document.exitPointerLock?.(); $('pause').classList.add('on'); const n = missionInfo(); $('pstat').textContent = `${rank(G.save.points)} · ${G.save.points} nåde · kr ${G.save.kr} · ${G.save.blessed} velsignet · ${G.save.books.length}/${books.length} gullsalmebøker`; $('pmis').textContent = n.active ? `Oppdrag: ${n.active.name}` : n.next ? `Neste oppdrag: ${n.next.name}` : 'Alle oppdrag fullført. Gå i fred.'; $('abort').hidden = !n.active; drawBigMap($('bigmap'), true); writeSave(); }
+G.openShop = (name) => { G.mode = 'shop'; document.exitPointerLock?.(); $('shopname').textContent = name; $('shop').classList.add('on'); shopKr(); };
+const shopKr = () => ($('shopkr').textContent = `Du har kr ${G.save.kr}`);
+const GOODS = [['🧇', '10 vafler', 'Med brunost og syltetøy', 40, () => (G.save.waffles += 10)], ['🥞', 'Svele med smør', 'Full tro, umiddelbart', 30, () => (G.hp = 100)], ['🚀', '1 amen', 'Til Amen-bazookaen', 120, () => (G.save.booms += 1)], ['🕯️', 'Avlatsbrev', 'Fjerner all synd. Luther er skuffet.', 95, () => { G.sin = 0; }]];
+function syncUi() { for (const e of document.querySelectorAll('[data-set]')) e.value = G.settings[e.dataset.set]; }
+function ui() {
+  if (hasSave && G.save.mission > 0) { $('start').textContent = 'Fortsett'; $('new').hidden = false; }
+  $('start').onclick = () => play(); $('new').onclick = () => { if (!$('new').dataset.sure) { $('new').dataset.sure = 1; $('new').textContent = 'Slette lagret spill? Trykk igjen'; return; } resetSave(); play(); };
+  $('resume').onclick = () => play(true); $('shopclose').onclick = () => play(true); $('abort').onclick = () => { abortMission(); play(true); }; $('pausebtn').onclick = () => I.hit.add('pause');
+  $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()?.catch(() => {}));
+  for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { for (const e of document.querySelectorAll('[data-tab]')) e.classList.toggle('sel', e === b); for (const e of document.querySelectorAll('.tab')) e.classList.toggle('on', e.id === b.dataset.tab); if (b.dataset.tab === 't-map') drawBigMap($('bigmap')); sfx('ui'); };
+  for (const e of document.querySelectorAll('[data-set]')) e.oninput = () => { const k = e.dataset.set; G.settings[k] = e.type === 'range' ? +e.value : e.value; if (k === 'quality') applyQuality(); writeSave(); }; syncUi();
+  for (const [ic, n, d, kr, fn] of GOODS) { const b = document.createElement('button'); b.className = 'good'; b.innerHTML = `<i>${ic}</i><span><b>${n}</b><small>${d}</small></span><em>${kr} kr</em>`; b.onclick = () => { if (G.save.kr < kr) { $('shopkr').textContent = 'Ikke nok kollekt. Kjør litt pilegrimstaxi?'; sfx('fail'); return; } G.save.kr -= kr; fn(); sfx('coin'); shopKr(); writeSave(); }; $('goods').append(b); }
+  addEventListener('keydown', (e) => { if (e.repeat) return; if (G.mode === 'title' && e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') play(); else if ((G.mode === 'pause' && ['KeyP', 'KeyM'].includes(e.code)) || (G.mode === 'shop' && e.code === 'KeyE')) { e.stopImmediatePropagation(); setTimeout(() => { I.hit.clear(); play(true); }, 30); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play') pause(); });
+}
+setInterval(() => { if (G.mode === 'play') writeSave(); }, 15000);
+// Krok for testene i test/smoke.mjs.
+window.__gta = { G, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: () => composer.render(), STATIONS, addPeople: makePerson };
+boot();

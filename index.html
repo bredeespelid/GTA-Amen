@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>GTA: Gospel Treenigheten Allmennkirke</title>
+<meta name="claude:search" content="A Norwegian open-world 3D driving and action game played in the browser. The player walks and drives around a fjord town, blesses people with waffles and gospel shouts, and completes story missions for a church. A comedic, family-friendly parody of open-world crime games, with sunset colours, neon and northern lights.">
+<meta name="description" content="Et norsk 3D-actionspill i nettleseren. Mindre kriminalitet, mer vafler.">
+<meta name="theme-color" content="#1b1230">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d8336f'/%3E%3Cpath d='M14 5h4v7h6v4h-6v11h-4V16H8v-4h6z' fill='%23ffe08a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="loading">Tenner lysene i Nådevik …</div>
+
+<section id="title" class="panel">
+  <div class="logo"><h1>GTA</h1><p>Gospel Treenigheten Allmennkirke</p></div>
+  <nav>
+    <button id="start" class="primary">Start spillet</button>
+    <button id="new" hidden>Nytt spill</button>
+    <button id="full">Fullskjerm</button>
+  </nav>
+  <footer>Parodi. Ikke tilknyttet Rockstar Games, Take-Two eller noe kirkesamfunn.</footer>
+</section>
+
+<div id="hud">
+  <div id="stats"><div id="clock"></div><div id="kr"></div><div id="points"></div><div id="rank"></div><div id="sins"></div></div>
+  <div id="weapon"><span id="wicon"></span><div><b id="wname"></b><small id="wammo"></small></div></div>
+  <div id="radar"><canvas id="mini" width="300" height="200"></canvas><div class="bar"><i id="hp"></i></div></div>
+  <div id="speed"><b id="kmh">0</b><small>km/t</small><div class="bar"><i id="chp"></i></div></div>
+  <div id="district"></div><div id="carname"></div>
+  <div id="timer"></div><div id="prompt"></div><div id="objective"></div>
+  <div id="dialog"><b></b><span></span></div>
+  <div id="toast"></div><div id="popups"></div><div id="bubbles"></div><div id="cross"></div><div id="grab"></div>
+</div>
+<div id="big"></div>
+
+<div id="pad">
+  <div id="stick"><i></i></div>
+  <button id="pausebtn" aria-label="Pause">II</button>
+  <button data-tap="swap" class="s1">Bytt</button>
+  <button data-tap="use" class="s2">Bruk</button>
+  <button data-tap="enter" class="b-enter">Bil</button>
+  <button data-tap="wnext" class="b-weap foot">Våpen</button>
+  <button data-tap="jump" class="b-jump foot">Hopp</button>
+  <button data-hold="fire" class="b-fire foot">Velsign</button>
+  <button data-hold="gas" class="b-gas car">Gass</button>
+  <button data-hold="brake" class="b-brake car">Brems</button>
+  <button data-hold="hand" class="b-hand car">Drift</button>
+  <button data-tap="horn" class="b-horn car">Rop</button>
+  <button data-tap="radio" class="s3 car">Radio</button>
+  <button data-tap="taxi" class="s4 car">Taxi</button>
+</div>
+
+<section id="pause" class="panel">
+  <div class="sheet">
+    <header><h2>Stille stund</h2><p id="pstat"></p></header>
+    <div class="tabs"><button data-tab="t-map" class="sel">Kart</button><button data-tab="t-keys">Styring</button><button data-tab="t-set">Innstillinger</button></div>
+    <div id="t-map" class="tab on"><canvas id="bigmap" width="840" height="1020"></canvas></div>
+    <div id="t-keys" class="tab">
+      <dl>
+        <dt>WASD / piler</dt><dd>Gå, eller gass, brems og sving</dd><dt>Mus</dt><dd>Se deg rundt</dd><dt>Venstre museknapp</dt><dd>Velsign / skyt</dd><dt>1–4 / musehjul</dt><dd>Halleluja, Vaffelkaster, Dåpskanon, Amen-bazooka</dd><dt>F / Enter</dt><dd>Inn og ut av bil</dd><dt>Mellomrom</dt><dd>Hopp, eller håndbrekk</dd><dt>Shift</dt><dd>Spring</dd><dt>Tab</dt><dd>Bytt mellom Jonas og Lydia</dd><dt>E</dt><dd>Handle, skrifte, reparere</dd><dt>H</dt><dd>Halleluja ut av bilvinduet</dd><dt>Q</dt><dd>Bytt radiokanal</dd><dt>T</dt><dd>Pilegrimstaxi (i bil)</dd><dt>M / P / Esc</dt><dd>Kart og pause</dd>
+      </dl>
+      <p>Synder du, kommer kirkevergene. Bli usynlig en stund, velsign dem, bruk skriftestolen ved kirken eller hopp i fjorden og bli døpt.</p>
+    </div>
+    <div id="t-set" class="tab">
+      <label>Grafikk <select data-set="quality"><option value="high">Høy</option><option value="medium">Middels</option><option value="low">Lav</option></select></label>
+      <label>Vær <select data-set="weather"><option value="auto">Etter årstiden</option><option value="clear">Sol</option><option value="rain">Bergen (regn)</option><option value="snow">Snø</option></select></label>
+      <label>Lyd <input type="range" min="0" max="1" step="0.05" data-set="volume"></label>
+      <label>Radio <input type="range" min="0" max="1" step="0.05" data-set="music"></label>
+      <label>Musefølsomhet <input type="range" min="0.3" max="2.5" step="0.1" data-set="sens"></label>
+    </div>
+    <footer><p id="pmis"></p><button id="abort">Avbryt oppdrag</button><button id="resume" class="primary">Fortsett</button></footer>
+  </div>
+</section>
+
+<section id="shop" class="panel">
+  <div class="sheet small"><header><h2 id="shopname"></h2><p id="shopkr"></p></header><div id="goods"></div><footer><button id="shopclose" class="primary">Takk for handelen</button></footer></div>
+</section>
+<noscript>Spillet krever JavaScript.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

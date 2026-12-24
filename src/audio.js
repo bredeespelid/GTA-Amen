@@ -1,0 +1,90 @@
+import { G, clamp } from './util.js';
+
+// All lyd og musikk syntetiseres her. Melodiene er falt i det fri.
+let ctx, master, music, fx, noiseBuf, eng, reverb;
+export function initAudio() {
+  if (ctx) { ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  ctx = new AC(); master = ctx.createGain(); const comp = ctx.createDynamicsCompressor(); master.connect(comp).connect(ctx.destination);
+  music = ctx.createGain(); fx = ctx.createGain(); music.connect(master); fx.connect(master);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const ir = ctx.createBuffer(2, ctx.sampleRate * 2, ctx.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 3); }
+  reverb = ctx.createConvolver(); reverb.buffer = ir; const rg = ctx.createGain(); rg.gain.value = 0.35; reverb.connect(rg).connect(master);
+  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; const g = ctx.createGain(); g.gain.value = 0; const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(); o1.type = 'sawtooth'; o2.type = 'square'; const g2 = ctx.createGain(); g2.gain.value = 0.4; o1.connect(f); o2.connect(g2).connect(f); f.connect(g).connect(fx); o1.start(); o2.start();
+  const sk = ctx.createBufferSource(); sk.buffer = noiseBuf; sk.loop = true; const sf = ctx.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 1500; sf.Q.value = 5; const sg = ctx.createGain(); sg.gain.value = 0; sk.connect(sf).connect(sg).connect(fx); sk.start();
+  const wa = ctx.createGain(); wa.gain.value = 0; const wf = ctx.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 900; sk.connect(wf).connect(wa).connect(fx);
+  const so = ctx.createOscillator(), si = ctx.createGain(); so.type = 'triangle'; si.gain.value = 0; so.connect(si).connect(fx); so.start();
+  eng = { o1, o2, f, g, sg, wa, so, si };
+}
+const freq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+function tone(t, m, dur, vol, o = {}) {
+  const w = ctx.createOscillator(), g = ctx.createGain(); w.type = o.type || 'sine'; w.frequency.setValueAtTime(o.f || freq(m), t); if (o.to) w.frequency.exponentialRampToValueAtTime(o.to, t + dur); if (o.det) w.detune.value = o.det;
+  const a = o.a ?? 0.01, r = o.r ?? 0.08; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + a); if (o.pluck) g.gain.exponentialRampToValueAtTime(0.0008, t + dur); else { g.gain.setValueAtTime(vol, Math.max(t + a, t + dur - r)); g.gain.linearRampToValueAtTime(0, t + dur + r); }
+  let n = w; if (o.lp) { const f = ctx.createBiquadFilter(); f.type = o.bp ? 'bandpass' : 'lowpass'; f.frequency.value = o.lp; f.Q.value = o.q || 0.8; w.connect(f); n = f; }
+  n.connect(g).connect(o.out || fx); if (o.rev) g.connect(reverb); w.start(t); w.stop(t + dur + r + 0.05);
+}
+function noise(t, dur, vol, fr, o = {}) { const s = ctx.createBufferSource(); s.buffer = noiseBuf; const f = ctx.createBiquadFilter(); f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(fr, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur); f.Q.value = o.q || 0.8; const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f).connect(g).connect(o.out || fx); s.start(t, Math.random() * 0.4); s.stop(t + dur); }
+// Kor: sagtannbølger gjennom vokalformanter.
+function choir(t, notes, dur, vol, out = fx) { for (const m of notes) for (const [f, a] of [[750, 1], [1150, 0.6], [2700, 0.2]]) for (const d of [-9, 8]) tone(t, m, dur, vol * a, { type: 'sawtooth', lp: f, bp: 1, q: 5, det: d, a: 0.05, r: 0.14, rev: 1, out }); }
+
+export function sfx(name, src, vol = 1) {
+  if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime + 0.005; let v = vol;
+  if (src && G.focus && src !== G.focus) v *= clamp(1.15 - Math.hypot(src.x - G.focus.x, src.z - G.focus.z) / 55, 0, 1); if (v < 0.03) return;
+  switch (name) {
+    case 'hallelujah': [[60, 64, 67, 72], [60, 64, 67, 72], [65, 69, 72, 77], [60, 64, 67, 76]].forEach((n, i) => choir(t + [0, 0.3, 0.42, 0.56][i], n, [0.24, 0.08, 0.1, 0.55][i], 0.16 * v)); break;
+    case 'amen': choir(t, [65, 69, 72, 77], 0.75, 0.2 * v); choir(t + 0.85, [60, 67, 72, 76], 1.4, 0.2 * v); break;
+    case 'boom': noise(t, 1.3, 0.9 * v, 500, { type: 'lowpass', to: 60 }); tone(t, 0, 0.9, 0.7 * v, { f: 130, to: 32 }); choir(t + 0.1, [60, 64, 67, 72, 76], 1.8, 0.14 * v); break;
+    case 'throw': noise(t, 0.16, 0.25 * v, 900, { to: 2400 }); break;
+    case 'splat': noise(t, 0.12, 0.4 * v, 420); tone(t, 0, 0.1, 0.2 * v, { f: 260, to: 90 }); break;
+    case 'bonk': tone(t, 0, 0.16, 0.4 * v, { f: 420, to: 130, type: 'triangle' }); noise(t, 0.1, 0.3 * v, 600); break;
+    case 'crash': noise(t, 0.4, 0.75 * v, 1500, { type: 'lowpass', to: 180 }); tone(t, 0, 0.2, 0.4 * v, { f: 110, to: 45, type: 'square', lp: 500 }); break;
+    case 'clank': tone(t, 0, 0.35, 0.2 * v, { f: 820, to: 760, type: 'square', lp: 2500, pluck: 1 }); noise(t, 0.12, 0.3 * v, 2200); break;
+    case 'splash': noise(t, 1.1, 0.7 * v, 1800, { to: 350 }); break;
+    case 'honk': for (const m of [64, 68]) tone(t, m, 0.32, 0.09 * v, { type: 'sawtooth', lp: 1500 }); break;
+    case 'bell': for (const [m, a] of [[55, 1], [67, 0.5], [70, 0.35], [74, 0.25]]) tone(t, m, 3.2, 0.16 * a * v, { pluck: 1, rev: 1 }); break;
+    case 'sin': tone(t, 45, 0.5, 0.2 * v, { type: 'sawtooth', lp: 700 }); tone(t, 51, 0.5, 0.2 * v, { type: 'sawtooth', lp: 700 }); break;
+    case 'coin': tone(t, 83, 0.09, 0.14 * v, { type: 'square', lp: 5000 }); tone(t + 0.08, 88, 0.3, 0.14 * v, { type: 'square', lp: 5000, pluck: 1 }); break;
+    case 'win': [60, 64, 67, 72, 76, 79].forEach((m, i) => tone(t + i * 0.09, m, 0.7, 0.16 * v, { type: 'triangle', pluck: 1, rev: 1 })); choir(t + 0.6, [60, 67, 72, 76], 1.6, 0.16 * v); break;
+    case 'fail': [60, 58, 55, 48].forEach((m, i) => tone(t + i * 0.22, m, 0.4, 0.16 * v, { type: 'triangle', rev: 1 })); break;
+    case 'door': noise(t, 0.1, 0.45 * v, 300, { type: 'lowpass' }); tone(t, 0, 0.08, 0.2 * v, { f: 120, to: 60 }); break;
+    case 'jump': tone(t, 0, 0.12, 0.08 * v, { f: 240, to: 380 }); break;
+    case 'ui': tone(t, 79, 0.05, 0.06 * v, { type: 'triangle' }); break;
+    case 'talk': tone(t, 58 + Math.random() * 9, 0.05, 0.05 * v, { type: 'triangle' }); break;
+  }
+}
+
+// ---------- Radio ----------
+const P = (s) => s.trim().split(/\s+/).map((q) => { const [n, l] = q.split(':'); return [n === '-' ? null : +n, +l]; });
+const GRACE = { beats: 48, mel: P('67:2 71:.5 67:.5 71:2 69:1 67:2 64:1 62:2 62:1 67:2 71:.5 67:.5 71:2 69:1 74:5 71:1 74:2 71:.5 67:.5 71:2 69:1 67:2 64:1 62:2 62:1 67:2 71:.5 67:.5 71:2 69:1 67:5 62:1'), bar: 3, ch: [43, 43, 48, 43, 43, 40, 50, 50, 43, 43, 48, 43, 43, 50, 43, 43], q: 'MMMMMmMMMMMMMMMM' };
+const SAINTS = { beats: 64, mel: P('-:1 60:1 64:1 65:1 67:4 -:1 60:1 64:1 65:1 67:4 -:1 60:1 64:1 65:1 67:2 64:2 60:2 64:2 62:4 -:1 64:1 64:1 62:1 60:3 60:1 64:2 67:2 65:4 -:2 64:1 65:1 67:2 64:2 60:2 62:2 60:4'), bar: 4, ch: [36, 36, 36, 36, 36, 36, 36, 43, 36, 36, 36, 41, 36, 36, 43, 36], q: 'MMMMMMMMMMMMMMMM' };
+const GLADE = { beats: 72, mel: P('67:1.5 69:.5 67:1 64:3 67:1.5 69:.5 67:1 64:3 74:2 74:1 71:3 72:2 72:1 67:3 69:2 69:1 72:1.5 71:.5 69:1 67:1.5 69:.5 67:1 64:3 69:2 69:1 72:1.5 71:.5 69:1 67:1.5 69:.5 67:1 64:3 74:2 74:1 77:1.5 74:.5 71:1 72:3 76:3 72:1.5 67:.5 64:1 67:1.5 65:.5 62:1 60:6'), bar: 3, ch: [48, 48, 48, 48, 43, 43, 48, 48, 41, 41, 48, 48, 41, 41, 48, 48, 43, 43, 48, 48, 48, 43, 48, 48], q: 'M'.repeat(24) };
+const onsets = (s) => { let b = 0; s.on = s.mel.map(([n, l]) => { const r = [b, n, l]; b += l; return r; }); return s; }; [GRACE, SAINTS, GLADE].forEach(onsets);
+const triad = (r, q) => [r, r + (q === 'm' ? 3 : 4), r + 7];
+const drum = (t, k, out) => { if (k === 'k') tone(t, 0, 0.22, 0.6, { f: 130, to: 42, out, pluck: 1 }); if (k === 's') { noise(t, 0.16, 0.34, 1900, { out }); tone(t, 0, 0.08, 0.2, { f: 220, to: 140, out }); } if (k === 'h') noise(t, 0.04, 0.12, 8500, { out, type: 'highpass' }); };
+const organ = (t, m, d, v, out) => { for (const [k, a] of [[0, 1], [12, 0.6], [19, 0.35], [24, 0.25]]) tone(t, m + k, d, v * a, { out, a: 0.015, r: 0.05 }); };
+// hvert steg er et halvt taktslag
+const song = (s, step, fn) => { const n = s.beats * 2, k = step % n, b = k / 2, bar = Math.floor(b / s.bar); fn(b, bar, b % s.bar, s.ch[bar % s.ch.length], s.q[bar % s.q.length], s.on.filter((e) => e[0] >= b && e[0] < b + 0.5)); };
+export const STATIONS = [
+  { name: 'Nåde FM', sub: 'Myk synth for harde hjerter', bpm: 104, step(t, i, d, o) {
+    const bar = Math.floor(i / 8) % 8, r = [45, 41, 48, 43, 45, 41, 50, 52][bar], q = 'mMMMmMmM'[bar], e = i % 8, c = triad(r + 12, q); if (e % 2 === 0) drum(t, 'k', o); if (e === 2 || e === 6) drum(t, 's', o); drum(t + d / 2, 'h', o);
+    tone(t, r - 12, d * 0.8, 0.26, { type: 'sawtooth', lp: 420, out: o }); for (let k = 0; k < 2; k++) tone(t + k * d / 2, [...c, c[0] + 12][(i * 2 + k) % 4] + 12, 0.24, 0.07, { type: 'sawtooth', lp: 2400, pluck: 1, out: o, rev: 1 }); if (e === 0) for (const m of c) tone(t, m, d * 7.6, 0.045, { type: 'sawtooth', lp: 1300, a: 0.25, r: 0.3, out: o, rev: 1 });
+    const L = [76, null, null, 74, 72, null, 71, 72, 69, null, null, null, 72, null, 74, null, 79, null, null, 76, 74, null, 72, 74, 71, null, 67, null, null, null, null, null][Math.floor(i / 1) % 32]; if (Math.floor(i / 32) % 2 && L) tone(t, L, d * 1.7, 0.11, { type: 'square', lp: 1900, a: 0.03, out: o, rev: 1 }); } },
+  { name: 'Radio Amazing', sub: 'Gospel hele døgnet', bpm: 84, step(t, i, d, o) { song(GRACE, i, (b, bar, e, r, q, on) => { if (e === 0) { for (const m of triad(r + 12, q)) organ(t, m, d * 5.8, 0.035, o); tone(t, r - 12 + 12, d * 3, 0.24, { type: 'triangle', out: o }); drum(t, 'k', o); } if (e === 1 || e === 2) drum(t, bar % 2 && e === 2 ? 's' : 'h', o); if (e % 1) drum(t, 'h', o); for (const [s, n, l] of on) if (n) choir(t + (s - b) * 2 * d, [n, n - (l > 1 ? 5 : 12)], l * 2 * d * 0.92, 0.13, o); }); } },
+  { name: 'Halleluja Brass', sub: 'Når de hellige marsjerer', bpm: 176, step(t, i, d, o) { song(SAINTS, i, (b, bar, e, r, q, on) => { if (e % 2 === 0) { tone(t, r + (e ? 7 : 0), d * 1.5, 0.3, { type: 'triangle', out: o }); drum(t, 'k', o); } else if (e % 2 === 1) { drum(t, 's', o); for (const m of triad(r + 24, q)) tone(t, m, 0.12, 0.07, { type: 'sawtooth', lp: 1800, pluck: 1, out: o }); } if (e % 1 === 0) drum(t, 'h', o); for (const [s, n, l] of on) if (n) for (const [k, v] of [[12, 0.13], [7.99, 0]]) if (v) tone(t + (s - b) * 2 * d, n + k, l * 2 * d * 0.85, v, { type: 'sawtooth', lp: 2300, a: 0.03, out: o, rev: 1 }); }); } },
+  { name: 'Bedehuskanalen', sub: 'Glade jul, året rundt', bpm: 92, step(t, i, d, o) { song(GLADE, i, (b, bar, e, r, q, on) => { if (e === 0) { for (const m of triad(r, q)) organ(t, m, d * 5.9, 0.04, o); organ(t, r - 12, d * 5.9, 0.07, o); } if (e % 1 === 0) tone(t, triad(r + 24, q)[e], 0.8, 0.05, { type: 'triangle', pluck: 1, out: o, rev: 1 }); for (const [s, n, l] of on) if (n) organ(t + (s - b) * 2 * d, n, l * 2 * d * 0.95, 0.1, o); }); } },
+];
+let st = -1, stepI = 0, next = 0, gain;
+export function setStation(i) {
+  if (!ctx) return; if (gain) { const g = gain; g.gain.setTargetAtTime(0, ctx.currentTime, 0.08); setTimeout(() => g.disconnect(), 600); gain = null; }
+  st = i; if (i < 0) return; gain = ctx.createGain(); gain.gain.value = 0.55; gain.connect(music); stepI = 0; next = ctx.currentTime + 0.1;
+}
+export const station = () => st;
+export function updateAudio() {
+  if (!ctx) return; const t = ctx.currentTime, s = G.settings, quiet = G.mode === 'pause' ? 0.25 : 1;
+  master.gain.setTargetAtTime(s.volume * quiet, t, 0.05); music.gain.setTargetAtTime(s.music, t, 0.05);
+  if (st >= 0 && gain && ctx.state === 'running') { const S = STATIONS[st], d = 30 / S.bpm; if (next < t - 0.5) next = t + 0.05; while (next < t + 0.35) { S.step(next, stepI++, d, gain); next += d; } }
+  const c = G.mode === 'play' ? G.car : null, set = (p, v, k = 0.06) => p.setTargetAtTime(v, t, k);
+  if (c && c.hp > 0) { const f = Math.abs(c.f || 0), T = c.T; if (T.ev) { set(eng.o1.frequency, 90 + f * 15); set(eng.o2.frequency, 180 + f * 22); set(eng.f.frequency, 700 + f * 20); set(eng.g.gain, 0.018 + Math.min(f, 25) * 0.0012); } else { const g = T.vmax / 5, n = Math.min(4, Math.floor(f / g)), r = f / g - n, h = 42 + (0.35 * n + r * 1.35 + 0.3 + c.thr * 0.25) * (T.vmax > 45 ? 62 : 42); set(eng.o1.frequency, h); set(eng.o2.frequency, h * 0.5); set(eng.f.frequency, 260 + h * 4 + c.thr * 500); set(eng.g.gain, 0.07 + c.thr * 0.05); } } else set(eng.g.gain, 0);
+  set(eng.sg.gain, c && c.skid > 0 && G.weather === 'clear' ? 0.16 : 0, 0.03); set(eng.wa.gain, G.spraying ? 0.2 : 0, 0.03);
+  let near = 99; for (const q of G.cars) if (q.driver === 'verge') near = Math.min(near, Math.hypot(q.x - G.focus.x, q.z - G.focus.z)); set(eng.si.gain, G.mode === 'play' ? clamp(1 - near / 90, 0, 1) * 0.07 : 0); set(eng.so.frequency, Math.floor(G.t * 1.6) % 2 ? 392 : 523, 0.01);
+}

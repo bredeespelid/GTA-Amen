@@ -1,1 +1,77 @@
-# GTA-Amen
+# GTA: Gospel Treenigheten Allmennkirke
+
+Et norsk 3D-actionspill i nettleseren. Åpen by, biler, radio og oppdrag, men med mindre kriminalitet og flere vafler.
+
+Du er **Jonas** og **Lydia** i fjordbyen **Nådevik**. Eiendomshaien Magnus Mammon vil gjøre Allmennkirken om til luksusspa med betalingsmur. Det må stoppes, med Halleluja, Vaffelkaster, Dåpskanon og Amen-bazooka.
+
+## Vrien
+
+| I vanlige gangsterspill | Her |
+|---|---|
+| Politi og stjerner | Kirkeverger og syndsnivå ✝✝✝✝✝ |
+| «Wasted» | «Hvil i fred, en liten stund, bare» |
+| «Busted» | «Tatt til skriftemål» |
+| Drukne | «Døpt!» Fjorden vasker bort all synd |
+| Skyte folk | Velsigne folk, så de danser |
+| Taxioppdrag | Pilegrimstaxi |
+| Bilverksted | Håndspåleggelse, eller Sirkel Nåde |
+
+Innhold: 6 oppdrag, 8 bilmodeller, 4 våpen, 4 radiokanaler, 24 gullsalmebøker, hopp, butikker, døgnrytme med nordlys, sol, regn og snø. Spillet lagres i nettleseren.
+
+## Styring
+
+| Tast | Handling |
+|---|---|
+| WASD / piler | Gå eller kjør |
+| Mus, venstre knapp | Se, velsign |
+| 1–4 / musehjul | Bytt våpen |
+| F | Inn og ut av bil |
+| Mellomrom | Hopp / håndbrekk |
+| Shift | Spring |
+| Tab | Bytt mellom Jonas og Lydia |
+| E | Handle, skrifte, reparere, starte oppdrag |
+| H, Q, T | Rop fra bilen, radio, pilegrimstaxi |
+| M / P / Esc | Kart og pause |
+
+På mobil og nettbrett kommer det knapper på skjermen. Liggende skjerm er best.
+
+## Legg det ut på GitHub Pages
+
+Det er ingen byggesteg. Filene serveres som de er.
+
+1. Få koden inn i `main`.
+2. Gå til **Settings → Pages** i repoet.
+3. Under **Build and deployment**, velg **Deploy from a branch**, `main` og `/ (root)`, og trykk **Save**.
+4. Etter et minutt eller to ligger spillet på `https://<brukernavn>.github.io/<repo>/`.
+
+## Kjør lokalt
+
+```sh
+npm start        # http://localhost:8080
+npm test         # spiller gjennom alle oppdragene automatisk, krever Playwright
+```
+
+`index.html` må åpnes gjennom en webserver, ikke direkte fra disk, fordi spillet bruker JavaScript-moduler.
+
+Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
+
+## Koden
+
+| Fil | Innhold |
+|---|---|
+| `src/world.js` | Byen, terreng, kollisjon, kart |
+| `src/cars.js` | Bilmodeller, kjørefysikk, trafikk |
+| `src/people.js` | Figurer, fotgjengere, kirkeverger, velsignelse |
+| `src/player.js` | Spiller, våpen, kamera, synd |
+| `src/missions.js` | Oppdrag, dialog, taxi, samleobjekter |
+| `src/audio.js` | Lydeffekter og radio, alt syntetisert |
+| `src/gfx.js` | Himmel, vann, vær, partikler |
+| `src/hud.js`, `src/input.js`, `src/main.js` | Skjermbilde, styring, oppstart |
+
+Et nytt oppdrag er en generatorfunksjon i `MISSIONS`, der `yield*` venter på at noe skjer: `yield* say([L, 'Hei']); yield* go(PLACES.ark, 'Kjør til Arken');`
+
+## Rettigheter
+
+Dette er en parodi. Den er ikke tilknyttet, godkjent av eller laget med materiale fra Rockstar Games, Take-Two eller noe kirkesamfunn. Alle modeller, teksturer og lyder lages av koden. Melodiene (Amazing Grace, When the Saints, Glade jul) er falt i det fri.
+
+[Three.js](https://threejs.org) er MIT-lisensiert. Skriftene Anton og Barlow Condensed har SIL Open Font License. Lisensene ligger i `vendor/`.
