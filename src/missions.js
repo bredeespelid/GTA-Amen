@@ -97,22 +97,23 @@ export function startMission(i) { const m = MISSIONS[i]; begin(m.play(), i); G.p
 // Oppdragskortet: ingenting starter før spilleren har godtatt.
 const $ = (id) => document.getElementById(id); let chosen = 0;
 function openOffer(i = Math.min(G.save.mission, MISSIONS.length - 1)) {
-  chosen = i; const m = MISSIONS[i]; G.mode = 'shop'; document.exitPointerLock?.(); $('offer').classList.add('on'); const old = i < G.save.mission, f = old ? 0.5 : 1; $('oname').textContent = m.name; $('osub').textContent = m.sub; $('odesc').textContent = m.desc; $('oreward').textContent = `Belønning: ${m.kr * f} kr og ${m.pts * f} nåde${old ? ' (halv for omspill)' : ''}`;
+  chosen = i; G.onAccept = null; const m = MISSIONS[i]; G.mode = 'shop'; document.exitPointerLock?.(); $('offer').classList.add('on'); const old = i < G.save.mission, f = old ? 0.5 : 1; $('oname').textContent = m.name; $('osub').textContent = m.sub; $('odesc').textContent = m.desc; $('oreward').textContent = `Belønning: ${m.kr * f} kr og ${m.pts * f} nåde${old ? ' (halv for omspill)' : ''}`;
   $('olist').textContent = ''; MISSIONS.forEach((q, k) => { if (k > G.save.mission || G.save.mission === 0) return; const b = document.createElement('button'); b.textContent = `${k < G.save.mission ? '✓ ' : ''}${q.name}`; b.className = k === i ? 'sel' : ''; b.onclick = () => openOffer(k); $('olist').append(b); });
 }
-export function initOffer() { $('oyes').onclick = () => { G.resume(); idle = null; startMission(chosen); }; $('ono').onclick = () => { G.resume(); popup('Kanskje senere', '#cdbfe0'); }; }
-export function begin(gen, i) { end(); run = { gen, i }; G.mission = i; }
-function end() { G.played = true; cleanup.forEach((f) => f()); cleanup = []; items.slice().forEach(drop); left = null; timer(null); objective(''); dialog(); G.talking = false; G.dlgT = 0; G.markers = []; G.target = null; G.onBless = G.onWaffle = G.onRam = G.onHitCar = null; run = null; G.mission = null; G.finale = null; }
+export function initOffer() { $('oyes').onclick = () => { const f = G.onAccept; G.onAccept = null; G.resume(); idle = null; f ? f() : startMission(chosen); }; $('ono').onclick = () => { G.resume(); popup('Kanskje senere', '#cdbfe0'); }; }
+// side: en aktivitet utenom oppdragene, med { name, stop, done, fail }. Den bruker i = -2.
+export function begin(gen, i, side) { end(); run = { gen, i, side }; G.mission = i; }
+function end() { G.played = true; run?.side?.stop(); cleanup.forEach((f) => f()); cleanup = []; items.slice().forEach(drop); left = null; timer(null); objective(''); dialog(); G.talking = false; G.dlgT = 0; G.markers = []; G.target = null; G.onBless = G.onWaffle = G.onRam = G.onHitCar = null; run = null; G.mission = null; G.finale = null; }
 G.onOver = (cls) => { if (run && cls !== 'dopt') failWhy = cls === 'busted' ? 'Du ble tatt til skriftemål' : 'Du trengte en hvil'; };
 const next = () => (G.save.mission < MISSIONS.length ? MISSIONS[G.save.mission] : null);
-export const missionInfo = () => ({ active: run && run.i >= 0 ? MISSIONS[run.i] : null, next: next() });
+export const missionInfo = () => ({ active: run ? run.side || MISSIONS[run.i] || null : null, side: !!run?.side, next: next() });
 export function abortMission() { if (run) failWhy = 'Avbrutt'; }
 
 let idle = null, shopNear = null;
 export function updateMissions(dt) {
   let offer = false; prompt(''); updateItems(dt);
   if (run) {
-    try { if (failWhy) { const w = failWhy; failWhy = null; throw new Fail(w); } if (!G.over) { if (!G.talking) tick(); if (run.i === -1 && tap('taxi')) throw new Fail(''); if (run.gen.next().done) { const i = run.i, m = MISSIONS[i]; end(); const replay = i < G.save.mission; if (!replay) G.save.mission = i + 1; const f = replay ? 0.5 : 1; G.save.kr += m.kr * f; G.save.points += m.pts * f; sfx('win'); if (i !== 5) { big('OPPDRAG FULLFØRT', `${m.name}: +${m.kr * f} kr, +${m.pts * f} nåde`, 'pass'); G.bigT = 3.4; } writeSave(); unlocks(); } } } catch (e) { if (!(e instanceof Fail)) throw e; const t = run.i === -1; end(); if (t) toast('Pilegrimstaxi avsluttet', e.message || 'Takk for turen', 2500); else { sfx('fail'); if (!G.over) { big('OPPDRAG MISLYKKET', e.message, 'failed'); G.bigT = 2.6; } else toast('Oppdrag mislykket', e.message); } }
+    try { if (failWhy) { const w = failWhy; failWhy = null; throw new Fail(w); } if (!G.over) { if (!G.talking) tick(); if (run.i === -1 && tap('taxi')) throw new Fail(''); if (run.gen.next().done) { if (run.side) { const s = run.side; end(); s.done(); return; } const i = run.i, m = MISSIONS[i]; end(); const replay = i < G.save.mission; if (!replay) G.save.mission = i + 1; const f = replay ? 0.5 : 1; G.save.kr += m.kr * f; G.save.points += m.pts * f; sfx('win'); if (i !== 5) { big('OPPDRAG FULLFØRT', `${m.name}: +${m.kr * f} kr, +${m.pts * f} nåde`, 'pass'); G.bigT = 3.4; } writeSave(); unlocks(); } } } catch (e) { if (!(e instanceof Fail)) throw e; const t = run.i === -1, s = run.side; end(); if (s) s.fail(e.message); else if (t) toast('Pilegrimstaxi avsluttet', e.message || 'Takk for turen', 2500); else { sfx('fail'); if (!G.over) { big('OPPDRAG MISLYKKET', e.message, 'failed'); G.bigT = 2.6; } else toast('Oppdrag mislykket', e.message); } }
   } else {
     failWhy = null; const n = next(), at = n?.at || PLACES.church;
     if (!idle) { idle = mark(at, { r: 2.8, color: '#ff5db1' }); if (!n) G.target = null; objective(''); }

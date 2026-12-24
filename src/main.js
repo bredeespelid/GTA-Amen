@@ -16,7 +16,7 @@ import { initAudio, updateAudio, setStation, sfx, STATIONS, holdAudio, nowPlayin
 import { initChurch, updateChurch, spawnBus, members } from './church.js';
 import { initInterior, updateInterior, enterRoom, leaveRoom, rooms } from './interior.js';
 import './missions2.js';
-import { initActivities, updateActivities } from './activities.js';
+import { initActivities, updateActivities, side } from './activities.js';
 import { initOrgan, updateOrgan, organ, chart, press, HYMNS } from './organ.js';
 import { updateMissions, missionInfo, abortMission, unlocks, MISSIONS, startMission, initOffer } from './missions.js';
 
@@ -52,9 +52,9 @@ export function step(real) {
     G.t += dt; U.time.value = G.t; G.hour = (G.hour + dt / 50 * (playing ? 1 : 0)) % 24; if (playing && Math.floor(G.hour) !== G.lastHour) { if (G.lastHour !== undefined) { sfx('bell', { x: -36, z: -36 }, 0.9); G.collection(); } G.lastHour = Math.floor(G.hour); }
     readInput(); if (playing && G.talking) { // under samtale betyr E, mellomrom og klikk «neste», ikke hopp eller rop
       I.fire = false; if (tap('use') || tap('jump') || (tap('click') && !G.touch)) I.hit.add('next'); for (const k of ['fire', 'use', 'jump', 'click']) I.hit.delete(k); }
-    if (playing) { if (tap('pause') || tap('map')) { pause(); endInput(); return; } updatePlayer(dt); }
+    if (playing) { if (tap('pause') || tap('map')) { pause(); endInput(); return; } if (G.hold && !G.over) G.hold(dt); else updatePlayer(dt); }
     updatePeople(dt); if (!G.inside) updateCars(dt); updateShots(dt); updateProps(dt); updateParticles(dt); if (playing) { updateMissions(dt); updateInterior(dt); updateActivities(dt); } updateChurch(dt); G.warm -= dt;
-    if (playing) { updateCamera(real); updateHud(real); } else { const a = G.t * 0.05 + 0.75; G.camera.position.set(-36 + Math.sin(a) * 78, 30 + Math.sin(a * 0.7) * 7, -20 + Math.cos(a) * 78); G.camera.lookAt(-36 + Math.cos(a) * 8, 17, -24); G.cam.yaw = a + Math.PI; }
+    if (playing) { if (G.view) G.view(real); else updateCamera(real); updateHud(real); } else { const a = G.t * 0.05 + 0.75; G.camera.position.set(-36 + Math.sin(a) * 78, 30 + Math.sin(a * 0.7) * 7, -20 + Math.cos(a) * 78); G.camera.lookAt(-36 + Math.cos(a) * 8, 17, -24); G.cam.yaw = a + Math.PI; }
     updateWeather(); updateSky(playing ? G.focus : { x: -36, z: 0 }); updateWorldLights(); lights(dt); renderPeople(); drawShots(); renderCars(); flushPeople();
   }
   updateAudio(); endInput();
@@ -67,7 +67,7 @@ function watchFps(raw) { if (q.has('q') || document.hidden || G.mode !== 'play')
 
 // ---------- Menyer ----------
 function play(resume) { initAudio(); G.mode = 'play'; document.body.classList.add('playing'); for (const e of document.querySelectorAll('.panel')) e.classList.remove('on'); lock(canvas); if (!resume) { setStation(-1); G.cam.yaw = 0; G.cam.pitch = 0.1; G.player.h = 0; G.warm = 2; unlocks(); spawnBus(); if (G.save.mission === 0) toast('Nådevik, Norge', 'Byen er åpen. Gå til den rosa markøren når du vil ha et oppdrag.', 6500); } }
-function pause() { G.mode = 'pause'; document.exitPointerLock?.(); $('pause').classList.add('on'); const n = missionInfo(); $('pstat').textContent = `${rank(G.save.points)} · ${G.save.points} nåde · kr ${G.save.kr} · ${members()} i menigheten · ${G.save.books.length}/${books.length} gullsalmebøker`; $('pmis').textContent = n.active ? `Oppdrag: ${n.active.name}` : n.next ? `Neste oppdrag: ${n.next.name}` : 'Alle oppdrag fullført. Gå i fred.'; $('abort').hidden = !n.active; drawBigMap($('bigmap'), true); writeSave(); }
+function pause() { G.mode = 'pause'; document.exitPointerLock?.(); $('pause').classList.add('on'); const n = missionInfo(); $('pstat').textContent = `${rank(G.save.points)} · ${G.save.points} nåde · kr ${G.save.kr} · ${members()} i menigheten · ${G.save.books.length}/${books.length} gullsalmebøker`; $('pmis').textContent = n.active ? `${n.side ? 'Pågår' : 'Oppdrag'}: ${n.active.name}` : n.next ? `Neste oppdrag: ${n.next.name}` : 'Alle oppdrag fullført. Gå i fred.'; $('abort').hidden = !n.active; $('abort').textContent = n.side ? 'Avslutt aktiviteten' : 'Avbryt oppdrag'; drawBigMap($('bigmap'), true); writeSave(); }
 const GOODS = [['🧇', '10 vafler', 'Med brunost og syltetøy', 40, () => (G.save.waffles += 10)], ['🥞', 'Svele med smør', 'Full tro, umiddelbart', 30, () => (G.hp = 100)], ['🚀', '1 amen', 'Til Amen-bazookaen', 120, () => (G.save.booms += 1)], ['🕯️', 'Avlatsbrev', 'Fjerner all synd. Luther er skuffet.', 95, () => { G.sin = 0; }]];
 // Varene er knapper ved kassen.
 G.goods = (list = GOODS) => list.map(([ic, n, d, kr, fn]) => ({ label: `${ic} ${n}`, sub: kr ? `${kr} kr` : 'gratis', fn: () => { if (G.save.kr < kr) { popup('Ikke nok kollekt. Litt pilegrimstaxi?', '#ff9f9f'); sfx('fail'); return; } G.save.kr -= kr; const r = fn(); sfx('coin'); popup(typeof r === 'string' ? r : d, '#9dffb0'); writeSave(); } }));
@@ -85,5 +85,5 @@ function ui() {
 }
 setInterval(() => { if (G.mode === 'play') writeSave(); }, 15000);
 // Krok for testene i test/smoke.mjs.
-window.__gta = { G, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: () => composer.render(), STATIONS, addPeople: makePerson, organ, chart, press, HYMNS, members, doors, enterRoom, leaveRoom, rooms, randomLook, LOOKS, figureLoad, nowPlaying, audioLevel, initAudio };
+window.__gta = { G, side, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: () => composer.render(), STATIONS, addPeople: makePerson, organ, chart, press, HYMNS, members, doors, enterRoom, leaveRoom, rooms, randomLook, LOOKS, figureLoad, nowPlaying, audioLevel, initAudio };
 boot();
