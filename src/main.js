@@ -16,6 +16,9 @@ import { initAudio, updateAudio, setStation, sfx, STATIONS, holdAudio, nowPlayin
 import { initChurch, updateChurch, spawnBus, members } from './church.js';
 import { initInterior, updateInterior, enterRoom, leaveRoom, rooms } from './interior.js';
 import './missions2.js';
+import { initStory, updateStory } from './story.js';
+import { initCompanion, updateCompanion } from './companion.js';
+import { initFx, updateFx } from './fx.js';
 import { initActivities, updateActivities, side } from './activities.js';
 import { initOrgan, updateOrgan, organ, chart, press, HYMNS } from './organ.js';
 import { updateMissions, missionInfo, abortMission, unlocks, MISSIONS, startMission, initOffer } from './missions.js';
@@ -36,7 +39,7 @@ async function boot() {
   try { G.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { $('loading').textContent = 'Nettleseren din støtter ikke WebGL. Prøv en nyere Chrome, Edge, Firefox eller Safari.'; return; }
   const r = G.renderer; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.95; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
   G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 4000);
-  initSky(); buildWorld(); initParticles(); initWeather(); initFigures(); initCars(); initParking(); initPlayer(); initHud(); initInput(canvas); initChurch(); initInterior(); initActivities(); initOrgan(); initOffer();
+  initSky(); buildWorld(); initParticles(); initWeather(); initFigures(); initCars(); initParking(); initPlayer(); initHud(); initInput(canvas); initChurch(); initInterior(); initActivities(); initStory(); initCompanion(); initFx(); initOrgan(); initOffer();
   head = new THREE.SpotLight(0xffedc4, 0, 60, 0.55, 0.7, 1.1); G.scene.add(head, head.target); flash = new THREE.PointLight(0xffd890, 0, 60, 1.4); G.scene.add(flash);
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); composer = new EffectComposer(r, rt); composer.addPass(new RenderPass(G.scene, G.camera)); bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.36, 0.5, 1.45); composer.addPass(bloom); composer.addPass(new OutputPass());
   initBigMap($('bigmap')); addEventListener('resize', resize); resize(); updateWeather(); updateSky(G.player); updateWorldLights(); G.warm = 2; ui(); $('loading').remove(); $('title').classList.add('on'); if (!q.has('manual')) requestAnimationFrame(loop); window.__gta.ready = true;
@@ -53,7 +56,7 @@ export function step(real) {
     readInput(); if (playing && G.talking) { // under samtale betyr E, mellomrom og klikk «neste», ikke hopp eller rop
       I.fire = false; if (tap('use') || tap('jump') || (tap('click') && !G.touch)) I.hit.add('next'); for (const k of ['fire', 'use', 'jump', 'click']) I.hit.delete(k); }
     if (playing) { if (tap('pause') || tap('map')) { pause(); endInput(); return; } if (G.hold && !G.over) G.hold(dt); else updatePlayer(dt); }
-    updatePeople(dt); if (!G.inside) updateCars(dt); updateShots(dt); updateProps(dt); updateParticles(dt); if (playing) { updateMissions(dt); updateInterior(dt); updateActivities(dt); } updateChurch(dt); G.warm -= dt;
+    updatePeople(dt); if (!G.inside) updateCars(dt); updateShots(dt); updateProps(dt); updateParticles(dt); if (playing) { updateMissions(dt); updateInterior(dt); updateActivities(dt); updateStory(dt); updateCompanion(dt); } updateFx(dt); updateChurch(dt); G.warm -= dt;
     if (playing) { if (G.view) G.view(real); else updateCamera(real); updateHud(real); } else { const a = G.t * 0.05 + 0.75; G.camera.position.set(-36 + Math.sin(a) * 78, 30 + Math.sin(a * 0.7) * 7, -20 + Math.cos(a) * 78); G.camera.lookAt(-36 + Math.cos(a) * 8, 17, -24); G.cam.yaw = a + Math.PI; }
     updateWeather(); updateSky(playing ? G.focus : { x: -36, z: 0 }); updateWorldLights(); lights(dt); renderPeople(); drawShots(); renderCars(); flushPeople();
   }
