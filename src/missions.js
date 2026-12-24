@@ -27,6 +27,9 @@ const key = (k, t) => (G.touch ? t : `[${k}] ${t}`);
 const tick = () => { if (left !== null) { left -= G.dt; timer(Math.max(0, left)); if (left <= 0) throw new Fail('Tiden løp ut'); } };
 const bodilPos = { x: -34, z: -13.6 };
 
+export { Fail, say, mark, unmark, go, wait, npc, car, item, drop, key };
+export const setTime = (s) => { left = s; if (s === null) timer(null); }; // nedtelling. null slår den av
+
 // ---------- Oppdragene ----------
 export const MISSIONS = [
   { name: 'Kallet', desc: 'Biskop Bodil har ringt sju ganger. Kjør til Allmennkirken og hør hva hun vil.', sub: 'Alle begynner et sted', kr: 100, pts: 50, at: PLACES.home, *play() {
@@ -97,7 +100,7 @@ function openOffer(i = Math.min(G.save.mission, MISSIONS.length - 1)) {
   $('olist').textContent = ''; MISSIONS.forEach((q, k) => { if (k > G.save.mission || G.save.mission === 0) return; const b = document.createElement('button'); b.textContent = `${k < G.save.mission ? '✓ ' : ''}${q.name}`; b.className = k === i ? 'sel' : ''; b.onclick = () => openOffer(k); $('olist').append(b); });
 }
 export function initOffer() { $('oyes').onclick = () => { G.resume(); idle = null; startMission(chosen); }; $('ono').onclick = () => { G.resume(); popup('Kanskje senere', '#cdbfe0'); }; }
-function begin(gen, i) { end(); run = { gen, i }; G.mission = i; }
+export function begin(gen, i) { end(); run = { gen, i }; G.mission = i; }
 function end() { G.played = true; cleanup.forEach((f) => f()); cleanup = []; items.slice().forEach(drop); left = null; timer(null); objective(''); dialog(); G.talking = false; G.dlgT = 0; G.markers = []; G.target = null; G.onBless = G.onWaffle = G.onRam = G.onHitCar = null; run = null; G.mission = null; G.finale = null; }
 G.onOver = (cls) => { if (run && cls !== 'dopt') failWhy = cls === 'busted' ? 'Du ble tatt til skriftemål' : 'Du trengte en hvil'; };
 const next = () => (G.save.mission < MISSIONS.length ? MISSIONS[G.save.mission] : null);
