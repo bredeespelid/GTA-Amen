@@ -100,7 +100,7 @@ export const MOODS = {
 };
 function mood() {
   if (!['play', 'pause', 'shop'].includes(G.mode) || G.car || G.over) return null; if (G.finale) return 'kirke';
-  if (G.inside) return { church: 'kirke', chapel: 'kirke', home: 'stue', stue: 'stue' }[G.inside.id] || 'heis';
+  if (G.inside) return G.inside.music || 'heis';
   return G.sin >= 1 ? 'jakt' : G.hour < 6 || G.hour > 21.5 ? 'natt' : 'by';
 }
 export const nowPlaying = () => (cur ? cur.name : null);
