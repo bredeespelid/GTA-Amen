@@ -150,7 +150,7 @@ export function initSky() {
             if(uNight>.2) c+=aurora(d,NSTAR>1?h1(gl_FragCoord.xy):.5)*uNight*uNight*mix(1.-uCover*.93,1.35,uHeaven)*1.15;
           #endif
         }
-        if(d.y>.01){ vec2 q=d.xz/(d.y+.13); float n=SKN(q,uT*.0011,q*.11-uT*.0007), lo=mix(mix(.68,.26,uCover),.8,uHeaven), cl=smoothstep(lo,lo+.2,n);
+        if(d.y>.01){ vec2 q=d.xz/(d.y+.13); float n=SKN(q,uT*.0011,q*.11-uT*.0007), lo=mix(mix(.62,.26,uCover),.8,uHeaven), cl=smoothstep(lo,lo+.2,n);
           float n2=SKN((q+uSunDir.xz*.9),uT*.0011,(q+uSunDir.xz*.35)*.11-uT*.0007), sh=clamp((n-n2)*2.6+.5-cl*.12,0.,1.);
           vec3 dark=mix(uTop,uHor,.5)*mix(.82,1.1,uNight), lt=mix(uHor*.6+vec3(.42)*(1.-uNight),uSunCol*(1.-uNight*.8),.55)*mix(1.12,.5,uNight); vec3 cc=mix(dark,lt,sh)+uSunCol*pow(s,8.)*(1.-cl)*.9*(1.-uNight);
           cc=mix(cc,uHor*.8+vec3(.1)*(1.-uNight),uCover*.75-.2*uCover*sh); c=mix(c,cc,cl*smoothstep(.01,.2,d.y)*mix(.85,.6,uNight*(1.-uCover))); }

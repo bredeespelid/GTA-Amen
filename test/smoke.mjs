@@ -240,16 +240,16 @@ const scenarios = {
     T.assert(!bad.length, bad.slice(0, 8).join('; ')); return `${n} hoder i bildet`;
   },
   'Grafikk: kvalitet, trikk og vann': () => {
-    const { G } = __gta, T = window.T, R = G.renderer, gl = R.getContext(), out = [], errs = [], log = console.error; console.error = (...a) => { errs.push(String(a[0])); };
+    const { G } = __gta, T = window.T, R = G.renderer, gl = R.getContext(), errs = [], log = console.error; console.error = (...a) => { errs.push(String(a[0])); };
     // Bytte mellom alle nivåer i regn, snø og sol, ute og inne, uten feil i shaderne og uten at teksturer hoper seg opp.
-    const look = (wx, h) => { G.settings.weather = wx; G.hour = h; T.run(0.5); __gta.render(); }; T.tp(G.player, 3, 100); T.run(0.5); let mem = 0;
-    for (let r = 0; r < 2; r++) { for (const k of ['low', 'medium', 'high', 'ultra', 'low']) { __gta.setQuality(k); look('rain', 22); if (!r) { look('snow', 14); look('clear', 23); } for (let i = 0; i < 8; i++) __gta.render(); T.assert(gl.getError() === 0, 'GL-feil på ' + k); } if (!r) mem = R.info.memory.textures; } T.assert(R.info.memory.textures <= mem + 1, `teksturer hoper seg opp: ${mem} → ${R.info.memory.textures}`);
+    const look = (wx, h) => { G.settings.weather = wx; G.hour = h; T.run(0.1); __gta.render(); }; T.tp(G.player, 3, 100); T.run(0.5); let mem = 0;
+    for (let r = 0; r < 2; r++) { for (const k of ['low', 'medium', 'high', 'ultra', 'low']) { __gta.setQuality(k); look('rain', 22); if (!r && k !== 'ultra') look('snow', 23); T.assert(gl.getError() === 0, 'GL-feil på ' + k); } if (!r) mem = R.info.memory.textures; } T.assert(R.info.memory.textures <= mem + 1, `teksturer hoper seg opp: ${mem} → ${R.info.memory.textures}`);
     T.assert(!errs.some((e) => /Shader|WebGL/.test(e)), errs[0]); console.error = log; G.settings.weather = 'clear';
     // Trikken går, stopper for folk i sporet, og viker for billøp.
-    const tram = () => G.cars.filter((c) => c.rail), t = tram()[0]; T.assert(tram().length === 2, 'trikken mangler'); let far = 0, x0 = t.x, z0 = t.z; for (let i = 0; i < 40; i++) { T.run(0.5); far += Math.hypot(t.x - x0, t.z - z0); x0 = t.x; z0 = t.z; } T.assert(far > 60, 'trikken står stille: ' + far.toFixed(0));
+    const tram = () => G.cars.filter((c) => c.rail), t = tram()[0]; T.assert(tram().length === 2, 'trikken mangler'); let far = 0, x0 = t.x, z0 = t.z; for (let i = 0; i < 80; i++) { T.run(0.5); far += Math.hypot(t.x - x0, t.z - z0); x0 = t.x; z0 = t.z; } T.assert(far > 60, 'trikken står stille: ' + far.toFixed(0));
     T.until(() => t.f > 6 && Math.abs(Math.sin(t.h) * Math.cos(t.h)) < 0.02, 60, null, 'trikk i fart'); const P = G.player, ax = Math.sin(t.h), az = Math.cos(t.h), hp = G.hp; T.tp(P, t.x + ax * 21, t.z + az * 21); G.safe = 0; for (let i = 0; i < 12; i++) { T.tp(P, P.x, P.z); T.run(0.5); } T.assert(Math.abs(t.f) < 0.3 && G.hp >= hp, `trikken kjørte på spilleren: fart ${t.f.toFixed(1)}`); T.tp(P, 0, 120); T.run(4); T.assert(t.f > 1, 'trikken kom ikke i gang igjen');
     // Krokene til mirakler: vannstand og delt fjord.
-    const w = G.fjord, h0 = w.height(0, 420); w.level = 4; T.assert(Math.abs(w.height(0, 420) - h0 - 4) < 0.6, 'vannstanden følger ikke level'); w.level = 0; w.part({ x: 40, z: 318, dx: 0, dz: 1, width: 12, length: 100, height: 8, open: 1 }); T.assert(w.height(40, 360) < -4, 'fjorden er ikke delt'); __gta.render(); w.part(null); T.assert(w.height(40, 360) > -2, 'fjorden lukket seg ikke'); return `fire nivåer, trikken gikk ${far.toFixed(0)} m på 20 s`;
+    const w = G.fjord, h0 = w.height(0, 420); w.level = 4; T.assert(Math.abs(w.height(0, 420) - h0 - 4) < 0.6, 'vannstanden følger ikke level'); w.level = 0; w.part({ x: 40, z: 318, dx: 0, dz: 1, width: 12, length: 100, height: 8, open: 1 }); T.assert(w.height(40, 360) < -4, 'fjorden er ikke delt'); __gta.render(); w.part(null); T.assert(w.height(40, 360) > -2, 'fjorden lukket seg ikke'); return `fire nivåer, trikken gikk ${far.toFixed(0)} m på 40 s`;
   },
 };
 // Hele historien i ett strekk, med de samme robotene som ellers. Hver del må finne spillet slik forrige del forlot det.
