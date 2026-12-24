@@ -152,7 +152,7 @@ function patch(s) {
           ${o.ground === 1 ? `float s=up*(1.-gRut*.93)*(.45+.55*smoothstep(.28,.6,n0.r+n0.g*.3)); ${L ? 'float cr=texture2D(uNoise,wP.xz*.13).g; s*=.72+.5*cr;' : ''}` : o.ground ? 'float s=up*(.86+.14*n0.g);' : 'float s=up;'}
           gSnow=clamp(uSnow*uSnA*s,0.,1.); vec3 sc=vec3(.71,.77,.86)*(.93+.1*n0.r);
           diffuseColor.rgb=mix(diffuseColor.rgb,sc,gSnow); }` : ''}
-        ${o.ground && (L || o.ground < 3) ? `if(uSnow+uWet>.01){ float pn=texture2D(uNoise,wP.xz*.037+.3).r, pud=smoothstep(.56,.68,pn${o.ground === 3 ? '-.1' : ''}); gWet=wN.y*max(uWet*(.55+.45*pud),uSnow*gRut*.62); diffuseColor.rgb*=1.-gWet*(.42+.2*pud*uWet); gWet*=1.-gSnow; }` : 'diffuseColor.rgb*=1.-uWet*.12;'}
+        ${o.ground && (L || o.ground < 3) ? `if(uSnow+uWet>.01){ float pn=${L ? 'texture2D(uNoise,wP.xz*.037+.3).r' : 'n0.r'}, pud=smoothstep(.56,.68,pn${o.ground === 3 ? '-.1' : ''}); gWet=wN.y*max(uWet*(.55+.45*pud),uSnow*gRut*.62); diffuseColor.rgb*=1.-gWet*(.42+.2*pud*uWet); gWet*=1.-gSnow; }` : 'diffuseColor.rgb*=1.-uWet*.12;'}
       }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       if(uOut>.5){

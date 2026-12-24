@@ -118,12 +118,13 @@ export const books = [];
 export const props = []; const propHash = new Map(), flying = [];
 // Deler en stor statisk mesh i ruter på 260 m som deler de samme punktene. Da tegnes bare det som er i bildet,
 // og skyggepasset tar bare med det som er nær. skip: trekanter som aldri synes.
+export const tileList = [];
 function tiles(mesh, skip) {
   const g = mesh.geometry, ix = g.index.array, p = g.attributes.position.array, cells = new Map(), K = 260;
   for (let i = 0; i < ix.length; i += 3) { const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3, x = (p[a] + p[b] + p[c]) / 3, z = (p[a + 2] + p[b + 2] + p[c + 2]) / 3; if (skip && skip(x, z)) continue; const k = ix.length < 9000 ? 0 : Math.round(x / K) * 100 + Math.round(z / K); let l = cells.get(k); if (!l) cells.set(k, (l = [])); l.push(ix[i], ix[i + 1], ix[i + 2]); }
   const out = new THREE.Group(); for (const l of cells.values()) {
     const q = new THREE.BufferGeometry(), box = new THREE.Box3(), v = new THREE.Vector3(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(l); for (const i of l) box.expandByPoint(v.fromArray(p, i * 3)); q.boundingBox = box; q.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    const m = new THREE.Mesh(q, mesh.material); m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; m.matrixAutoUpdate = false; out.add(m); }
+    const m = new THREE.Mesh(q, mesh.material); m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; m.matrixAutoUpdate = false; out.add(m); tileList.push(m); }
   return out;
 }
 export function makeInst(geo, mat, list, shadow = true) {

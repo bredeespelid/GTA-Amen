@@ -4,6 +4,7 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { G, clamp, smooth } from './util.js';
 import { U, quality } from './shade.js';
 import { grade } from './gfx.js';
+import { tileList } from './world.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
 // Solstråler: ett lite pass (en firedel av bredden) som drar lyset nær sola utover. Bare høy og ultra, og bare når sola er i bildet.
@@ -43,7 +44,7 @@ const v = new THREE.Vector3(), d = new THREE.Vector3();
 // ---------- Speilbilde ----------
 // Ett tegnepass fra et speilvendt kamera, i liten oppløsning. Det brukes av våt asfalt (plan y = 0,05) eller av fjorden (vannflata),
 // aldri begge på en gang. Bare det som er merket userData.mirror tegnes: byen, bilene, folk, himmelen og lysene.
-let rt = null, active = 0; const cam = new THREE.PerspectiveCamera(), n = new THREE.Vector3(0, 1, 0), pw = new THREE.Vector3(), t = new THREE.Vector3(), up = new THREE.Vector3(), rot = new THREE.Matrix4(), plane = new THREE.Plane(), clip = new THREE.Vector4(), qv = new THREE.Vector4(), hidden = [];
+let rt = null, active = 0, skip = false; const cam = new THREE.PerspectiveCamera(), n = new THREE.Vector3(0, 1, 0), pw = new THREE.Vector3(), t = new THREE.Vector3(), up = new THREE.Vector3(), rot = new THREE.Matrix4(), plane = new THREE.Plane(), clip = new THREE.Vector4(), qv = new THREE.Vector4(), hidden = [];
 export const mirrorInfo = () => ({ on: active, w: rt ? rt.width : 0, h: rt ? rt.height : 0 });
 export function freeMirror() { if (rt) { rt.dispose(); rt = null; } active = 0; U.mirrorOn.value = 0; U.mirror.value = blank; }
 const blank = U.mirror.value;
@@ -55,6 +56,7 @@ export function renderMirror() {
     if (mode === 2 && p.y < 6 && U.level.value < 0.9) { const x = p.x + t.x * 90, z = p.z + t.z * 90; if (Math.max(Math.abs(x), Math.abs(z)) < 285 && wet) mode = 1; else if (Math.max(Math.abs(x), Math.abs(z)) < 285) mode = 0; } // ser inn mot byen
   }
   if (!mode) { if (active) { active = 0; U.mirrorOn.value = 0; } return; }
+  if (q.lv < 2 && active === mode && (skip = !skip)) return; // middels: annethvert bilde. Matrisen hører til bildet, så speilingen ligger likevel riktig
   const r = G.renderer, w = Math.max(8, Math.round(r.domElement.width * q.mirror)), h = Math.max(8, Math.round(r.domElement.height * q.mirror));
   if (!rt) rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); else if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
   const y0 = mode === 1 ? 0.05 : -0.9 + U.level.value; if (p.y < y0 + 0.05) { U.mirrorOn.value = active = 0; return; }
@@ -63,6 +65,7 @@ export function renderMirror() {
   plane.setFromNormalAndCoplanarPoint(n, pw.set(0, y0 - 0.12, 0)).applyMatrix4(cam.matrixWorldInverse); clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const P = cam.projectionMatrix, e = P.elements; // skrått nærplan: ingenting under flata kommer med
   qv.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); clip.multiplyScalar(2 / clip.dot(qv)); e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1; e[14] = clip.w; cam.projectionMatrixInverse.copy(P).invert();
   for (const o of G.scene.children) if (o.visible && !o.isLight && !o.userData.mirror) { o.visible = false; hidden.push(o); }
+  const reach = mode === 1 ? 170 : 420; for (const o of tileList) if (o.visible) { const b = o.geometry.boundingSphere; if (Math.hypot(b.center.x - p.x, b.center.z - p.z) - b.radius > reach) { o.visible = false; hidden.push(o); } } // det som er langt unna, blir bare et par piksler
   const sh = r.shadowMap.autoUpdate, old = r.getRenderTarget(); r.shadowMap.autoUpdate = false; U.mirrorOn.value = 0; U.mirror.value = blank;
   r.setRenderTarget(rt); r.clear(); r.render(G.scene, cam); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; for (const o of hidden) o.visible = true; hidden.length = 0; active = mode; U.mirror.value = rt.texture; U.mirrorOn.value = mode;
 }
