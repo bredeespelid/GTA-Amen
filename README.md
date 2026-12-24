@@ -22,7 +22,7 @@ Innhold: 12 oppdrag, 8 bilmodeller, 4 våpen, 4 radiokanaler, 24 gullsalmebøker
 
 Oppdrag er frivillige. Still deg i den rosa markøren, trykk E, og velg **Godta** eller **Avslå**. Fullførte oppdrag kan spilles om igjen for halv belønning.
 
-Gå rett mot en dør for å gå inn, og ut igjen på samme måte. Du kan gå inn i kirken, stavkirken, bedehuset, butikkene, Kollektivet (sov, bytt klær, stek vafler), hotellene, Mammon Tower, omsorgssenteret og alle trehusene. Kontor- og leilighetsblokkene er låst.
+Gå rett mot en dør for å gå inn, og ut igjen på samme måte. Hver butikk, hvert hotell og hver kirke har sitt eget rom, og trehusene har seks typer hjem med hver sin beboer. Kontor- og leilighetsblokkene er låst.
 
 ## Musikk
 
@@ -96,7 +96,8 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/missions.js` | Oppdrag, dialog, taxi, samleobjekter |
 | `src/activities.js`, `side.js`, `waffles.js`, `race.js`, `fishing.js` | Sideaktivitetene |
 | `src/organ.js` | Orgelspillet |
-| `src/interior.js` | Dører og rom |
+| `src/interior.js` | Dører, inn og ut |
+| `src/rooms.js`, `roomkit.js` | Rommene og møblene |
 | `src/church.js` | Menighet og oppgraderinger |
 | `src/figure.js` | Tegner og beveger menneskene |
 | `src/audio.js` | Lydeffekter og radio, alt syntetisert |
