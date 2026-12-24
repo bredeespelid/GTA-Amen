@@ -17,7 +17,7 @@ import { initChurch, updateChurch, spawnBus, members } from './church.js';
 import { initInterior, updateInterior, enterRoom, leaveRoom, rooms } from './interior.js';
 import './missions2.js';
 import { initStory, updateStory } from './story.js';
-import { initCompanion, updateCompanion } from './companion.js';
+import { initCompanion, updateCompanion, bondLine, companion } from './companion.js';
 import { initFx, updateFx } from './fx.js';
 import { initActivities, updateActivities, side } from './activities.js';
 import { initOrgan, updateOrgan, organ, chart, press, HYMNS } from './organ.js';
@@ -70,7 +70,7 @@ function watchFps(raw) { if (q.has('q') || document.hidden || G.mode !== 'play')
 
 // ---------- Menyer ----------
 function play(resume) { initAudio(); G.mode = 'play'; document.body.classList.add('playing'); for (const e of document.querySelectorAll('.panel')) e.classList.remove('on'); lock(canvas); if (!resume) { setStation(-1); G.cam.yaw = 0; G.cam.pitch = 0.1; G.player.h = 0; G.warm = 2; unlocks(); spawnBus(); if (G.save.mission === 0) toast('Nådevik, Norge', 'Byen er åpen. Gå til den rosa markøren når du vil ha et oppdrag.', 6500); } }
-function pause() { G.mode = 'pause'; document.exitPointerLock?.(); $('pause').classList.add('on'); const n = missionInfo(); $('pstat').textContent = `${rank(G.save.points)} · ${G.save.points} nåde · kr ${G.save.kr} · ${members()} i menigheten · ${G.save.books.length}/${books.length} gullsalmebøker`; $('pmis').textContent = n.active ? `${n.side ? 'Pågår' : 'Oppdrag'}: ${n.active.name}` : n.next ? `Neste oppdrag: ${n.next.name}` : 'Alle oppdrag fullført. Gå i fred.'; $('abort').hidden = !n.active; $('abort').textContent = n.side ? 'Avslutt aktiviteten' : 'Avbryt oppdrag'; drawBigMap($('bigmap'), true); writeSave(); }
+function pause() { G.mode = 'pause'; document.exitPointerLock?.(); $('pause').classList.add('on'); const n = missionInfo(); $('pstat').textContent = `${rank(G.save.points)} · ${G.save.points} nåde · kr ${G.save.kr} · ${members()} i menigheten · ${G.save.books.length}/${books.length} gullsalmebøker`; $('pbond').textContent = bondLine(); $('pmis').textContent = n.active ? `${n.side ? 'Pågår' : 'Oppdrag'}: ${n.active.name}` : n.next ? `Neste oppdrag: ${n.next.name}` : 'Alle oppdrag fullført. Gå i fred.'; $('abort').hidden = !n.active; $('abort').textContent = n.side ? 'Avslutt aktiviteten' : 'Avbryt oppdrag'; drawBigMap($('bigmap'), true); writeSave(); }
 const GOODS = [['🧇', '10 vafler', 'Med brunost og syltetøy', 40, () => (G.save.waffles += 10)], ['🥞', 'Svele med smør', 'Full tro, umiddelbart', 30, () => (G.hp = 100)], ['🚀', '1 amen', 'Til Amen-bazookaen', 120, () => (G.save.booms += 1)], ['🕯️', 'Avlatsbrev', 'Fjerner all synd. Luther er skuffet.', 95, () => { G.sin = 0; }]];
 // Varene er knapper ved kassen.
 G.goods = (list = GOODS) => list.map(([ic, n, d, kr, fn]) => ({ label: `${ic} ${n}`, sub: kr ? `${kr} kr` : 'gratis', fn: () => { if (G.save.kr < kr) { popup('Ikke nok kollekt. Litt pilegrimstaxi?', '#ff9f9f'); sfx('fail'); return; } G.save.kr -= kr; const r = fn(); sfx('coin'); popup(typeof r === 'string' ? r : d, '#9dffb0'); writeSave(); } }));
@@ -88,5 +88,5 @@ function ui() {
 }
 setInterval(() => { if (G.mode === 'play') writeSave(); }, 15000);
 // Krok for testene i test/smoke.mjs.
-window.__gta = { G, side, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: () => composer.render(), STATIONS, addPeople: makePerson, organ, chart, press, HYMNS, members, doors, enterRoom, leaveRoom, rooms, randomLook, LOOKS, figureLoad, nowPlaying, audioLevel, initAudio };
+window.__gta = { G, side, companion, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: () => composer.render(), STATIONS, addPeople: makePerson, organ, chart, press, HYMNS, members, doors, enterRoom, leaveRoom, rooms, randomLook, LOOKS, figureLoad, nowPlaying, audioLevel, initAudio };
 boot();

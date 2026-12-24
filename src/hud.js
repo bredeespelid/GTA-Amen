@@ -27,11 +27,12 @@ export const timer = (s) => { $('timer').textContent = s === null ? '' : `${Math
 let want = null, shown = '', chosen = null;
 export const prompt = (t) => { want = t ? { text: t } : null; };
 export const hasPrompt = () => !!want;
-export function choose(list, title = '') {
-  want = { list, title }; if (chosen === null) return; const o = list.find((q) => q.label === chosen); chosen = null; if (o && !o.off) o.fn();
+// talk: svarene i en samtale vises selv om G.talking er på.
+export function choose(list, title = '', talk = false) {
+  want = { list, title, talk }; if (chosen === null) return; const o = list.find((q) => q.label === chosen); if (!o) return; chosen = null; if (!o.off) o.fn();
 }
 function drawPrompt() {
-  const e = $('prompt'), sig = !want || G.talking ? '' : want.text ? want.text : want.title + want.list.map((o) => `${o.label}|${o.sub}|${o.off}`).join('#'); if (!want?.list) chosen = null; if (sig === shown) return; shown = sig; e.textContent = ''; e.className = ''; if (!sig) return;
+  const e = $('prompt'), sig = !want || (G.talking && !want.talk) ? '' : want.text ? want.text : want.title + want.list.map((o) => `${o.label}|${o.sub}|${o.off}`).join('#'); chosen = null; if (sig === shown) return; shown = sig; e.textContent = ''; e.className = ''; if (!sig) return;
   const button = (label, sub, k, fn, off) => { const b = document.createElement('button'), s = document.createElement('span'); s.textContent = label; if (k && !G.touch) { const q = document.createElement('kbd'); q.textContent = k; b.append(q); } b.append(s); if (sub) { const m = document.createElement('small'); m.textContent = sub; b.append(m); } b.disabled = !!off; b.addEventListener('pointerdown', (v) => { v.preventDefault(); fn(); }); e.append(b); };
   if (want.text) {
     const t = want.text, act = /\[F\]|«Bil»|^Gå ut av bilen/.test(t) ? 'enter' : /\[E\]|«Bruk»/.test(t) ? 'use' : null, label = t.replace(/\[\w\]|«Bil»:?|«Bruk»:?/g, '').trim();

@@ -31,7 +31,7 @@ export function enterCar(c) {
   c.driver = 'player'; c.ai = null; c.left = undefined; p.car = c; p.pose = 'sit'; p.vx = p.vz = 0; const b = G.duo[1 - G.active]; if (dist(b, p) < 30 && b.state !== 'fall') { b.car = c; b.dance = 0; } sfx('door'); G.cam.idle = 2; setStation(G.radio); if (G.radio >= 0) toast(STATIONS[G.radio].name, STATIONS[G.radio].sub, 2600); G.onEnter?.(c);
 }
 export function leaveCar(force) {
-  const c = G.car, p = G.player; if (!c) return; const s = Math.sin(c.h), k = Math.cos(c.h); c.driver = null; c.left = 60; c.thr = c.brk = 0; c.hand = true;
+  const c = G.car, p = G.player; if (!c) return; const s = Math.sin(c.h), k = Math.cos(c.h); c.auto = c.route = null; c.driver = null; c.left = 60; c.thr = c.brk = 0; c.hand = true;
   const put = (q, sides) => { q.car = null; q.pose = null; for (const e of [...sides, 0]) { q.x = c.x + (e ? k * e * (c.T.W / 2 + 0.6) : -s * (c.T.L / 2 + 0.7)); q.z = c.z - (e ? s * e * (c.T.W / 2 + 0.6) : k * (c.T.L / 2 + 0.7)); if (!blocked(q.x, q.z)) break; } q.y = Math.max(groundH(q.x, q.z), c.y); q.vx = c.vx * 0.4; q.vz = c.vz * 0.4; q.vy = 0; q.h = c.h; };
   put(p, [1, -1]); const b = G.duo[1 - G.active]; if (b.car === c) put(b, [-1, 1]); sfx('door'); setStation(G.ears ?? -1);
   if (!force && Math.abs(c.f) > 11) { p.state = 'fall'; p.timer = 1.1; p.vx = c.vx * 0.7; p.vz = c.vz * 0.7; p.vy = 2; G.hurt(Math.abs(c.f)); }
@@ -95,7 +95,7 @@ export function updatePlayer(dt) {
   if (tap('swap')) { const b = G.duo[1 - G.active]; if (b.car === p.car && b.state !== 'fall' && p.state !== 'fall') { G.active = 1 - G.active; const n = G.player; if (n.car) { n.pose = 'sit'; } n.state = 'idle'; toast(n.name, n.name === 'Jonas' ? 'Lovsangsleder med førerkort klasse B' : 'Dirigent, dåpsansvarlig, best bak rattet', 2200); sfx('ui'); } }
   const c = G.car;
   if (c) {
-    if (tap('enter')) { leaveCar(); return; } if (tap('radio')) { G.radio = G.radio + 1 >= STATIONS.length ? -1 : G.radio + 1; setStation(G.radio); toast(G.radio < 0 ? 'Radio av' : STATIONS[G.radio].name, G.radio < 0 ? 'Stille bønn' : STATIONS[G.radio].sub, 2200); }
+    if (tap('enter')) { if (c.auto && Math.abs(c.f) > 3) c.route.stop = true; else leaveCar(); return; } if (tap('radio')) { G.radio = G.radio + 1 >= STATIONS.length ? -1 : G.radio + 1; setStation(G.radio); toast(G.radio < 0 ? 'Radio av' : STATIONS[G.radio].name, G.radio < 0 ? 'Stille bønn' : STATIONS[G.radio].sub, 2200); }
     c.thr = I.gas; c.brk = I.brake; c.hand = I.hand; c.str = clamp(I.x, -1, 1); p.x = c.x; p.y = c.y; p.z = c.z; p.h = c.h; const b = G.duo[1 - G.active]; if (b.car === c) { b.x = c.x; b.y = c.y; b.z = c.z; }
     G.cool -= dt; if ((tap('horn') || tap('fire') || tap('click') && !G.touch) && G.cool <= 0) hallelujah(c.x, c.z, c.h, true);
   } else {
@@ -103,7 +103,7 @@ export function updatePlayer(dt) {
     const near = nearestCar(p, 3.2); G.nearCar = near;
     if (tap('enter') && near && p.state !== 'fall' && near.driver !== 'mammon' && !near.locked) { enterCar(near); return; }
     if (p.state === 'fall') { p.tilt = damp(p.tilt, 1, 9, dt); if (p.grounded) { p.vx *= 0.93; p.vz *= 0.93; p.timer -= dt; } if (p.timer <= 0) p.state = 'up'; } else if (p.state === 'up') { p.tilt = damp(p.tilt, 0, 7, dt); p.vx = p.vz = 0; if (p.tilt < 0.05) { p.tilt = 0; p.state = 'idle'; G.safe = Math.max(G.safe, 1); } } else {
-      const m = Math.min(1, Math.hypot(I.x, I.y)), wet = p.y < -0.7, sp = m * (I.run ? 8.4 : 5) * (wet ? 0.5 : 1); if (m > 0.1) { const a = cam.yaw + Math.atan2(-I.x, I.y); p.vx = damp(p.vx, Math.sin(a) * sp, 11, dt); p.vz = damp(p.vz, Math.cos(a) * sp, 11, dt); if (p.aim <= 0) p.h = dampAngle(p.h, a, 12, dt); p.dance = 0; } else { p.vx = damp(p.vx, 0, 13, dt); p.vz = damp(p.vz, 0, 13, dt); }
+      const m = Math.min(1, Math.hypot(I.x, I.y)), wet = p.y < -0.7, sp = m * (I.run ? 8.4 : G.stroll ? 2.5 : 5) * (wet ? 0.5 : 1); if (m > 0.1) { const a = cam.yaw + Math.atan2(-I.x, I.y); p.vx = damp(p.vx, Math.sin(a) * sp, 11, dt); p.vz = damp(p.vz, Math.cos(a) * sp, 11, dt); if (p.aim <= 0) p.h = dampAngle(p.h, a, 12, dt); p.dance = 0; } else { p.vx = damp(p.vx, 0, 13, dt); p.vz = damp(p.vz, 0, 13, dt); }
       if (tap('jump') && p.grounded) { p.vy = 7.4; p.grounded = false; sfx('jump'); } fire(dt);
     }
     moveBody(p, dt); if (p.y < WATER - 1.0) G.baptize();
@@ -116,7 +116,7 @@ export function updatePlayer(dt) {
 const look = new THREE.Vector3(), pos = new THREE.Vector3(), tgt = new THREE.Vector3(); let fov = 62, sY = 0;
 export function updateCamera(dt) {
   const cam = G.cam, c = G.car, p = G.focus, s = G.settings.sens * 0.0024; if (I.dx || I.dy) { cam.yaw -= I.dx * s; cam.pitch = clamp(cam.pitch + I.dy * s, -0.45, 1.15); cam.idle = 0; } else cam.idle += dt;
-  if (c && cam.idle > 0.9 && Math.hypot(c.vx, c.vz) > 2.5) { const v = c.f < -1 ? c.h : Math.atan2(c.vx, c.vz) * 1; cam.yaw = dampAngle(cam.yaw, c.h + wrap(v - c.h) * 0.45, 3.4, dt); cam.pitch = damp(cam.pitch, 0.16 + (c.T.H - 1.4) * 0.11, 2, dt); }
+  if (c && cam.idle > (c.auto ? 3.5 : 0.9) && Math.hypot(c.vx, c.vz) > 2.5) { const v = c.f < -1 ? c.h : Math.atan2(c.vx, c.vz) * 1; cam.yaw = dampAngle(cam.yaw, c.h + wrap(v - c.h) * 0.45, 3.4, dt); cam.pitch = damp(cam.pitch, 0.16 + (c.T.H - 1.4) * 0.11, 2, dt); }
   const sp = c ? Math.abs(c.f || 0) : 0, want = c ? c.T.L * 1.15 + 2 + sp * 0.035 : p.aim > 0 ? 3.5 : 4.9; cam.dist = damp(cam.dist, want, 6, dt); const cp = Math.cos(cam.pitch), fx = Math.sin(cam.yaw) * cp, fz = Math.cos(cam.yaw) * cp, fy = -Math.sin(cam.pitch);
   sY = Math.abs(p.y - sY) > 6 ? p.y : damp(sY, p.y, 14, dt); const side = c ? 0 : p.aim > 0 ? 0.6 : 0.32; tgt.set(p.x - Math.cos(cam.yaw) * side, sY + (c ? c.T.H * 1.25 + 0.15 : 1.62), p.z + Math.sin(cam.yaw) * side);
   let d = cam.dist; for (let i = 1; i <= 14; i++) { const k = (i / 14) * cam.dist, x = tgt.x - fx * k, z = tgt.z - fz * k, y = tgt.y - fy * k; if (blocked(x, z, y) || blocked(x + 0.25, z, y) || blocked(x, z + 0.25, y) || (G.inside && y > G.inside.H - 0.2) || y < groundH(x, z) + 0.25) { d = Math.max(0.6, k - 0.45); break; } }

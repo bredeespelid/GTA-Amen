@@ -134,7 +134,8 @@ export function updatePeople(dt) {
       if (G.sin < 1 || p.blessed) { p.kind = 'ped'; adopt(p); continue; }
       if (G.sin >= 3 && d < 22 && d > 5 && (p.throwT = (p.throwT ?? 1) - dt) < 0) { p.throwT = rand(1.8, 3.2); p.aim = 0.4; G.throwBook(p); }
       if (d < 1.4) sp = 0;
-    } else if (p.kind === 'duo') { // makkeren følger etter
+    } else if (p.kind === 'duo') { // makkeren følger etter. companion.js bestemmer hvordan
+      if (G.partnerStep) { G.partnerStep(p, dt); continue; }
       const o = G.player, m = dist(p, o); if (m > 40 && G.car) { p.car = G.car; p.pose = 'sit'; continue; } if (m > 40) { p.x = o.x - Math.sin(o.h) * 2; p.z = o.z - Math.cos(o.h) * 2; p.y = groundH(p.x, p.z); }
       if (m > 2.6) { tx = o.x; tz = o.z; sp = m > 6 ? 8 : m > 3.6 ? 5 : 2; }
     } else if (p.goal) { tx = p.goal.x; tz = p.goal.z; sp = p.goalSpeed || 3; if (Math.hypot(tx - p.x, tz - p.z) < (p.goalR || 1.2)) sp = 0; }
@@ -145,7 +146,7 @@ export function updatePeople(dt) {
     if (p.y < WATER - 1.3) { if (p.kind === 'ped' || p.kind === 'verge') G.people.splice(i, 1); }
   }
   // Folk skubber hverandre forsiktig unna.
-  const P = G.people; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j]; if (a.car || b.car) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d < 0.6 && d > 0.001 && Math.abs(a.y - b.y) < 1) { const m = (0.6 - d) / 2 / d; if (a !== G.player) { a.x -= dx * m; a.z -= dz * m; } if (b !== G.player) { b.x += dx * m; b.z += dz * m; } } }
+  const P = G.people; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j]; if (a.car || b.car || a.close || b.close) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d < 0.6 && d > 0.001 && Math.abs(a.y - b.y) < 1) { const m = (0.6 - d) / 2 / d; if (a !== G.player) { a.x -= dx * m; a.z -= dz * m; } if (b !== G.player) { b.x += dx * m; b.z += dz * m; } } }
 }
 export function adopt(p) { p.bi = clamp(Math.floor(p.x / 72 + 4), 0, 7); p.bj = clamp(Math.floor(p.z / 72 + 4), 0, 7); p.ci = Math.floor(rand(0, 4)); p.off = 26; p.dir = 1; p.pace = 1.4; p.base = 'walk'; }
 

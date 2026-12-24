@@ -47,6 +47,8 @@ export function sfx(name, src, vol = 1) {
     case 'win': [60, 64, 67, 72, 76, 79].forEach((m, i) => tone(t + i * 0.09, m, 0.7, 0.16 * v, { type: 'triangle', pluck: 1, rev: 1 })); choir(t + 0.6, [60, 67, 72, 76], 1.6, 0.16 * v); break;
     case 'fail': [60, 58, 55, 48].forEach((m, i) => tone(t + i * 0.22, m, 0.4, 0.16 * v, { type: 'triangle', rev: 1 })); break;
     case 'door': noise(t, 0.1, 0.45 * v, 300, { type: 'lowpass' }); tone(t, 0, 0.08, 0.2 * v, { f: 120, to: 60 }); break;
+    case 'klapp': noise(t, 0.07, 0.6 * v, 1700, { q: 0.6 }); noise(t + 0.012, 0.09, 0.3 * v, 900); break;
+    case 'hjerte': [76, 79, 84].forEach((m, i) => tone(t + i * 0.1, m, 0.9, 0.07 * v, { type: 'triangle', pluck: 1, rev: 1 })); break;
     case 'jump': tone(t, 0, 0.12, 0.08 * v, { f: 240, to: 380 }); break;
     case 'ui': tone(t, 79, 0.05, 0.06 * v, { type: 'triangle' }); break;
     case 'talk': tone(t, 58 + Math.random() * 9, 0.05, 0.05 * v, { type: 'triangle' }); break;
@@ -113,6 +115,11 @@ export function backing(id, i, delay, d) {
   if (!ctx) return; const t = ctx.currentTime + Math.max(0, delay);
   song(SONGS[id], i, (b, bar, e, r, q) => { if (e === 0) { for (const m of triad(r + (r < 45 ? 12 : 0), q)) tone(t, m, d * SONGS[id].bar * 1.9, 0.035, { type: 'triangle', a: 0.05, r: 0.1, out: fx, rev: 1 }); tone(t, r, d * 1.8, 0.22, { type: 'triangle', out: fx }); drum(t, 'k', fx); } else if (e % 1 === 0) drum(t, 'h', fx); });
 }
+// Tostemt duett: første linje av en salme. Gir lengden i sekunder.
+export function duet(id = 'grace', church = false) {
+  const s = SONGS[id], d = 60 / { grace: 96, saints: 190, glade: 104 }[id], end = { grace: 12, saints: 16, glade: 12 }[id]; if (!ctx || ctx.state !== 'running') return end * d; const t = ctx.currentTime + 0.1;
+  for (const [b, n, l] of s.on) { if (b >= end || !n) continue; const D = Math.min(l, end - b) * d * 0.94; choir(t + b * d, [n], D, 0.12); choir(t + b * d, [n - (l > 1 ? 5 : 4)], D, 0.08); if (church) organ(t + b * d, n - 12, D, 0.07, fx); } return end * d;
+}
 export function holdAudio(on) { if (ctx) on ? ctx.suspend() : ctx.resume(); }
 let st = -1, cur = null, stepI = 0, next = 0, gain;
 function track(T, vol) { // bytter låt med en myk overgang
@@ -123,7 +130,7 @@ export function setStation(i) { st = i; if (i >= 0) track(STATIONS[i], 0.55); el
 export const station = () => st;
 export function updateAudio() {
   if (!ctx) return; const t = ctx.currentTime, s = G.settings, quiet = G.mode === 'pause' ? 0.25 : 1;
-  master.gain.setTargetAtTime(s.volume * quiet, t, 0.05); music.gain.setTargetAtTime(s.music * (G.talking ? 0.45 : 1), t, 0.15); if (st < 0) { const m = mood(); track(m ? MOODS[m] : null, m === 'kirke' ? 0.75 : 0.6); }
+  master.gain.setTargetAtTime(s.volume * quiet, t, 0.05); music.gain.setTargetAtTime(s.music * (G.duet ? 0.1 : G.talking ? 0.45 : 1), t, 0.15); if (st < 0) { const m = mood(); track(m ? MOODS[m] : null, m === 'kirke' ? 0.75 : 0.6); }
   if (cur && gain && ctx.state === 'running') { const S = cur, d = 30 / S.bpm; if (next < t - 0.5) next = t + 0.05; while (next < t + 0.35) { S.step(next, stepI++, d, gain); next += d; } }
   const c = G.mode === 'play' ? G.car : null, set = (p, v, k = 0.06) => p.setTargetAtTime(v, t, k);
   if (c && c.hp > 0) { const f = Math.abs(c.f || 0), T = c.T; if (T.ev) { set(eng.o1.frequency, 90 + f * 15); set(eng.o2.frequency, 180 + f * 22); set(eng.f.frequency, 700 + f * 20); set(eng.g.gain, 0.018 + Math.min(f, 25) * 0.0012); } else { const g = T.vmax / 5, n = Math.min(4, Math.floor(f / g)), r = f / g - n, h = 42 + (0.35 * n + r * 1.35 + 0.3 + c.thr * 0.25) * (T.vmax > 45 ? 62 : 42); set(eng.o1.frequency, h); set(eng.o2.frequency, h * 0.5); set(eng.f.frequency, 260 + h * 4 + c.thr * 500); set(eng.g.gain, 0.07 + c.thr * 0.05); } } else set(eng.g.gain, 0);

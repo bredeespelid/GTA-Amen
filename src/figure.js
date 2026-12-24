@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { G, clamp } from './util.js';
+import { G, clamp, damp } from './util.js';
 import { Batch } from './gfx.js';
 import { groundH } from './world.js';
 
@@ -28,7 +28,7 @@ const THIGH = 0.42, SHIN = 0.4, FOOT = 0.07;
 // Felter i en positur: bein, knær, armer, albuer, utslag, helning, vridning, hode
 const LL = 0, LR = 1, KL = 2, KR = 3, AL = 4, AR = 5, EL = 6, ER = 7, ZL = 8, ZR = 9, LEAN = 10, TW = 11, HY = 12, HP = 13, FL = 14, FR = 15, N = 16;
 const q = new Float32Array(N), hash = (n) => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
-export const ACTS = ['phone', 'laugh', 'wave', 'look', 'talk'];
+export const ACTS = ['phone', 'laugh', 'wave', 'look', 'talk', 'sing', 'cold', 'lean', 'fold', 'nod'];
 // Skrittlengde i meter. Holder føttene i takt med farten.
 export const stride = (sp) => 0.5 + 0.14 * sp;
 export function actOf(p) {
@@ -47,9 +47,12 @@ function pose(p, t, sp) {
   } else { q[AL] += Math.sin(t * 1.3) * 0.03; q[AR] -= Math.sin(t * 1.3) * 0.03; q[LEAN] = Math.sin(t * 1.7) * 0.012; q[TW] = Math.sin(t * 0.4) * 0.05; }
   const act = k === 'idle' || (k === 'go' && sp < 2.4 && p.actT > 0) || (k === 'sit' && !p.car) ? actOf(p) : null; let mood = 0;
   if (act === 'phone') { q[AR] = -1.9; q[ER] = -2.1; q[ZR] = -0.12; q[HY] = -0.12; q[HP] = 0.08; } else if (act === 'laugh') { const s = Math.sin(t * 17); q[AL] = q[AR] = -0.45; q[EL] = q[ER] = -1.55; q[ZL] = q[ZR] = -0.22; q[LEAN] = -0.09 + s * 0.022; q[HP] = -0.24 + s * 0.05; mood = 2; } else if (act === 'wave') { q[AR] = -2.75; q[ER] = -0.35; q[ZR] = 0.32 + Math.sin(t * 11) * 0.3; mood = 1; } else if (act === 'look') q[HY] = Math.sin(t * 0.9) * 0.85; else if (act === 'talk') { q[AR] = -0.45 + Math.sin(t * 2.6) * 0.22; q[ER] = -1.1 + Math.sin(t * 3.7) * 0.3; q[AL] = -0.25; q[EL] = -0.75 + Math.sin(t * 2.1) * 0.25; q[HP] = Math.sin(t * 4.3) * 0.05; } else if (act === 'clap') { const s = Math.abs(Math.sin(t * 7)); q[AL] = q[AR] = -0.95; q[EL] = q[ER] = -0.8; q[ZL] = q[ZR] = -0.42 + s * 0.3; mood = 1; }
+  else if (act === 'sing') { const s = Math.sin(t * 2.1); q[AL] = -0.75 + s * 0.25; q[AR] = -0.75 - s * 0.25; q[ZL] = q[ZR] = 0.42; q[EL] = q[ER] = -0.7; q[HP] = -0.16; q[TW] = s * 0.12; mood = 2; } else if (act === 'cold') { const s = Math.sin(t * 31) * 0.02; q[AL] = q[AR] = -0.62; q[EL] = q[ER] = -1.75; q[ZL] = q[ZR] = -0.3 + s; q[LEAN] = 0.09 + s; q[HP] = 0.12; q[KL] = q[KR] = 0.12; } else if (act === 'fold') { q[AL] = -0.55; q[AR] = -0.62; q[EL] = -1.6; q[ER] = -1.55; q[ZL] = q[ZR] = -0.42; } else if (act === 'nod') q[HP] = 0.08 + Math.max(0, Math.sin(t * 6)) * 0.16;
+  else if (act === 'lean') { q[LEAN] = -0.12; q[LL] = 0.16; q[KL] = 0.02; q[LR] = -0.42; q[KR] = 1.05; q[AL] = q[AR] = -0.5; q[EL] = q[ER] = -1.6; q[ZL] = q[ZR] = -0.4; q[HP] = 0.06; }
   if (p.aim > 0) { q[AR] = -1.55 + (p.aimPitch || 0); q[ER] = -0.05; q[ZR] = 0; if (p.aimBoth) { q[AL] = -1.5; q[ZL] = -0.3; q[EL] = -0.3; } }
   if (p.shout > 0) { q[AL] = q[AR] = -2.5; q[ZL] = q[ZR] = 0.6; q[EL] = q[ER] = -0.1; mood = 2; }
   if (k === 'idle' && act !== 'look' && p !== G.player && G.player) { const dx = G.focus.x - p.x, dz = G.focus.z - p.z; if (dx * dx + dz * dz < 36) { let a = Math.atan2(dx, dz) - p.h; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.9) q[HY] = clamp(a, -1.1, 1.1); } }
+  if (p.gaze) { const dx = p.gaze.x - p.x, dz = p.gaze.z - p.z, a = Math.atan2(dx, dz) - p.h, w = Math.atan2(Math.sin(a), Math.cos(a)); p.gz = damp(p.gz || 0, Math.abs(w) < 2.1 && k !== 'fall' && k !== 'dance' ? clamp(w, -1.15, 1.15) : 0, 7, G.dt); q[HY] = p.gz; } else p.gz = 0;
   // Myk overgang når noen bytter fra én positur til en annen
   const key = k + (act || '') + (p.aim > 0 ? 'a' : '') + (p.shout > 0 ? 's' : ''); if (!p.j) { p.j = new Float32Array(N); p.from = new Float32Array(N); p.key = key; p.bt = 1; p.drawn = G.t; } if (key !== p.key) { p.from.set(p.j); p.key = key; p.bt = 0; }
   p.bt = G.t - p.drawn > 0.5 ? 1 : Math.min(1, p.bt + G.dt * 5.5); p.drawn = G.t; const e = p.bt * p.bt * (3 - 2 * p.bt); for (let i = 0; i < N; i++) p.j[i] = p.from[i] + (q[i] - p.from[i]) * e;
@@ -60,6 +63,14 @@ function limb(base, x, y, z, rx, rz, l1, bend, l2, r1, r2, c1, c2) { // etterlat
   T.makeRotationX(bend); T.setPosition(0, -l1, 0); A.multiply(T); put(caps, A, 0, -l2 / 2, 0, r2 * 2, l2 + r2, r2 * 2, c2);
 }
 const depth = (l, k, f) => THIGH * Math.cos(l) + SHIN * Math.cos(l + k) + FOOT + Math.abs(Math.sin(l + k + f)) * 0.09;
+
+// Strekker armen til et punkt i verden, så to hender kan møtes. grip: { s: -1 | 1, x, y, z, k: styrke 0–1 }
+const inv = new THREE.Matrix4(), aim = { r: 0, z: 0, e: 0 };
+function reach(g, sx, a0, z0, e0) {
+  aim.r = a0; aim.z = z0; aim.e = e0; if (!g || !(g.k > 0.01)) return aim; pv.set(g.x, g.y, g.z).applyMatrix4(inv.copy(B).invert()); const x = pv.x - sx, y = pv.y - 0.5, z = pv.z, l1 = 0.29, l2 = 0.31, d = clamp(Math.hypot(x, y, z), 0.12, l1 + l2 - 0.006), f = d / (Math.hypot(x, y, z) || 1);
+  const e = -Math.acos(clamp((d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1)), a = l1 + l2 * Math.cos(e), b = -l2 * Math.sin(e), rz = Math.asin(clamp((x * f) / Math.max(a, 0.05), -1, 1)); let rx = Math.atan2(z * f, y * f) - Math.atan2(b, -a * Math.cos(rz)); rx = Math.atan2(Math.sin(rx), Math.cos(rx)); if (rx > 1.4) rx -= Math.PI * 2;
+  aim.r = a0 + (rx - a0) * g.k; aim.z = z0 + (rz - z0) * g.k; aim.e = e0 + (e - e0) * g.k; return aim;
+}
 
 export function drawPerson(p, d = 0) {
   const k = p.look, t = G.t + p.seed, sp = Math.hypot(p.vx, p.vz), near = d < 17, mid = d < 45, st = pose(p, t, sp), j = p.j, sit = st.k === 'sit', fat = k.wide || 1, robe = k.robe, skirt = k.skirt;
@@ -95,7 +106,7 @@ export function drawPerson(p, d = 0) {
   if (k.shades) put(boxes, H, 0, 0.77, 0.14, 0.21, 0.06, 0.04, 0x111111);
   if (p.blessed || p.halo) put(halos, H, 0, 1.1 + Math.sin(t * 3) * 0.02, 0, 1, 1, 1, 0xffffff);
   // Armer og hender
-  const sl = k.sleeve ?? top, sh = k.vest ? k.sleeve : top; for (const s of [-1, 1]) { const i = s < 0 ? 0 : 1; limb(B, s * 0.208 * (0.4 + fat * 0.6), 0.5, 0, j[AL + i], s * j[ZL + i], 0.29, j[EL + i], 0.25, 0.062, 0.047, sh, sl); put(balls, A, 0, -0.3, 0.005, 0.07, 0.13, 0.1, k.gloves ?? skin); if (near) { put(balls, A, -s * 0.03, -0.275, 0.045, 0.035, 0.085, 0.04, k.gloves ?? skin, -0.4); if (sl !== skin) put(rings, A, 0, -0.245, 0, 0.105, 0.03, 0.105, k.cuff ?? sl); } if (s > 0 && st.act === 'phone') put(boxes, A, -0.045, -0.33, 0.01, 0.03, 0.17, 0.08, 0x15151a); }
+  const sl = k.sleeve ?? top, sh = k.vest ? k.sleeve : top; for (const s of [-1, 1]) { const i = s < 0 ? 0 : 1, sx = s * 0.208 * (0.4 + fat * 0.6), v = reach(p.grip?.find((g) => g.s === s), sx, j[AL + i], s * j[ZL + i], j[EL + i]); limb(B, sx, 0.5, 0, v.r, v.z, 0.29, v.e, 0.25, 0.062, 0.047, sh, sl); put(balls, A, 0, -0.3, 0.005, 0.07, 0.13, 0.1, k.gloves ?? skin); if (near) { put(balls, A, -s * 0.03, -0.275, 0.045, 0.035, 0.085, 0.04, k.gloves ?? skin, -0.4); if (sl !== skin) put(rings, A, 0, -0.245, 0, 0.105, 0.03, 0.105, k.cuff ?? sl); } if (s > 0 && st.act === 'phone') put(boxes, A, -0.045, -0.33, 0.01, 0.03, 0.17, 0.08, 0x15151a); }
 }
 function hair(k, mid) {
   const c = k.hair, hatted = k.lue || k.hat || k.mitra;
