@@ -39,7 +39,7 @@ function handover() {
   const [a, b] = [G.player, G.duo[1 - G.active]]; for (const [p, x] of [[a, -125.5], [b, -123.6]]) Object.assign(p, { x, z: 66.2, y: groundH(x, 66.2), vx: 0, vy: 0, vz: 0, h: 0, state: 'idle', car: null });
   G.cam.yaw = 0; G.cam.pitch = 0.12; for (const c of [...G.cars]) if (!c.keep && c.driver !== 'player' && Math.hypot(c.x + 126, c.z - 68) < 8) removeCar(c);
   if (!G.cars.some((c) => c.ours)) { const c = makeCar('valfart', -126, 68, Math.PI / 2, { color: 0x7a2f2a, keep: { x: -126, z: 68 } }); c.ours = true; }
-  G.save.seen.opening = 1; writeSave(); push([[B, 'Er dere hjemme? Kom til kirken. Begge to. Nå.']], 1.5);
+  G.hour = 23.75; G.lastHour = 23; G.save.seen.opening = 1; writeSave(); push([[B, 'Er dere hjemme? Kom til kirken. Begge to. Nå.']], 1.5);
 }
 export function startStory() { queue = []; show = 0; hint = ''; if (!G.save.seen.opening) startCut(SCENES.opening, handover); else { const d = DAYS[G.save.mission]; toast('Nådevik', d ? `${d.date}. ${d.goal}.` : DONE, 6500); } }
 function push(list, delay = 4.5) { queue.push(...list); wait = delay; }

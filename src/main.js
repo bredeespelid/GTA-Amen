@@ -90,5 +90,5 @@ function ui() {
 }
 setInterval(() => { if (G.mode === 'play') writeSave(); }, 15000);
 // Krok for testene i test/smoke.mjs.
-window.__gta = { G, side, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: () => composer.render(), STATIONS, addPeople: makePerson, organ, chart, press, HYMNS, members, doors, enterRoom, leaveRoom, rooms, randomLook, LOOKS, figureLoad, nowPlaying, audioLevel, initAudio, startCut, SCENES };
+window.__gta = { G, side, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: () => composer.render(), STATIONS, addPeople: makePerson, organ, chart, press, HYMNS, members, doors, enterRoom, leaveRoom, rooms, randomLook, LOOKS, figureLoad, nowPlaying, audioLevel, initAudio, startCut, SCENES, startStory };
 boot();
