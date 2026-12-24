@@ -12,11 +12,15 @@ export class GradePass extends Pass {
     super(); this.rays = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
     this.rayMat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, sun: { value: new THREE.Vector2() }, asp: { value: 1 } }, vertexShader: VS, depthTest: false, depthWrite: false,
       fragmentShader: `varying vec2 vUv; uniform sampler2D t; uniform vec2 sun; uniform float asp; void main(){ vec2 d=(sun-vUv)*.052, p=vUv+d*fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5); vec3 a=vec3(0.); float w=1.; for(int i=0;i<18;i++){ vec3 c=min(texture2D(t,p).rgb,vec3(5.)); float l=dot(c,vec3(.3,.5,.2)), q=length((p-sun)*vec2(asp,1.)); a+=c*smoothstep(.75,1.7,l)*smoothstep(.85,.1,q)*w; w*=.93; p+=d; } gl_FragColor=vec4(a*.06,1.); }` });
-    this.mat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, r: { value: this.rays.texture }, ray: { value: 0 }, ex: { value: 1 }, sat: { value: 1 }, lo: { value: grade.lo }, hi: { value: grade.hi }, tint: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: VS, depthTest: false, depthWrite: false,
+    this.mat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, r: { value: this.rays.texture }, ray: { value: 0 }, ex: { value: 1 }, sat: { value: 1 }, lo: { value: grade.lo }, hi: { value: grade.hi }, tint: { value: new THREE.Vector4(0, 0, 0, 0) } }, defines: { LV: 1 }, vertexShader: VS, depthTest: false, depthWrite: false,
       // Myk filmkurve per kanal blandet med en som bevarer fargen, så hud og hvite vegger verken brenner ut eller blir grå.
       fragmentShader: `varying vec2 vUv; uniform sampler2D t, r; uniform float ray, ex, sat; uniform vec3 lo, hi; uniform vec4 tint;
         vec3 film(vec3 x){ return clamp(x*(2.35*x+.06)/(x*(2.2*x+.62)+.14),0.,1.); }
-        void main(){ vec3 c=max(texture2D(t,vUv).rgb,0.); if(ray>0.) c+=texture2D(r,vUv).rgb*ray; c*=ex; vec2 q=vUv-.5; c*=1.-dot(q,q)*.52;
+        void main(){ vec3 c=max(texture2D(t,vUv).rgb,0.);
+          #if LV>0
+            if(ray>0.) c+=texture2D(r,vUv).rgb*ray;
+          #endif
+          c*=ex; vec2 q=vUv-.5; c*=1.-dot(q,q)*.52;
           float m=max(c.r,max(c.g,c.b))+1e-4; vec3 a=film(c), b=c/m*film(vec3(m)); b=mix(b,vec3(1.),smoothstep(1.6,7.,m)*.55); c=mix(a,b,.42);
           float l=dot(c,vec3(.25,.6,.15)); c=mix(vec3(l),c,sat); c*=mix(lo/max(max(lo.r,lo.g),lo.b),hi/max(max(hi.r,hi.g),hi.b),smoothstep(0.,.55,l)*.6+.4*step(.0,l)); c=mix(c,tint.rgb,tint.a);
           c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; gl_FragColor=vec4(c,1.); }` });
@@ -24,7 +28,8 @@ export class GradePass extends Pass {
   }
   setSize(w, h) { this.rays.setSize(Math.max(4, w >> 2), Math.max(4, h >> 2)); this.rayMat.uniforms.asp.value = w / h; }
   render(r, write, read) {
-    const u = this.mat.uniforms; u.t.value = read.texture; u.ex.value = grade.exposure * r.toneMappingExposure; u.sat.value = grade.sat; u.ray.value = 0;
+    const u = this.mat.uniforms, lv = quality().lv; if (this.mat.defines.LV !== lv) { this.mat.defines.LV = lv; this.mat.needsUpdate = true; }
+    u.t.value = read.texture; u.ex.value = grade.exposure * r.toneMappingExposure; u.sat.value = grade.sat; u.ray.value = 0;
     if (quality().rays && !G.inside) {
       const cam = G.camera; v.copy(U.sunDir.value).multiplyScalar(1000).add(cam.position).project(cam); cam.getWorldDirection(d); const facing = d.dot(U.sunDir.value), low = 1 - smooth((U.sunDir.value.y - 0.25) / 0.5), k = clamp((facing - 0.25) * 2.5, 0, 1) * (1 - U.cover.value * 0.7) * (0.3 + 0.7 * low) * (1 - U.night.value * 0.7);
       if (k > 0.02 && Math.abs(v.x) < 1.7 && Math.abs(v.y) < 1.7) { this.rayMat.uniforms.t.value = read.texture; this.rayMat.uniforms.sun.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5); r.setRenderTarget(this.rays); this.rq.render(r); u.ray.value = k * 0.95; }

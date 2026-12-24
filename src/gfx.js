@@ -109,9 +109,9 @@ export function signTex(text, sub, bg, fg, w = 512, h = 128) {
 const KEYS = [
   [0, 0x040a22, 0x14264f, 0x9db8ff, 0.75, 0.62, 1.12, 1.06, 0x5f78c8, 0xfff0dc], [4.6, 0x0a1638, 0x2c3f72, 0x9db8ff, 0.7, 0.64, 1.1, 1.05, 0x6078c0, 0xfff0dc],
   [5.8, 0x24407e, 0xd98a86, 0xff9a70, 0.9, 0.75, 1.06, 1.08, 0x7080c0, 0xffe4cc], [6.9, 0x3a70bd, 0xffc49a, 0xffb478, 2.3, 0.8, 1, 1.08, 0x8494c8, 0xffeed8],
-  [9, 0x2f77c8, 0xbfdcf0, 0xffe9c8, 2.6, 0.9, 0.95, 1.08, 0x90a4cc, 0xfff8ec], [13, 0x2468bd, 0xb4d6ee, 0xfff3dc, 2.75, 0.95, 0.92, 1.08, 0x94a6cc, 0xfffaf0],
-  [17, 0x2c6cbc, 0xe8d6b8, 0xffdfa8, 2.7, 0.88, 0.95, 1.1, 0x8c98c8, 0xfff2dc], [18.8, 0x3a62ae, 0xffc27c, 0xffb35c, 2.9, 0.78, 0.98, 1.12, 0x7f84c4, 0xffe6c0],
-  [19.9, 0x3a4a98, 0xff9150, 0xff8a42, 2.7, 0.72, 1, 1.12, 0x7a72bc, 0xffdcb4], [20.8, 0x2a2f74, 0xe8627a, 0xff6448, 1.2, 0.72, 1.05, 1.1, 0x6a68bc, 0xffe0cc],
+  [9, 0x2f77c8, 0xbfdcf0, 0xffe9c8, 2.6, 0.9, 0.95, 1.08, 0x90a4cc, 0xfff8ec], [13, 0x2f74c0, 0xb8d8ec, 0xfff3dc, 2.75, 0.95, 0.92, 1.08, 0x94a6cc, 0xfffaf0],
+  [17, 0x2f70bc, 0xdcdccc, 0xffdfae, 2.7, 0.88, 0.95, 1.09, 0x8c98c8, 0xfff4e2], [18.8, 0x3a6ab2, 0xf6c896, 0xffbe70, 3.1, 0.8, 0.98, 1.08, 0x7f8cc8, 0xfff0d8],
+  [19.9, 0x33559f, 0xf0a478, 0xffa05a, 3.2, 0.82, 1.02, 1.06, 0x7484c8, 0xffeedc], [20.8, 0x263a80, 0xc8708e, 0xff7a5c, 1.3, 0.78, 1.06, 1.06, 0x6474c0, 0xffecdc],
   [21.6, 0x122056, 0x5a5aa6, 0x9a9cff, 0.45, 0.72, 1.12, 1.08, 0x5a6cc4, 0xffecd8], [22.6, 0x060f30, 0x1c3164, 0x9db8ff, 0.7, 0.64, 1.12, 1.06, 0x5a74c8, 0xfff0dc], [24, 0x040a22, 0x14264f, 0x9db8ff, 0.75, 0.62, 1.12, 1.06, 0x5f78c8, 0xfff0dc],
 ].map(([h, a, b, c, s, m, e, sat, lo, hi]) => ({ h, top: new THREE.Color(a), hor: new THREE.Color(b), sun: new THREE.Color(c), s, m, e, sat, lo: new THREE.Color(lo), hi: new THREE.Color(hi) }));
 export const grade = { exposure: 1, sat: 1, lo: new THREE.Color(1, 1, 1), hi: new THREE.Color(1, 1, 1) }; // leses av post.js
@@ -179,14 +179,14 @@ export function updateSky(center) {
   const isDay = h > 5.7 && h < 21.4, ang = ((Math.round(h * 80) / 80 - 6) / 15) * Math.PI, d = U.sunDir.value;
   if (isDay) d.set(Math.cos(ang), Math.sin(ang) * 0.8 + 0.05, 0.42).normalize(); else d.copy(moonDir);
   const swap = smooth(Math.min(Math.abs(h - 5.7), Math.abs(h - 21.4)) / 0.4); // lyset tones ned mens sol og måne bytter plass
-  const cv = U.cover.value, cloudy = 1 - smooth((cv - 0.35) / 0.6) * 0.82;
-  if (cloudy < 1) { const k = 1 - cloudy; tmpC.setRGB(0.42, 0.48, 0.58).multiplyScalar(lerp(1, 0.09, night)); U.top.value.lerp(tmpC, k * 0.8); tmpC.setRGB(0.66, 0.72, 0.8).multiplyScalar(lerp(1, 0.13, night)); U.hor.value.lerp(tmpC, k * (0.72 - 0.4 * clamp((h - 17.5) / 2, 0, 1) * (1 - night))); }
+  const cv = U.cover.value, cloudy = 1 - smooth((cv - 0.35) / 0.6) * lerp(0.82, 0.5, U.snow.value);
+  if (cloudy < 1) { const k = smooth((cv - 0.35) / 0.6) * 0.82; tmpC.setRGB(0.42, 0.48, 0.58).multiplyScalar(lerp(1, 0.09, night)); U.top.value.lerp(tmpC, k * 0.8); tmpC.setRGB(0.6, 0.7, 0.84).multiplyScalar(lerp(1, 0.13, night)); U.hor.value.lerp(tmpC, k * (0.72 - 0.4 * clamp((h - 17.5) / 2, 0, 1) * (1 - night))); }
   const power = lerp(a.s, b.s, t) * cloudy * swap; sun.color.copy(U.sunCol.value); sun.intensity = power; U.sunI.value = power * 0.35;
   grade.exposure = lerp(a.e, b.e, t); grade.sat = lerp(a.sat, b.sat, t) * (1 - 0.12 * (1 - cloudy)); grade.lo.lerpColors(a.lo, b.lo, t); grade.hi.lerpColors(a.hi, b.hi, t);
   hemi.color.copy(U.top.value).lerp(tmpC.set(0xffffff), lerp(0.42, 0.12, night)); hemi.groundColor.copy(U.hor.value).multiplyScalar(0.42).lerp(tmpC.setRGB(0.5, 0.55, 0.65).multiplyScalar(1 - night * 0.8), U.snow.value * 0.4);
   hemi.intensity = lerp(a.m, b.m, t) * lerp(1.75, 3.1, night) * lerp(1, 1.22, 1 - cloudy); U.amb.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.32);
-  U.fog.value.copy(U.hor.value).lerp(U.top.value, 0.16); G.scene.fog.color.copy(U.fog.value);
-  const w = G.weather; U.dens.value = damp(U.dens.value || 0.0006, w === 'clear' ? 0.00062 : w === 'rain' ? 0.0017 : 0.0021, 0.8, G.dt || 9); U.haze.value = lerp(0.0009, 0.0042, Math.max(clamp(1 - Math.abs(h - 6.6) / 1.8, 0, 1), clamp(1 - Math.abs(h - 20.6) / 2.2, 0, 1) * 0.6, w === 'rain' ? 0.6 : 0));
+  U.fog.value.copy(U.hor.value).lerp(U.top.value, 0.16 + 0.22 * clamp(1 - Math.abs(h - 20) / 2, 0, 1)); G.scene.fog.color.copy(U.fog.value);
+  const w = G.weather; U.dens.value = damp(U.dens.value || 0.0006, w === 'clear' ? 0.00062 : w === 'rain' ? 0.0017 : 0.0016, 0.8, G.dt || 9); U.haze.value = lerp(0.0009, 0.0042, Math.max(clamp(1 - Math.abs(h - 6.6) / 1.8, 0, 1), clamp(1 - Math.abs(h - 20.6) / 2.2, 0, 1) * 0.6, w === 'rain' ? 0.6 : 0));
   U.cloud.value = w === 'clear' ? 0.6 * (1 - night) : 0; U.out.value = G.inside ? 0 : 1;
   if (G.inside) { sun.intensity = 0; hemi.color.set(0xfff4e4); hemi.groundColor.set(0x8a7a6a); hemi.intensity = 0.95; grade.exposure = 0.95; grade.sat = 1.06; grade.lo.set(0x9a94b8); grade.hi.set(0xfff4e2); } else shadowBox(center, d);
   if (Math.abs(h - lastEnv) > 0.35 || !envRT) {

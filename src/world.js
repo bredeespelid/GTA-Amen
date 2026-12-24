@@ -116,6 +116,16 @@ export const books = [];
 
 // ---------- Løse ting som kan kjøres ned ----------
 export const props = []; const propHash = new Map(), flying = [];
+// Deler en stor statisk mesh i ruter på 260 m som deler de samme punktene. Da tegnes bare det som er i bildet,
+// og skyggepasset tar bare med det som er nær. skip: trekanter som aldri synes.
+function tiles(mesh, skip) {
+  const g = mesh.geometry, ix = g.index.array, p = g.attributes.position.array, cells = new Map(), K = 260;
+  for (let i = 0; i < ix.length; i += 3) { const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3, x = (p[a] + p[b] + p[c]) / 3, z = (p[a + 2] + p[b + 2] + p[c + 2]) / 3; if (skip && skip(x, z)) continue; const k = ix.length < 9000 ? 0 : Math.round(x / K) * 100 + Math.round(z / K); let l = cells.get(k); if (!l) cells.set(k, (l = [])); l.push(ix[i], ix[i + 1], ix[i + 2]); }
+  const out = new THREE.Group(); for (const l of cells.values()) {
+    const q = new THREE.BufferGeometry(), box = new THREE.Box3(), v = new THREE.Vector3(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(l); for (const i of l) box.expandByPoint(v.fromArray(p, i * 3)); q.boundingBox = box; q.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    const m = new THREE.Mesh(q, mesh.material); m.castShadow = mesh.castShadow; m.receiveShadow = mesh.receiveShadow; m.matrixAutoUpdate = false; out.add(m); }
+  return out;
+}
 export function makeInst(geo, mat, list, shadow = true) {
   const m = new THREE.InstancedMesh(geo, mat, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   list.forEach((o, i) => { M.compose(new THREE.Vector3(o.x, o.y ?? 0.15, o.z), q.setFromAxisAngle(up, o.r || 0), new THREE.Vector3(o.s || 1, (o.s || 1) * (o.sy || 1), o.s || 1)); m.setMatrixAt(i, M); if (o.c !== undefined) m.setColorAt(i, c.set(o.c)); });
@@ -183,7 +193,7 @@ export function buildWorld() {
     const sand = z > 285 || h < -0.35; C.set(sand ? 0xd9bd8c : 0x62834a); if (h < -2) C.set(0x6b6a50); C.multiplyScalar(0.92 + R() * 0.12); tc.set([C.r, C.g, C.b], i * 3);
   }
   tg.setAttribute('color', new THREE.BufferAttribute(tc, 3)); tg.computeVertexNormals();
-  const terr = new THREE.Mesh(tg, fx(flat(), { ground: 3 })); terr.receiveShadow = true; scene.add(terr);
+  const terr = new THREE.Mesh(tg, fx(flat(), { ground: 3 })); terr.receiveShadow = true; scene.add(tiles(terr, (x, z) => Math.abs(x) < 284 && Math.abs(z) < 284)); // under byen ligger det gate og fortau
   scene.add(G.water = makeWater());
 
   // --- Fjell rundt fjorden ---
@@ -373,9 +383,9 @@ export function buildWorld() {
   const winDraw = (mask) => (c, w, h) => { for (let k = 0; k < 4; k++) { const x = k * 64; c.fillStyle = mask ? '#000' : '#fbfaf6'; c.fillRect(x, 0, 64, h); if (!mask) { c.fillStyle = '#d5d0c4'; c.fillRect(x, h - 6, 64, 6); c.fillRect(x, 0, 3, h); c.fillRect(x + 61, 0, 3, h); } c.fillStyle = mask ? '#fff' : '#2c3e50'; for (const [a, b] of k % 2 ? [[7, 7], [35, 7], [7, 36], [35, 36]] : [[7, 7], [35, 7]]) c.fillRect(x + a, b, 22, k % 2 ? (b > 7 ? 51 : 25) : 80); } };
   const winMat = fx(new THREE.MeshLambertMaterial({ map: canvasTex(256, 96, winDraw(false)), emissiveMap: canvasTex(256, 96, winDraw(true)), emissive: 0xffffff }), { win: 2 });
   const white = canvasTex(4, 4, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 4, 4); }, true), shopMat = fx(new THREE.MeshLambertMaterial({ map: white, emissiveMap: white, emissive: 0xffffff }), { win: 3 });
-  const put = (m, mirror) => { if (mirror) m.userData.mirror = mirror; m.matrixAutoUpdate = false; scene.add(m); return m; }, L = (o) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
+  const put = (m, mirror) => { m = tiles(m); if (mirror) m.userData.mirror = mirror; m.matrixAutoUpdate = false; scene.add(m); return m; }, L = (o) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
   put(road.mesh(fx(L(), { snow: 0.9, ground: 1 }), false)); put(ground.mesh(fx(L(), { snow: 0.97, ground: 2 }), false)); put(solid.mesh(flat()), 1); put(wood.mesh(flat({ map: clad })), 1); put(office.mesh(facade('office')), 1); put(apt.mesh(facade('apt')), 1); put(win.mesh(winMat, false), 1); put(shop.mesh(shopMat, false), 1);
-  put(paint.mesh(fx(L({ polygonOffset: true, polygonOffsetFactor: -2 }), { snow: 0.94, ground: 1 }), false)); G.snowCap = put(snowG.mesh(L(), false), 1); G.snowCap.matrixAutoUpdate = true; G.snowCap.material.color.setRGB(0.74, 0.8, 0.9);
+  put(paint.mesh(fx(L({ polygonOffset: true, polygonOffsetFactor: -2 }), { snow: 0.94, ground: 1 }), false)); G.snowCap = put(snowG.mesh(L(), false), 1); G.snowCap.matrixAutoUpdate = true; G.snowCap.traverse((o) => { if (o.material) o.material.color.setRGB(0.74, 0.8, 0.9); });
   G.neonMat = new THREE.MeshBasicMaterial({ vertexColors: true }); put(neon.mesh(G.neonMat, false), 1);
 
   // --- Vegetasjon og gatemøbler ---

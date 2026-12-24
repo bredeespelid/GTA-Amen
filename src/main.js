@@ -54,7 +54,8 @@ function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 100
 let level = null, swap = [];
 function draw() { for (let i = 0; i < 2 && swap.length; i++) swap.pop().needsUpdate = true; renderMirror(); composer.render(); }
 // Alle shadere lages før spillet starter, også for ting som er skjult akkurat nå (regn, tåke, lys, rom).
-function precompile() { const off = []; G.scene.traverse((o) => { if (!o.visible) { off.push(o); o.visible = true; } }); G.renderer.compile(G.scene, G.camera); for (const o of off) o.visible = false; }
+function precompile() { const off = []; G.renderer.setRenderTarget(composer.readBuffer); // samme fargerom som når det tegnes, ellers lages alt to ganger
+  G.scene.traverse((o) => { if (!o.visible) { off.push(o); o.visible = true; } }); G.renderer.compile(G.scene, G.camera); G.renderer.setRenderTarget(null); for (const o of off) o.visible = false; }
 export function step(real) {
   const playing = G.mode === 'play', dt = G.over ? real * 0.3 : real; const frozen = ['pause', 'shop', 'organ'].includes(G.mode); G.dt = frozen ? 0 : dt;
   if (G.mode === 'organ') updateOrgan();

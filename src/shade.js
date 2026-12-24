@@ -44,12 +44,17 @@ export const SKY_FN = `
 // Dis: jevn dis med avstanden, og et lavt lag som ligger over fjorden.
 export const FOG_FN = `
   uniform vec3 uFog; uniform float uHaze, uDens;
+  #if defined(LV) && LV==0
+  vec3 air(vec3 c, vec3 w){ float D=distance(w,cameraPosition), q=D*uDens; return mix(c,uFog,1.-1./(1.+q*q*1.3+D*uHaze*.22)); } // samme dis uten eksponenter
+  #else
   vec3 air(vec3 c, vec3 w){ vec3 v=w-cameraPosition; float D=length(v); v/=D; float f=1.-exp(-pow(D*uDens,1.35));
     float H=7., a=exp(-max(cameraPosition.y,0.)/H), k=v.y*D/H, h=uHaze*a*D*(abs(k)<.01?1.:(1.-exp(-k))/k); f=1.-(1.-f)*exp(-max(h,0.));
-    float s=pow(max(dot(v,uSunDir),0.),8.); return mix(c,uFog+uSunCol*s*.35*(1.-uNight*.7),clamp(f,0.,1.)); }`;
+    float s=pow(max(dot(v,uSunDir),0.),8.); return mix(c,uFog+uSunCol*s*.35*(1.-uNight*.7),clamp(f,0.,1.)); }
+  #endif
+`;
 export const HASH = 'float h1(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*1.7+p.y*13.); }';
 
-const HEAD = `varying vec3 vFW; uniform float uOut, uSnow, uWet, uLamp, uCloud, uLit, uSunI, uMirrorOn; uniform vec3 uAmb; uniform sampler2D uLM, uMirror; uniform mat4 uMirrorM; ${SKY_U} ${SKY_FN} ${FOG_FN} ${HASH}
+const HEAD = `varying vec3 vFW; uniform float uSnA, uOut, uSnow, uWet, uLamp, uCloud, uLit, uSunI, uMirrorOn; uniform vec3 uAmb; uniform sampler2D uLM, uMirror; uniform mat4 uMirrorM; ${SKY_U} ${SKY_FN} ${FOG_FN} ${HASH}
   #ifndef BASIC
   varying vec3 vFN;
   #endif
@@ -85,8 +90,13 @@ const WIN = `
       #else
         vec2 q=uv*4., id=floor(q); float s=h1(id+floor(seed*997.)); const vec2 sz=vec2(1.);
       #endif
-      vec2 f=fract(q); float far=smoothstep(.25,.9,max(fwidth(q.x),fwidth(q.y))), on=smoothstep(s-.004,s+.004,uLit); on=mix(on,uLit*.85,far);
-      float k=fract(s*31.7); vec3 warm=mix(vec3(1.,.62,.3),vec3(1.,.82,.58),k);
+      vec2 f=fract(q); float far=smoothstep(.25,.9,max(fwidth(q.x),fwidth(q.y))), k=fract(s*31.7);
+      #if WIN==1
+        float lt=uLit*.62; // kontorene er halvtomme i jula
+      #else
+        float lt=uLit;
+      #endif
+      float on=mix(smoothstep(s-.004,s+.004,lt)*(.42+.75*fract(k*23.)),lt*.7,far); vec3 warm=mix(vec3(1.,.62,.3),vec3(1.,.82,.58),k);
       #if WIN==1
         warm=mix(warm,vec3(.75,.88,1.),step(.72,k)*.8);
       #endif
@@ -114,10 +124,11 @@ export const snowy = (mat, amount = 1) => fx(mat, { snow: amount });
 
 function patch(s) {
   if (!(this.isMeshLambertMaterial || this.isMeshStandardMaterial || this.isMeshBasicMaterial)) return;
-  const o = this.fxo || {}, L = quality().lv, basic = this.isMeshBasicMaterial, lit = !basic; Object.assign(s.uniforms, shared);
+  const o = this.fxo || {}, L = quality().lv, basic = this.isMeshBasicMaterial, lit = !basic; Object.assign(s.uniforms, shared); s.uniforms.uSnA = { value: o.snow || 0 }; s.uniforms.uSway = { value: o.sway || 0 };
   const def = `#define LV ${L}\n${basic ? '#define BASIC\n' : ''}#define WIN ${o.win === 4 ? 4 : o.win || 0}\n`;
-  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vFW; ${lit ? 'varying vec3 vFN;' : ''} ${o.sway ? 'uniform float uT, uWind;' : ''} ${o.win ? 'attribute float aS; flat varying float vS;' : ''}`)
-    .replace('#include <fog_vertex>', `#include <fog_vertex>\n vFW=cameraPosition+transpose(mat3(viewMatrix))*mvPosition.xyz; ${o.win ? 'vS=aS;' : ''}`);
+  const va = !L && !o.ground; // lav: dis per punkt, ikke per piksel
+  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vFW; ${va ? 'varying float vAir; uniform float uDens, uHaze;' : ''} ${lit ? 'varying vec3 vFN;' : ''} ${o.sway ? 'uniform float uT, uWind, uSway;' : ''} ${o.win ? 'attribute float aS; flat varying float vS;' : ''}`)
+    .replace('#include <fog_vertex>', `#include <fog_vertex>\n vFW=cameraPosition+transpose(mat3(viewMatrix))*mvPosition.xyz; ${va ? '{ float D=length(mvPosition.xyz), q=D*uDens; vAir=1.-1./(1.+q*q*1.3+D*uHaze*.22); }' : ''} ${o.win ? 'vS=aS;' : ''}`);
   if (lit) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
     vec3 wn0=objectNormal;
     #ifdef USE_INSTANCING
@@ -126,40 +137,56 @@ function patch(s) {
     vFN=mat3(modelMatrix)*wn0;`);
   if (o.sway) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
     #ifdef USE_INSTANCING
-      { float ph=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17, a=max(transformed.y-.6,0.); a=a*a*${o.sway.toFixed(4)}*uWind; transformed.x+=a*(sin(uT*1.3+ph)+.35*sin(uT*3.1+ph*2.+transformed.x)); transformed.z+=a*.7*sin(uT*1.1+ph*1.7); }
+      { float ph=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17, a=max(transformed.y-.6,0.); a=a*a*uSway*uWind; transformed.x+=a*(sin(uT*1.3+ph)+.35*sin(uT*3.1+ph*2.+transformed.x)); transformed.z+=a*.7*sin(uT*1.1+ph*1.7); }
     #endif`);
-  let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${def}${HEAD}${o.win ? `flat varying float vS; ${ROOM} ${WIN}` : ''}\n vec4 gLM=vec4(0.); float gWet=0., gSnow=0., gRut=0.;`)
+  let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${def}${va ? 'varying float vAir;' : ''}${HEAD}${o.win ? `flat varying float vS; ${ROOM} ${WIN}` : ''}\n vec4 gLM=vec4(0.); float gWet=0., gSnow=0., gRut=0.;`)
     .replace('#include <fog_fragment>', `#ifdef USE_FOG
-      if(uOut>.5) gl_FragColor.rgb=air(gl_FragColor.rgb,vFW);
+      if(uOut>.5) gl_FragColor.rgb=${va ? 'mix(gl_FragColor.rgb,uFog,vAir)' : 'air(gl_FragColor.rgb,vFW)'};
     #endif`);
   if (lit) {
     f = f.replace('#include <color_fragment>', `#include <color_fragment>
-      vec3 wP=vFW, wN=normalize(vFN); vec4 n0=texture2D(uNoise,wP.xz*.021);
-      if(uOut>.5){ gLM=cityLight(wP.xz+(1.-abs(wN.y))*wN.xz*1.4);
+      vec3 wP=vFW, wN=normalize(vFN); ${o.ground || L ? 'vec4 n0=texture2D(uNoise,wP.xz*.021);' : 'const vec4 n0=vec4(.5);'}
+      if(uOut>.5){ ${va ? 'if(uLamp>.01)' : ''} gLM=cityLight(wP.xz+(1.-abs(wN.y))*wN.xz*1.4);
         ${o.ground === 1 ? 'gRut=ruts(wP.xz);' : ''}
         ${o.snow ? `{ float up=smoothstep(.34,.72,wN.y+(n0.g-.5)*.35);
           ${o.ground === 1 ? `float s=up*(1.-gRut*.93)*(.45+.55*smoothstep(.28,.6,n0.r+n0.g*.3)); float cr=texture2D(uNoise,wP.xz*.13).g; s*=.72+.5*cr;` : o.ground ? 'float s=up*(.86+.14*n0.g);' : 'float s=up;'}
-          gSnow=clamp(uSnow*${o.snow.toFixed(2)}*s,0.,1.); vec3 sc=vec3(.71,.77,.86)*(.93+.1*n0.r);
+          gSnow=clamp(uSnow*uSnA*s,0.,1.); vec3 sc=vec3(.71,.77,.86)*(.93+.1*n0.r);
           diffuseColor.rgb=mix(diffuseColor.rgb,sc,gSnow); }` : ''}
         ${o.ground ? `{ float pn=texture2D(uNoise,wP.xz*.037+.3).r, pud=smoothstep(.56,.68,pn${o.ground === 3 ? '-.1' : ''}); gWet=wN.y*max(uWet*(.55+.45*pud),uSnow*gRut*.62); diffuseColor.rgb*=1.-gWet*(.42+.2*pud*uWet); gWet*=1.-gSnow; }` : 'diffuseColor.rgb*=1.-uWet*.12;'}
       }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       if(uOut>.5){
+        
+        #if LV==0
+          float lh=max(wP.y-(wN.y>.6?.6:2.2),0.); reflectedLight.indirectDiffuse*=1.-gLM.a*${va ? '0.' : '.5'}; vec3 lamp=gLM.rgb*gLM.rgb*2.6*uLamp*(.72+.28*wN.y)/(1.+lh*(.3+lh*.16)); reflectedLight.indirectDiffuse+=diffuseColor.rgb*lamp;
+        #else
         float occ=gLM.a, hg=exp(-max(wP.y-.4,0.)*.34);
         reflectedLight.indirectDiffuse*=1.-occ*mix(.42,.62*hg,step(wN.y,.5)); reflectedLight.directDiffuse*=1.-occ*.18*hg;
-        #if LV>0
-          reflectedLight.directDiffuse*=1.-uCloud*smoothstep(.45,.62,texture2D(uNoise,wP.xz*.00085+uT*vec2(.0011,.0007)).r);
+        reflectedLight.directDiffuse*=1.-uCloud*smoothstep(.45,.62,texture2D(uNoise,wP.xz*.00085+uT*vec2(.0011,.0007)).r);
+        vec3 lamp=gLM.rgb*gLM.rgb*2.6;
+        lamp*=uLamp*exp(-max(wP.y-(wN.y>.6?.6:2.2),0.)*.42)*(.72+.28*wN.y); vec3 dS=wP-vec3(0.,9.,-486.); lamp+=vec3(1.,.62,.3)*exp(-dot(dS,dS)*.0035)*.85*uLamp; // flomlys på stavkirken
+        reflectedLight.indirectDiffuse+=diffuseColor.rgb*lamp;
         #endif
-        vec2 dS=wP.xz-vec2(0.,-486.); vec3 lamp=gLM.rgb*gLM.rgb*2.6+vec3(1.,.6,.28)*exp(-dot(dS,dS)*.006);
-        lamp*=uLamp*mix(exp(-max(wP.y-(wN.y>.6?.6:2.2),0.)*.42),1.,0.)*(.72+.28*wN.y); reflectedLight.indirectDiffuse+=diffuseColor.rgb*lamp;
-        ${o.rim ? 'vec3 rv=normalize(cameraPosition-wP); float rm=pow(1.-max(dot(rv,wN),0.),2.6); reflectedLight.indirectDiffuse+=(uSunCol*uSunI*.16*(.35+.65*max(dot(-rv,uSunDir),0.))+lamp*.35+uHor*.08)*rm*(.35+diffuseColor.rgb);' : ''}
+        ${o.rim && L ? 'vec3 rv=normalize(cameraPosition-wP); float rm=pow(1.-max(dot(rv,wN),0.),2.6); reflectedLight.indirectDiffuse+=(uSunCol*uSunI*.16*(.35+.65*max(dot(-rv,uSunDir),0.))+lamp*.35+uHor*.08)*rm*(.35+diffuseColor.rgb);' : ''}
       }`)
       .replace('#include <opaque_fragment>', `
-      ${o.ground ? `if(gWet>.015&&uOut>.5){ vec3 V=normalize(wP-cameraPosition); float D=distance(wP,cameraPosition); vec2 b=texture2D(uNoise,wP.xz*.45+uT*.013*uWet).rg-.5; vec3 n=normalize(vec3(b.x*.05,1.,b.y*.05));
-        #if LV>1
-          if(uWet>.3&&D<26.) for(int i=0;i<2;i++){ vec2 g=wP.xz*(1.3+.5*float(i))+float(i)*3.7, c=floor(g), q=fract(g)-.5; float h=h1(c+float(i)*17.), a=fract(uT*.95+h), r=length(q-(vec2(h,fract(h*7.))-.5)*.4), w=sin((r-a*.42)*42.)*smoothstep(.075,0.,abs(r-a*.42))*(1.-a); n.xz+=normalize(q+1e-4)*w*.09*uWet; }
+      ${o.ground ? `if(gWet>.015&&uOut>.5){ vec3 V=normalize(wP-cameraPosition); float D=distance(wP,cameraPosition); 
+        #if LV>0
+          vec2 b=texture2D(uNoise,wP.xz*.45+uT*.013*uWet).rg-.5;
+        #else
+          vec2 b=n0.rg-.5;
         #endif
-        vec3 r=reflect(V,normalize(n)); r.y=abs(r.y)+.01; float fr=.05+.95*pow(1.-max(dot(-V,n),0.),3.2); vec3 rc=skyG(r)*(.6-.3*gLM.a);
+        vec3 n=normalize(vec3(b.x*.05,1.,b.y*.05));
+        #if LV>1
+          if(uWet>.3&&D<26.) for(int i=0;i<2;i++){ vec2 g=wP.xz*(1.3+.5*float(i))+float(i)*3.7, c=floor(g), q=fract(g)-.5; float h=h1(c+float(i)*17.), a=fract(uT*.95+h), r=length(q-(vec2(h,fract(h*7.))-.5)*.4), w=sin((r-a*.42)*42.)*smoothstep(.075,0.,abs(r-a*.42))*(1.-a)*smoothstep(24.,8.,D); n.xz+=normalize(q+1e-4)*w*.08*uWet; }
+        #endif
+        vec3 r=reflect(V,normalize(n)); r.y=abs(r.y)+.01; float fr=.05+.95*pow(1.-max(dot(-V,n),0.),3.2); 
+        #if LV==0
+          vec3 rc=mix(uHor,uTop,min(r.y*1.6,1.))*(.6-.3*gLM.a);
+        #else
+          vec3 rc=skyG(r)*(.6-.3*gLM.a);
+        #endif
+       
         // Uten speiling: lyktene trekkes ut mot deg som striper på asfalten.
         vec2 lp=wP.xz+r.xz/max(r.y,.09)*3.; vec3 l2=cityLight(lp).rgb; rc=mix(rc,l2*l2*1.7,min(1.,uLamp*(.25+l2.r)));
         #if LV>0
@@ -170,13 +197,19 @@ function patch(s) {
           rc=c; }
         #endif
         outgoingLight=mix(outgoingLight,rc*(1.05+.5*uLamp),clamp(fr*gWet*1.05,0.,.92)); }` : ''}
-      ${o.win ? `if(glass>.01&&uOut>.5){ vec3 V=normalize(wP-cameraPosition), r=reflect(V,wN); float fr=${o.win === 1 ? '.3' : '.12'}+.75*pow(1.-max(dot(-V,wN),0.),3.); r.y=abs(r.y); vec3 rc=skyG(r)*.85+uSunCol*uSunI*pow(max(dot(r,uSunDir),0.),260.)*3.; float cl=smoothstep(.45,.7,texture2D(uNoise,r.xz/(r.y+.35)*.09+uT*.002).r); rc=mix(rc,rc*1.25+.05*(1.-uNight),cl*.5); outgoingLight=mix(outgoingLight,rc,fr*glass*(1.-.65*uLamp*step(.05,dot(totalEmissiveRadiance,vec3(1.))))); }` : ''}
+      ${o.win ? `if(glass>.01&&uOut>.5){ vec3 V=normalize(wP-cameraPosition), r=reflect(V,wN); float fr=${o.win === 1 ? '.3' : '.12'}+.75*pow(1.-max(dot(-V,wN),0.),3.); r.y=abs(r.y); 
+        #if LV==0
+          vec3 rc=mix(uHor,uTop,min(r.y*1.6,1.))*.9;
+        #else
+          vec3 rc=skyG(r)*.85+uSunCol*uSunI*pow(max(dot(r,uSunDir),0.),260.)*3.; float cl=smoothstep(.45,.7,texture2D(uNoise,r.xz/(r.y+.35)*.09+uT*.002).r); rc=mix(rc,rc*1.25+.05*(1.-uNight),cl*.5);
+        #endif
+        outgoingLight=mix(outgoingLight,rc,fr*glass*(1.-.65*uLamp*step(.05,dot(totalEmissiveRadiance,vec3(1.))))); }` : ''}
       #include <opaque_fragment>`);
     if (o.win) f = f.replace('#include <emissivemap_fragment>', `{ vec3 em=vec3(0.); vec4 mk=texture2D(emissiveMap,vEmissiveMapUv); windows(vMapUv,wP,wN,vS,mk.r,diffuseColor.rgb,em); totalEmissiveRadiance=em; }`);
   }
   s.fragmentShader = f;
 }
-const key = function () { return this.isMeshLambertMaterial || this.isMeshStandardMaterial || this.isMeshBasicMaterial ? `gta${quality().lv}${JSON.stringify(this.fxo || 0)}` : ''; };
+const key = function () { return this.isMeshLambertMaterial || this.isMeshStandardMaterial || this.isMeshBasicMaterial ? `gta${quality().lv}${JSON.stringify(this.fxo || 0, (k, v) => (k === 'snow' || k === 'sway' ? !!v : v))}` : ''; };
 THREE.Material.prototype.onBeforeCompile = patch; THREE.Material.prototype.customProgramCacheKey = key;
 // ShaderMaterial arver ShaderMaterial.prototype → Material.prototype og hoppes over i patch().
 export { TAU };
