@@ -28,6 +28,10 @@ Gå rett mot en dør for å gå inn, og ut igjen på samme måte. Hver butikk, h
 
 All musikk lages i nettleseren. Til fots følger den stedet: egne låter for dag, natt, jakt, butikker og hjemmet, og orgel i kirkene. I bilen er det fire radiokanaler. Q bytter kanal, også til fots.
 
+## Lydia og Jonas
+
+Den du ikke styrer, er makkeren din. Stopp opp ved siden av makkeren, trykk E eller trykk på figuren, så kan dere snakke, holde hender, klemme, synge sammen eller vente på hverandre. I bilen kan makkeren kjøre. Samholdet vokser med samtaler, oppdrag og små øyeblikk rundt i byen, og gir hjelp underveis.
+
 ## Sideaktiviteter
 
 Gå bort til et rundt skilt (🧇 🏁 🎣, også på kartet). Alt er frivillig og kan avsluttes når som helst.
@@ -95,6 +99,7 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/player.js` | Spiller, våpen, kamera, synd |
 | `src/missions.js` | Oppdrag, dialog, taxi, samleobjekter |
 | `src/activities.js`, `side.js`, `waffles.js`, `race.js`, `fishing.js` | Sideaktivitetene |
+| `src/companion.js`, `talks.js`, `remarks.js`, `moments.js`, `chauffeur.js` | Makkeren: samtaler, kommentarer, øyeblikk og kjøring |
 | `src/organ.js` | Orgelspillet |
 | `src/interior.js` | Dører, inn og ut |
 | `src/rooms.js`, `roomkit.js` | Rommene og møblene |
