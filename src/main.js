@@ -78,7 +78,7 @@ const GOODS = [['🧇', '10 vafler', 'Med brunost og syltetøy', 40, () => (G.sa
 G.goods = (list = GOODS) => list.map(([ic, n, d, kr, fn]) => ({ label: `${ic} ${n}`, sub: kr ? `${kr} kr` : 'gratis', fn: () => { if (G.save.kr < kr) { popup('Ikke nok kollekt. Litt pilegrimstaxi?', '#ff9f9f'); sfx('fail'); return; } G.save.kr -= kr; const r = fn(); sfx('coin'); popup(typeof r === 'string' ? r : d, '#9dffb0'); writeSave(); } }));
 function syncUi() { for (const e of document.querySelectorAll('[data-set]')) e.value = G.settings[e.dataset.set]; }
 function ui() {
-  if (hasSave && G.save.mission > 0) { $('start').textContent = 'Fortsett'; $('new').hidden = false; }
+  if (hasSave && (G.save.mission > 0 || G.save.points > 0)) { if (G.save.mission > 0) $('start').textContent = 'Fortsett'; $('new').hidden = false; }
   G.resume = () => play(true); const kind = () => ($('kind').textContent = `Snill modus: ${G.kind ? 'på' : 'av'}`); kind(); $('kind').onclick = () => { G.settings.kind = G.kind ? 'off' : 'on'; kind(); syncUi(); writeSave(); };
   $('start').onclick = () => play(); $('new').onclick = () => { if (!$('new').dataset.sure) { $('new').dataset.sure = 1; $('new').textContent = 'Slette lagret spill? Trykk igjen'; return; } resetSave(); play(); };
   $('resume').onclick = () => play(true); $('abort').onclick = () => { abortMission(); play(true); }; $('pausebtn').onclick = () => I.hit.add('pause');
