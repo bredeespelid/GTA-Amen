@@ -22,7 +22,7 @@ const C = () => new THREE.Color(), black = new THREE.DataTexture(new Uint8Array(
 export const LM = { x: -340, z: -320, w: 680, d: 720 }; // området lyskartet dekker
 export const U = {
   time: { value: 0 }, snow: { value: 0 }, wet: { value: 0 }, out: { value: 1 }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: C() }, top: { value: C() }, hor: { value: C() },
-  fog: { value: C() }, night: { value: 0 }, noise: { value: null }, lightMap: { value: black }, lamp: { value: 0 }, haze: { value: 0 }, dens: { value: 0 }, cloud: { value: 0 }, cover: { value: 0.5 }, lit: { value: 0 }, amb: { value: C() }, sunI: { value: 0 },
+  fog: { value: C() }, night: { value: 0 }, noise: { value: null }, lightMap: { value: black }, lamp: { value: 0 }, haze: { value: 0 }, dens: { value: 0 }, cloud: { value: 0 }, cover: { value: 0.5 }, heaven: { value: 0 }, lit: { value: 0 }, amb: { value: C() }, sunI: { value: 0 },
   mirror: { value: black }, mirrorM: { value: new THREE.Matrix4() }, mirrorOn: { value: 0 }, wind: { value: 1 },
   // Vannet. level: meter over vanlig vannstand. part: midtlinja x,z og retning. partW: halv bredde, lengde, åpning 0–1, høyden på veggene.
   level: { value: 0 }, wave: { value: 1 }, part: { value: new THREE.Vector4(0, 300, 0, 1) }, partW: { value: new THREE.Vector4(8, 200, 0, 7) },
@@ -116,7 +116,7 @@ const WIN = `
   }`;
 
 // ---------- Kobling inn i Three.js-shaderne ----------
-const shared = { uT: U.time, uNight: U.night, uCover: U.cover, uSunDir: U.sunDir, uSunCol: U.sunCol, uTop: U.top, uHor: U.hor, uNoise: U.noise, uFog: U.fog, uHaze: U.haze, uDens: U.dens, uOut: U.out, uSnow: U.snow, uWet: U.wet, uLamp: U.lamp, uCloud: U.cloud, uLit: U.lit, uSunI: U.sunI, uMirrorOn: U.mirrorOn, uAmb: U.amb, uLM: U.lightMap, uMirror: U.mirror, uMirrorM: U.mirrorM, uWind: U.wind };
+const shared = { uT: U.time, uNight: U.night, uCover: U.cover, uHeaven: U.heaven, uSunDir: U.sunDir, uSunCol: U.sunCol, uTop: U.top, uHor: U.hor, uNoise: U.noise, uFog: U.fog, uHaze: U.haze, uDens: U.dens, uOut: U.out, uSnow: U.snow, uWet: U.wet, uLamp: U.lamp, uCloud: U.cloud, uLit: U.lit, uSunI: U.sunI, uMirrorOn: U.mirrorOn, uAmb: U.amb, uLM: U.lightMap, uMirror: U.mirror, uMirrorM: U.mirrorM, uWind: U.wind };
 export const skyUniforms = shared;
 // o: { snow: mengde 0–1, ground: 1 vei | 2 fortau og plen | 3 terreng, sway: svai i vinden, win: 1 kontor | 2 hus | 3 butikk | 4 leilighet, rim: lyskant på figurer }
 export const fx = (mat, o) => { mat.fxo = { ...mat.fxo, ...o }; return mat; };

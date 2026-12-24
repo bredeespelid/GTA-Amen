@@ -89,7 +89,7 @@ export function makeWater() {
     fragmentShader: `varying vec3 vW; varying vec2 vQ; varying vec3 vN; uniform float uSunI; uniform vec3 uAmb; ${SKY_U} ${SKY_FN} ${FOG_FN}
       void main(){ vec3 v=normalize(vW-cameraPosition); vec2 q=vQ*vec2(.05,.035)+vec2(0.,uT*.05); float a=texture2D(uNoise,q).r, b=texture2D(uNoise,q*vec2(3.1,1.6)+vec2(.3,uT*.07)).g; vec3 n=normalize(vN+vec3(a-.5,0.,b-.5)*.9); if(dot(n,v)>0.) n=-n;
         vec3 L=uAmb+uSunCol*uSunI*.8; float dep=clamp((-vW.y)/8.,0.,1.); vec3 c=mix(vec3(.04,.42,.44),vec3(.01,.12,.19),dep*.8+.2*a)*L*(.75+.6*b); vec3 r=reflect(v,n); r.y=abs(r.y); float f=.06+.7*pow(1.-max(dot(-v,n),0.),3.); c=mix(c,skyG(r),f);
-        float foam=smoothstep(.62,.8,b*.6+a*.4+.22*(1.-dep)); foam=max(foam,smoothstep(-1.2,.6,vW.y-1.+b*1.5)*.8); c=mix(c,L*vec3(.95,1.,1.),foam*.75); c+=uSunCol*uSunI*pow(max(dot(r,uSunDir),0.),60.); gl_FragColor=vec4(air(c,vW),1.); }` }), 2);
+        float foam=smoothstep(.62,.8,b*.6+a*.4+.22*(1.-dep)); foam=max(foam,smoothstep(1.5,.1,-0.9+uLevel+uPartW.w*uPartW.z*.36-vW.y+(b-.5)*1.6)*.8); c=mix(c,L*vec3(.95,1.,1.),foam*.75); c+=uSunCol*uSunI*pow(max(dot(r,uSunDir),0.),60.); gl_FragColor=vec4(air(c,vW),1.); }` }), 2);
   const m = new THREE.Matrix4(); walls.setMatrixAt(0, m.makeScale(1, 1, 1)); walls.setMatrixAt(1, m.makeScale(-1, 1, 1)); walls.frustumCulled = false; walls.visible = false; mesh.add(walls); return mesh;
 }
 export function updateWater() {

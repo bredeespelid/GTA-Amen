@@ -130,7 +130,7 @@ export function initSky() {
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, defines: { STEPS: 10, LV: 1 }, uniforms: skyUniforms,
     vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
-    fragmentShader: `varying vec3 vD; ${SKY_U} ${SKY_FN} ${HASH} ${AURORA}
+    fragmentShader: `varying vec3 vD; uniform float uHeaven; ${SKY_U} ${SKY_FN} ${HASH} ${AURORA}
       
       #if STEPS>5
         #define NSTAR 2
@@ -139,7 +139,7 @@ export function initSky() {
         #define NSTAR 1
         #define SKN(q,a,b) (texture2D(uNoise,q*.035+a).r*.8+.1)
       #endif
-      void main(){ vec3 d=normalize(vD); vec3 c=skyG(d); float s=max(dot(d,uSunDir),0.), clear=1.-smoothstep(.5,.9,uCover);
+      void main(){ vec3 d=normalize(vD); vec3 c=skyG(d); float s=max(dot(d,uSunDir),0.), clear=max(1.-smoothstep(.5,.9,uCover),uHeaven);
         float disc=smoothstep(.99935,.9996,s); vec3 mo=normalize(cross(uSunDir,vec3(0.,1.,0.))); vec2 mp=vec2(dot(d,mo),dot(d,cross(mo,uSunDir)))*34.;
         c+=mix(uSunCol*9.,vec3(1.25,1.3,1.4)*(.62+.5*texture2D(uNoise,mp*.16+.2).r),step(.5,uNight))*mix(disc,smoothstep(.99955,.99965,s),step(.5,uNight))*clear;
         c+=uSunCol*pow(s,900.)*uNight*.5*clear;
@@ -147,10 +147,10 @@ export function initSky() {
           float a=0.; vec2 sp=d.xz/(1.+d.y)*95.; for(int i=0;i<NSTAR;i++){ vec2 g=floor(sp), f=fract(sp)-.5; float h=h1(g); vec2 o=(vec2(fract(h*91.),fract(h*37.))-.5)*.7; a+=step(.9,h)*smoothstep(.11,.0,length(f-o))*(.45+.55*sin(uT*(1.+h*4.)+h*90.))*(.4+2.2*fract(h*517.)); sp=sp*1.9+13.; }
           c+=a*uNight*clear*smoothstep(.02,.25,d.y)*vec3(.85,.92,1.);
           #if STEPS>0
-            if(uNight>.2) c+=aurora(d,NSTAR>1?h1(gl_FragCoord.xy):.5)*uNight*uNight*(1.-uCover*.93)*1.15;
+            if(uNight>.2) c+=aurora(d,NSTAR>1?h1(gl_FragCoord.xy):.5)*uNight*uNight*mix(1.-uCover*.93,1.35,uHeaven)*1.15;
           #endif
         }
-        if(d.y>.01){ vec2 q=d.xz/(d.y+.13); float n=SKN(q,uT*.0011,q*.11-uT*.0007), lo=mix(.68,.26,uCover), cl=smoothstep(lo,lo+.2,n);
+        if(d.y>.01){ vec2 q=d.xz/(d.y+.13); float n=SKN(q,uT*.0011,q*.11-uT*.0007), lo=mix(mix(.68,.26,uCover),.8,uHeaven), cl=smoothstep(lo,lo+.2,n);
           float n2=SKN((q+uSunDir.xz*.9),uT*.0011,(q+uSunDir.xz*.35)*.11-uT*.0007), sh=clamp((n-n2)*2.6+.5-cl*.12,0.,1.);
           vec3 dark=mix(uTop,uHor,.5)*mix(.82,1.1,uNight), lt=mix(uHor*.6+vec3(.42)*(1.-uNight),uSunCol*(1.-uNight*.8),.55)*mix(1.12,.5,uNight); vec3 cc=mix(dark,lt,sh)+uSunCol*pow(s,8.)*(1.-cl)*.9*(1.-uNight);
           cc=mix(cc,uHor*.8+vec3(.1)*(1.-uNight),uCover*.75-.2*uCover*sh); c=mix(c,cc,cl*smoothstep(.01,.2,d.y)*mix(.85,.6,uNight*(1.-uCover))); }
