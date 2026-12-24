@@ -111,7 +111,7 @@ const KEYS = [
   [5.8, 0x24407e, 0xd98a86, 0xff9a70, 0.9, 0.75, 1.06, 1.08, 0x7080c0, 0xffe4cc], [6.9, 0x3a70bd, 0xffc49a, 0xffb478, 2.3, 0.8, 1, 1.08, 0x8494c8, 0xffeed8],
   [9, 0x2f77c8, 0xbfdcf0, 0xffe9c8, 2.6, 0.9, 0.95, 1.08, 0x90a4cc, 0xfff8ec], [13, 0x2f74c0, 0xb8d8ec, 0xfff3dc, 2.75, 0.95, 0.92, 1.08, 0x94a6cc, 0xfffaf0],
   [17, 0x2f70bc, 0xdcdccc, 0xffdfae, 2.7, 0.88, 0.95, 1.09, 0x8c98c8, 0xfff4e2], [18.8, 0x3a6ab2, 0xf6c896, 0xffbe70, 3.1, 0.8, 0.98, 1.08, 0x7f8cc8, 0xfff0d8],
-  [19.9, 0x33559f, 0xf0a478, 0xffa05a, 3.2, 0.82, 1.02, 1.06, 0x7484c8, 0xffeedc], [20.8, 0x263a80, 0xc8708e, 0xff7a5c, 1.3, 0.78, 1.06, 1.06, 0x6474c0, 0xffecdc],
+  [19.9, 0x33559f, 0xf0a478, 0xffa05a, 3.3, 0.9, 1.1, 1.06, 0x7484c8, 0xffeedc], [20.8, 0x263a80, 0xc8708e, 0xff7a5c, 1.3, 0.78, 1.06, 1.06, 0x6474c0, 0xffecdc],
   [21.6, 0x122056, 0x5a5aa6, 0x9a9cff, 0.45, 0.72, 1.12, 1.08, 0x5a6cc4, 0xffecd8], [22.6, 0x060f30, 0x1c3164, 0x9db8ff, 0.7, 0.64, 1.12, 1.06, 0x5a74c8, 0xfff0dc], [24, 0x040a22, 0x14264f, 0x9db8ff, 0.75, 0.62, 1.12, 1.06, 0x5f78c8, 0xfff0dc],
 ].map(([h, a, b, c, s, m, e, sat, lo, hi]) => ({ h, top: new THREE.Color(a), hor: new THREE.Color(b), sun: new THREE.Color(c), s, m, e, sat, lo: new THREE.Color(lo), hi: new THREE.Color(hi) }));
 export const grade = { exposure: 1, sat: 1, lo: new THREE.Color(1, 1, 1), hi: new THREE.Color(1, 1, 1) }; // leses av post.js
@@ -131,19 +131,27 @@ export function initSky() {
     side: THREE.BackSide, depthWrite: false, fog: false, defines: { STEPS: 10, LV: 1 }, uniforms: skyUniforms,
     vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
     fragmentShader: `varying vec3 vD; ${SKY_U} ${SKY_FN} ${HASH} ${AURORA}
+      
+      #if STEPS>5
+        #define NSTAR 2
+        #define SKN(q,a,b) (texture2D(uNoise,q*.035+a).r*.62+texture2D(uNoise,b).g*.38)
+      #else
+        #define NSTAR 1
+        #define SKN(q,a,b) (texture2D(uNoise,q*.035+a).r*.8+.1)
+      #endif
       void main(){ vec3 d=normalize(vD); vec3 c=skyG(d); float s=max(dot(d,uSunDir),0.), clear=1.-smoothstep(.5,.9,uCover);
         float disc=smoothstep(.99935,.9996,s); vec3 mo=normalize(cross(uSunDir,vec3(0.,1.,0.))); vec2 mp=vec2(dot(d,mo),dot(d,cross(mo,uSunDir)))*34.;
         c+=mix(uSunCol*9.,vec3(1.25,1.3,1.4)*(.62+.5*texture2D(uNoise,mp*.16+.2).r),step(.5,uNight))*mix(disc,smoothstep(.99955,.99965,s),step(.5,uNight))*clear;
         c+=uSunCol*pow(s,900.)*uNight*.5*clear;
         if(uNight>.02&&d.y>.02){
-          float a=0.; vec2 sp=d.xz/(1.+d.y)*95.; for(int i=0;i<2;i++){ vec2 g=floor(sp), f=fract(sp)-.5; float h=h1(g); vec2 o=(vec2(fract(h*91.),fract(h*37.))-.5)*.7; a+=step(.9,h)*smoothstep(.11,.0,length(f-o))*(.45+.55*sin(uT*(1.+h*4.)+h*90.))*(.4+2.2*fract(h*517.)); sp=sp*1.9+13.; }
+          float a=0.; vec2 sp=d.xz/(1.+d.y)*95.; for(int i=0;i<NSTAR;i++){ vec2 g=floor(sp), f=fract(sp)-.5; float h=h1(g); vec2 o=(vec2(fract(h*91.),fract(h*37.))-.5)*.7; a+=step(.9,h)*smoothstep(.11,.0,length(f-o))*(.45+.55*sin(uT*(1.+h*4.)+h*90.))*(.4+2.2*fract(h*517.)); sp=sp*1.9+13.; }
           c+=a*uNight*clear*smoothstep(.02,.25,d.y)*vec3(.85,.92,1.);
           #if STEPS>0
-            if(uNight>.2) c+=aurora(d,fract(h1(gl_FragCoord.xy)+.0))*uNight*uNight*(1.-uCover*.93)*1.15;
+            if(uNight>.2) c+=aurora(d,NSTAR>1?h1(gl_FragCoord.xy):.5)*uNight*uNight*(1.-uCover*.93)*1.15;
           #endif
         }
-        if(d.y>.01){ vec2 q=d.xz/(d.y+.13); float n=texture2D(uNoise,q*.035+uT*.0011).r*.62+texture2D(uNoise,q*.11-uT*.0007).g*.38, lo=mix(.68,.26,uCover), cl=smoothstep(lo,lo+.2,n);
-          float n2=texture2D(uNoise,(q+uSunDir.xz*.9)*.035+uT*.0011).r*.62+texture2D(uNoise,(q+uSunDir.xz*.35)*.11-uT*.0007).g*.38, sh=clamp((n-n2)*2.6+.5-cl*.12,0.,1.);
+        if(d.y>.01){ vec2 q=d.xz/(d.y+.13); float n=SKN(q,uT*.0011,q*.11-uT*.0007), lo=mix(.68,.26,uCover), cl=smoothstep(lo,lo+.2,n);
+          float n2=SKN((q+uSunDir.xz*.9),uT*.0011,(q+uSunDir.xz*.35)*.11-uT*.0007), sh=clamp((n-n2)*2.6+.5-cl*.12,0.,1.);
           vec3 dark=mix(uTop,uHor,.5)*mix(.82,1.1,uNight), lt=mix(uHor*.6+vec3(.42)*(1.-uNight),uSunCol*(1.-uNight*.8),.55)*mix(1.12,.5,uNight); vec3 cc=mix(dark,lt,sh)+uSunCol*pow(s,8.)*(1.-cl)*.9*(1.-uNight);
           cc=mix(cc,uHor*.8+vec3(.1)*(1.-uNight),uCover*.75-.2*uCover*sh); c=mix(c,cc,cl*smoothstep(.01,.2,d.y)*mix(.85,.6,uNight*(1.-uCover))); }
         gl_FragColor=vec4(max(c,0.),1.); }`,
@@ -183,6 +191,7 @@ export function updateSky(center) {
   if (cloudy < 1) { const k = smooth((cv - 0.35) / 0.6) * 0.82; tmpC.setRGB(0.42, 0.48, 0.58).multiplyScalar(lerp(1, 0.09, night)); U.top.value.lerp(tmpC, k * 0.8); tmpC.setRGB(0.6, 0.7, 0.84).multiplyScalar(lerp(1, 0.13, night)); U.hor.value.lerp(tmpC, k * (0.72 - 0.4 * clamp((h - 17.5) / 2, 0, 1) * (1 - night))); }
   const power = lerp(a.s, b.s, t) * cloudy * swap; sun.color.copy(U.sunCol.value); sun.intensity = power; U.sunI.value = power * 0.35;
   grade.exposure = lerp(a.e, b.e, t); grade.sat = lerp(a.sat, b.sat, t) * (1 - 0.12 * (1 - cloudy)); grade.lo.lerpColors(a.lo, b.lo, t); grade.hi.lerpColors(a.hi, b.hi, t);
+  { const k = U.snow.value * cv * (1 - night) * clamp((19 - h) / 2, 0, 1); grade.hi.lerp(tmpC.set(0xeaf2ff), k * 0.85); U.sunCol.value.lerp(tmpC.set(0xfff4ec), k * 0.7); sun.color.copy(U.sunCol.value); } // snøvær om dagen er blåhvitt, ikke kremgult
   hemi.color.copy(U.top.value).lerp(tmpC.set(0xffffff), lerp(0.42, 0.12, night)); hemi.groundColor.copy(U.hor.value).multiplyScalar(0.42).lerp(tmpC.setRGB(0.5, 0.55, 0.65).multiplyScalar(1 - night * 0.8), U.snow.value * 0.4);
   hemi.intensity = lerp(a.m, b.m, t) * lerp(1.75, 3.1, night) * lerp(1, 1.22, 1 - cloudy); U.amb.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.32);
   U.fog.value.copy(U.hor.value).lerp(U.top.value, 0.16 + 0.22 * clamp(1 - Math.abs(h - 20) / 2, 0, 1)); G.scene.fog.color.copy(U.fog.value);

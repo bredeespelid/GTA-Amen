@@ -40,10 +40,19 @@ export function makeWater() {
     fragmentShader: `varying vec3 vW; varying float vH; uniform float uLamp, uWet, uMirrorOn, uSunI; uniform vec3 uAmb; uniform sampler2D uMirror, uLM; uniform mat4 uMirrorM; ${SKY_U} ${SKY_FN} ${FOG_FN} ${HASH} ${WAVES} ${PART} ${BED}
       void main(){ vec2 p=vW.xz; vec3 v=vW-cameraPosition; float D=length(v); v/=D; float t=uT, nearK=1./(1.+D*.012);
         vec2 cr=uPartW.z>0.?corridor(p):vec2(99.); if(cr.x<0.) discard;
-        vec2 dn=texture2D(uNoise,p*.031+t*vec2(.006,.009)).rg+texture2D(uNoise,p*.083-t*vec2(.013,.007)).gr-1.; vec2 fine=texture2D(uNoise,p*.33+t*.03).rg+texture2D(uNoise,p*.41-t*.027).gr-1.;
+        vec2 dn=texture2D(uNoise,p*.031+t*vec2(.006,.009)).rg+texture2D(uNoise,p*.083-t*vec2(.013,.007)).gr-1.;
+        #if LV>0
+          vec2 fine=texture2D(uNoise,p*.33+t*.03).rg+texture2D(uNoise,p*.41-t*.027).gr-1.;
+        #else
+          vec2 fine=vec2(0.);
+        #endif
         vec2 g=waveG(p,t)*uWave*(1.-smoothstep(120.,420.,D))+dn*.2*uWave*(.35+.65*nearK)+fine*.16*nearK; vec3 n=normalize(vec3(-g.x,1.,-g.y));
         float h=bed(p), dep=vW.y-h; vec3 r=reflect(v,n); r.y=abs(r.y)+.004; float f=.03+.97*pow(1.-max(dot(-v,n),0.),4.6); f*=mix(1.,.72,smoothstep(300.,1500.,D));
-        float cloudS=1.-.35*(1.-uNight)*smoothstep(.45,.62,texture2D(uNoise,p*.00085+t*vec2(.0011,.0007)).r);
+        #if LV>0
+          float cloudS=1.-.35*(1.-uNight)*smoothstep(.45,.62,texture2D(uNoise,p*.00085+t*vec2(.0011,.0007)).r);
+        #else
+          const float cloudS=1.;
+        #endif
         vec3 L=uAmb+uSunCol*uSunI*.75*max(uSunDir.y,.12); vec3 deep=vec3(.010,.105,.150), mid=vec3(.03,.30,.33), sand=vec3(.62,.50,.33); if(max(abs(p.x),abs(p.y))<300.) sand=vec3(.1,.11,.13);
         vec3 body=mix(mid,deep,1.-exp(-dep*.33)); body=mix(sand,body,smoothstep(-.1,1.7,dep)); body+=vec3(.02,.14,.12)*clamp(vH*2.2+.1,0.,1.)*nearK*(1.-uNight*.8); body*=L*cloudS;
         vec3 sky=skyG(r); sky+=mix(vec3(.05,.55,.27),vec3(.3,.12,.5),smoothstep(.2,.7,r.y))*uNight*uNight*(1.-uCover)*.38*smoothstep(.45,.75,texture2D(uNoise,r.xz/(r.y+.3)*.08+t*.002).r);
@@ -58,7 +67,13 @@ export function makeWater() {
         // Solstripa: bred glans og små glimt som blinker
         float s=max(dot(r,uSunDir),0.); float gl=texture2D(uNoise,p*.9+t*.05).a; c+=uSunCol*uSunI*(pow(s,48.)*.55+pow(s,420.)*5.+pow(s,22.)*smoothstep(.985,1.,fract(gl+t*.6))*nearK*5.)*cloudS*(1.-uCover*.7);
         // Skum: striper som skyller inn mot land, og hvitt rundt alt som stikker opp
-        float nf=texture2D(uNoise,p*.16+t*.012).r*.6+texture2D(uNoise,p*.55-t*.02).g*.4, edge=smoothstep(1.5,.0,dep), wash=smoothstep(.55,1.,sin(dep*4.6+t*1.15+nf*5.)*.5+.5)*edge; float foam=max(smoothstep(.36,.05,dep+nf*.35-.1)*step(-.6,h),wash*smoothstep(.42,.62,nf+edge*.2)*.85);
+        
+        #if LV>0
+          float nf=texture2D(uNoise,p*.16+t*.012).r*.6+texture2D(uNoise,p*.55-t*.02).g*.4;
+        #else
+          float nf=dn.x*.5+.5;
+        #endif
+        float edge=smoothstep(1.5,.0,dep), wash=smoothstep(.55,1.,sin(dep*4.6+t*1.15+nf*5.)*.5+.5)*edge; float foam=max(smoothstep(.36,.05,dep+nf*.35-.1)*step(-.6,h),wash*smoothstep(.42,.62,nf+edge*.2)*.85);
         float sd=solidD(p); foam=max(foam,smoothstep(1.5,.1,sd+nf*1.6-.5)*.9); foam=max(foam,smoothstep(.62,.82,nf*.72+vH*.75)*.5*nearK*(uWave-.4)); if(cr.x<30.) foam=max(foam,smoothstep(2.6,.2,cr.x+nf*2.));
         if(uLevel>.9&&abs(p.x)<330.&&p.y<395.){ vec4 lm=texture2D(uLM,(p-vec2(${LM.x}.,${LM.z}.))/vec2(${LM.w}.,${LM.d}.)); foam=max(foam,smoothstep(.34,.62,lm.a+nf*.25)*.7); c+=body/max(dot(L,vec3(.33)),.02)*lm.rgb*lm.rgb*uLamp*exp(-max(vW.y-.4,0.)*.35)*1.6; }
         c=mix(c,(L*.95+.02)*vec3(.95,1.,1.02),clamp(foam,0.,.92)*.9*(1.-smoothstep(250.,700.,D)));
