@@ -92,8 +92,15 @@ export function drawBigMap(cv, reset) {
   const g = cv.getContext('2d'), s = view.s, at = (p) => [W / 2 + (p.x - view.x) * s, H / 2 + (p.z - view.z) * s]; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#244a68'; g.fillRect(0, 0, W, H); g.drawImage(map, ...at({ x: MAP.x0, z: MAP.z0 }), MAP.w * s, MAP.h * s);
   const T = G.target; if (T) { g.strokeStyle = '#ff5db1'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); route(me(), T).forEach((p, i) => { const q = at({ x: p[0], z: p[1] }); i ? g.lineTo(...q) : g.moveTo(...q); }); g.stroke(); }
   for (const [k, t, c] of FIX) icon(g, ...at(PLACES[k]), t, 10, c); for (const s of SIDE) icon(g, ...at(s), s.icon, 12, s.color); g.font = '700 16px "Barlow Condensed"'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 3;
-  for (const k of ['church', 'park', 'mammon', 'gas', 'stave', 'ark', 'bonnpris', 'remi', 'nadesen', 'kana', 'aldershjem', 'bedehus', 'beach', 'jump']) { const p = PLACES[k], [x, y] = at(p); g.strokeText(p.name, x, y - 15); g.fillText(p.name, x, y - 15); }
-  for (const p of SIDE) { const [x, y] = at(p); g.strokeText(p.name, x, y + 27); g.fillText(p.name, x, y + 27); }
+  const names = [...['church', 'park', 'mammon', 'gas', 'stave', 'ark', 'bonnpris', 'remi', 'nadesen', 'kana', 'aldershjem', 'bedehus', 'beach', 'jump'].map((k) => PLACES[k]), ...SIDE], dots = [...FIX.map((f) => PLACES[f[0]]), ...SIDE].map(at);
+  const used = dots.map(([x, y]) => [x - 11, y - 11, x + 11, y + 11]); cv.labels = []; // navnene flytter seg så de ikke dekker hverandre eller ikonene
+  for (const p of names) {
+    const [x, y] = at(p), w = g.measureText(p.name).width / 2 + 3; if (x < 0 || x > W || y < 0 || y > H) continue;
+    for (const [dx, dy] of [[0, -15], [0, 27], [w + 13, 6], [-w - 13, 6], [0, -33], [0, 45], [w + 13, -14], [-w - 13, -14], [w + 13, 26], [-w - 13, 26]]) {
+      const cx = clamp(x + dx, w + 4, Math.max(w + 4, W - w - 4)), cy = clamp(y + dy, 19, H - 9), b = [cx - w, cy - 15, cx + w, cy + 5]; if (used.some((u) => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1])) continue;
+      used.push(b); cv.labels.push({ name: p.name, b }); g.strokeText(p.name, cx, cy); g.fillText(p.name, cx, cy); break;
+    }
+  }
   if (T) { g.beginPath(); g.arc(...at(T), 8, 0, 7); g.fillStyle = '#ff5db1'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
   g.translate(...at(me())); g.rotate(Math.PI - G.focus.h); g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 6); g.lineTo(-10, 11); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke();
 }

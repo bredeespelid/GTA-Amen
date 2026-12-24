@@ -55,7 +55,7 @@ export function step(real) {
     G.t += dt; U.time.value = G.t; G.hour = (G.hour + dt / 50 * (playing ? 1 : 0)) % 24; if (playing && Math.floor(G.hour) !== G.lastHour) { if (G.lastHour !== undefined) { sfx('bell', { x: -36, z: -36 }, 0.9); G.collection(); } G.lastHour = Math.floor(G.hour); }
     readInput(); if (playing && G.talking) { // under samtale betyr E, mellomrom og klikk «neste», ikke hopp eller rop
       I.fire = false; if (tap('use') || tap('jump') || (tap('click') && !G.touch)) I.hit.add('next'); for (const k of ['fire', 'use', 'jump', 'click']) I.hit.delete(k); }
-    if (playing) { if (tap('pause') || tap('map')) { pause(); endInput(); return; } if (G.hold && !G.over) G.hold(dt); else updatePlayer(dt); }
+    if (playing) { const m = tap('map'); if (tap('pause') || m) { if (m) document.querySelector('[data-tab=t-map]').click(); pause(); endInput(); return; } if (G.hold && !G.over) G.hold(dt); else updatePlayer(dt); }
     updatePeople(dt); if (!G.inside) updateCars(dt); updateShots(dt); updateProps(dt); updateParticles(dt); if (playing) { updateMissions(dt); updateInterior(dt); updateActivities(dt); updateStory(dt); updateCompanion(dt); } updateFx(dt); updateChurch(dt); G.warm -= dt;
     if (playing) { if (G.view) G.view(real); else updateCamera(real); updateHud(real); } else { const a = G.t * 0.05 + 0.75; G.camera.position.set(-36 + Math.sin(a) * 78, 30 + Math.sin(a * 0.7) * 7, -20 + Math.cos(a) * 78); G.camera.lookAt(-36 + Math.cos(a) * 8, 17, -24); G.cam.yaw = a + Math.PI; }
     updateWeather(); updateSky(playing ? G.focus : { x: -36, z: 0 }); updateWorldLights(); lights(dt); renderPeople(); drawShots(); renderCars(); flushPeople();

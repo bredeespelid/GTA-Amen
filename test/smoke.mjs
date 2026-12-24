@@ -101,6 +101,11 @@ const scenarios = {
     for (const d of doors) { const dir = d.back ? 1 : -1; T.tp(G.player, d.x + 0.5, d.z - dir * 1.2); G.player.h = G.cam.yaw = d.back ? 0 : Math.PI; G.duo[1 - G.active].x = d.x + 3; G.duo[1 - G.active].z = d.z; k('keydown'); let n = 0; while (!G.inside && n++ < 90) { G.cam.yaw = d.back ? 0 : Math.PI; T.run(0.034); } if (G.inside?.key !== d.key) bad.push(d.key + ' inn'); else { T.run(0.15); if (!G.inside) bad.push(d.key + ' kastes ut igjen'); n = 0; while (G.inside && n++ < 120) { G.cam.yaw = 0; T.run(0.034); } if (G.inside) { bad.push(d.key + ' ut'); __gta.leaveRoom(); } } k('keyup'); T.run(0.07); }
     T.assert(!bad.length, bad.join(', ')); return `${doors.length} dører`;
   },
+  'Kart': () => {
+    const { G } = __gta, T = window.T, cv = document.getElementById('bigmap'), tap = () => document.getElementById('radar').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); T.run(1); cv.style.cssText = 'position:fixed;width:900px;height:600px'; document.querySelector('[data-tab=t-set]').click(); tap(); T.run(0.1);
+    T.assert(G.mode === 'pause' && document.querySelector('.tab.on').id === 't-map', 'minikartet åpnet ikke kartet'); for (let i = 0; i < 4; i++) cv.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 })); const L = cv.labels, hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; T.assert(L.length > 3, `for få navn: ${L.length} på ${cv.clientWidth}x${cv.clientHeight}`);
+    const clash = L.flatMap((a, i) => L.slice(i + 1).filter((b) => hit(a.b, b.b)).map((b) => a.name + '/' + b.name)); T.assert(!clash.length, 'navn overlapper: ' + clash.join(', ')); return `${L.length} navn uten overlapp`;
+  },
   'Rommene til fots': () => {
     const { G, doors, rooms, blocked, enterRoom, leaveRoom } = __gta, T = window.T, bad = [], s = 0.2, K = 500, key = (t) => dispatchEvent(new KeyboardEvent(t, { code: 'KeyW' })), jump = () => __gta.I.hit.add('jump'); let walked = 0, pockets = 0; G.save.mission = __gta.MISSIONS.length; T.run(0.5);
     const free = (x, z) => { if (blocked(x, z, 0.1)) return false; for (let i = 0; i < 12; i++) if (blocked(x + Math.sin(i * 0.5236) * 0.34, z + Math.cos(i * 0.5236) * 0.34, 0.1)) return false; return true; };
