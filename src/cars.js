@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G, clamp, wrap, damp, rand, pick, lerp } from './util.js';
-import { Batch, Geo, puff } from './gfx.js';
+import { Batch, Geo, puff, fx, snowy } from './gfx.js';
 import { groundH, collide, hitProps, roadPos, blockPos, WATER, blocked, PLACES } from './world.js';
 import { makePerson, setSin, line, LOOKS } from './people.js';
 import { popup, bubble, toast } from './hud.js';
@@ -21,9 +21,9 @@ export const TYPES = {
 const models = {}, paintMats = new Map(); let wheels, hubs, glassMat, lightMat, trimMat;
 export function initCars() {
   glassMat = new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.06, metalness: 0.6 });
-  trimMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+  trimMat = snowy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), 0.85);
   lightMat = new THREE.MeshBasicMaterial({ vertexColors: true });
-  wheels = new Batch(new THREE.CylinderGeometry(1, 1, 0.24, 18).rotateZ(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x16171a }), 260);
+  wheels = new Batch(new THREE.CylinderGeometry(1, 1, 0.24, 18).rotateZ(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x16171a }), 260); wheels.m.userData.mirror = 2;
   const hub = new Geo(); for (let k = 0; k < 5; k++) { const a = (k / 5) * 6.283; hub.quad([0.13, Math.sin(a) * 0.62 - Math.cos(a) * 0.14, Math.cos(a) * 0.62 + Math.sin(a) * 0.14], [0.13, Math.sin(a) * 0.62 + Math.cos(a) * 0.14, Math.cos(a) * 0.62 - Math.sin(a) * 0.14], [0.13, Math.cos(a) * 0.14, -Math.sin(a) * 0.14], [0.13, -Math.cos(a) * 0.14, Math.sin(a) * 0.14], 0xc8ccd2); }
   const hg = hub.build(), h2 = hg.clone().rotateY(Math.PI);
   hubs = new Batch(mergeGeometries([hg, h2]), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 260, false);
@@ -62,7 +62,7 @@ function model(T) {
   if (T.siren) t.box(0, T.H, -0.1, 1.1, 0.06, 0.28, 0x1c1d20);
   return { paint: mergeGeometries(paint.map((g) => { const q = g.index ? g.toNonIndexed() : g; return q; })), glass: gl, trim: t.build(), light: l.build() };
 }
-function paintMat(T, c) { const k = T.id + c; if (!paintMats.has(k)) paintMats.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: T.metal ? 0.18 : 0.3, metalness: T.metal ? 1 : 0.25 })); return paintMats.get(k); }
+function paintMat(T, c) { const k = T.id + c; if (!paintMats.has(k)) paintMats.set(k, fx(new THREE.MeshStandardMaterial({ color: c, roughness: T.metal ? 0.18 : 0.3, metalness: T.metal ? 1 : 0.25 }), { snow: 0.8, rim: 1 })); return paintMats.get(k); }
 
 export function makeCar(type, x, z, h, o = {}) {
   const T = TYPES[type], m = models[type], g = new THREE.Group(), color = o.color ?? pick(T.cols);
@@ -70,7 +70,7 @@ export function makeCar(type, x, z, h, o = {}) {
   add(m.paint, paintMat(T, color), true); add(m.glass, glassMat, true); add(m.trim, trimMat, false); add(m.light, lightMat, false);
   const c = { T, type, g, color, x, z, y: groundH(x, z), h, vx: 0, vz: 0, vy: 0, yaw: 0, steer: 0, spin: 0, hp: 100, driver: null, ai: null, pitch: 0, roll: 0, grounded: true, air: 0, stuck: 0, thr: 0, brk: 0, str: 0, hand: false, ...o };
   if (T.siren) { c.sir = [0xb06cff, 0xffffff].map((k, i) => { const q = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.24), new THREE.MeshBasicMaterial({ color: k })); q.position.set(i ? 0.3 : -0.3, T.H + 0.14, -0.1); g.add(q); return q; }); }
-  g.rotation.order = 'YXZ'; G.scene.add(g); G.cars.push(c); sync(c); return c;
+  g.rotation.order = 'YXZ'; g.userData.mirror = 1; G.scene.add(g); G.cars.push(c); sync(c); return c;
 }
 export function removeCar(c) { c.gone = true; G.scene.remove(c.g); if (c.sir) c.sir.forEach((s) => { s.geometry.dispose(); s.material.dispose(); }); const i = G.cars.indexOf(c); if (i >= 0) G.cars.splice(i, 1); }
 function sync(c) { c.g.position.set(c.x, c.y, c.z); c.g.rotation.set(c.pitch, c.h, c.roll); }
@@ -194,7 +194,7 @@ export function updateCars(dt) {
   if (parked < (low ? 7 : 12) && Math.random() < (G.warm ? 1 : 0.1)) { const s = pick(PARK), d = Math.hypot(s.x - f.x, s.z - f.z); if (d > (G.warm ? 18 : 75) && d < 170 && !G.cars.some((c) => Math.hypot(c.x - s.x, c.z - s.z) < 7) && !G.parkFree?.(s)) makeCar(traffic(), s.x, s.z, s.h); }
   const lvl = Math.floor(G.sin); G.vT = (G.vT || 0) - dt; if (lvl > 0 && vg < lvl && G.vT < 0 && f.z > -440) { G.vT = 2.5; const s = onRoad(70, 120); if (s) makeCar('verge', s.x, s.z, s.h, { driver: 'verge', ai: s.ai, vx: Math.sin(s.h) * 12, vz: Math.cos(s.h) * 12 }); }
   for (const c of [...G.cars]) {
-    if (c.gone) continue; if (c.driver === 'npc' || c.driver === 'verge' || c.driver === 'mammon') { if (c.hp <= 0) { c.thr = c.brk = 0; } else drive(c, dt); } else if (c.driver === 'racer') c.brain(c, dt); else if (!c.driver) { c.thr = 0; c.brk = 0; c.hand = true; if (Math.hypot(c.vx, c.vz) < 0.6) c.vx = c.vz = 0; }
+    if (c.gone || c.rail) continue; if (c.driver === 'npc' || c.driver === 'verge' || c.driver === 'mammon') { if (c.hp <= 0) { c.thr = c.brk = 0; } else drive(c, dt); } else if (c.driver === 'racer') c.brain(c, dt); else if (!c.driver) { c.thr = 0; c.brk = 0; c.hand = true; if (Math.hypot(c.vx, c.vz) < 0.6) c.vx = c.vz = 0; }
     physics(c, dt);
     if (c.y < WATER - 1.1 || (c.y < WATER - 0.4 && groundH(c.x, c.z) < WATER - 1.4)) { splash(c.x, c.z); if (c.driver === 'player') G.baptize(); else if (c.keep) { c.x = c.keep.x; c.z = c.keep.z; c.y = 1; c.vx = c.vz = 0; } if (!c.keep) { removeCar(c); continue; } }
     if (c.sir) { const on = c.driver === 'verge'; c.sir.forEach((q, i) => q.material.color.setHex([0xb06cff, 0xffffff][i]).multiplyScalar(on ? (Math.floor(G.t * 7) % 2 === i ? 4 : 0.2) : 0.4)); }
@@ -207,10 +207,10 @@ export function splash(x, z) { sfx('splash', { x, z }); for (let i = 0; i < 60; 
 const M = new THREE.Matrix4(), W = new THREE.Matrix4(), S = new THREE.Matrix4(), E = new THREE.Euler(), white = new THREE.Color(0xffffff);
 export function renderCars() {
   for (const c of G.cars) {
-    sync(c); c.g.updateMatrixWorld(); const T = c.T;
+    sync(c); if (c.rail) continue; c.g.updateMatrixWorld(); const T = c.T;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { E.set(c.spin, sz > 0 ? -c.steer : 0, 0, 'YXZ'); W.makeRotationFromEuler(E); W.setPosition(sx * (T.W / 2 - 0.13), T.r, sz * T.wb); M.multiplyMatrices(c.g.matrixWorld, W); M.multiply(S.makeScale(1, T.r, T.r)); wheels.add(M, white); hubs.add(M, white); }
   }
   wheels.flush(); hubs.flush();
-  const n = G.night || 0; lightMat.color.setScalar(0.75 + n * 2.6);
+  lightMat.color.setScalar(0.75 + (G.night || 0) * 2.6);
 }
-export function nearestCar(p, r) { let b = null, bd = r; for (const c of G.cars) { const s = Math.sin(c.h), k = Math.cos(c.h), dx = p.x - c.x, dz = p.z - c.z, f = Math.max(0, Math.abs(dx * s + dz * k) - c.T.L / 2), l = Math.max(0, Math.abs(dx * k - dz * s) - c.T.W / 2), d = Math.hypot(f, l); if (d < bd && Math.abs(c.y - p.y) < 2) { bd = d; b = c; } } return b; }
+export function nearestCar(p, r) { let b = null, bd = r; for (const c of G.cars) { if (c.rail) continue; const s = Math.sin(c.h), k = Math.cos(c.h), dx = p.x - c.x, dz = p.z - c.z, f = Math.max(0, Math.abs(dx * s + dz * k) - c.T.L / 2), l = Math.max(0, Math.abs(dx * k - dz * s) - c.T.W / 2), d = Math.hypot(f, l); if (d < bd && Math.abs(c.y - p.y) < 2) { bd = d; b = c; } } return b; }

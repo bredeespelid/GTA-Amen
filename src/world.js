@@ -1,6 +1,10 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G, rng, mod, clamp, smooth, pick, TAU } from './util.js';
-import { Geo, snowy, canvasTex, signTex, makeWater, U, puff } from './gfx.js';
+import { Geo, snowy, fx, canvasTex, signTex, U, puff } from './gfx.js';
+import { LM } from './shade.js';
+import { makeWater } from './water.js';
+import { dressCity } from './winter.js';
 
 // Byen: 8x8 kvartaler. Vei nummer i ligger på (i-4)*PITCH i begge retninger.
 // +x er øst, +z er sør.
@@ -12,7 +16,11 @@ const PIER = { x: -144, z0: 290, z1: 392 };
 export const ramps = [];
 export const doors = []; // {key, x, z, id, name, back}
 export const INSIDE_X = 1900; // rommene ligger øst for denne
-const R = rng(316);
+const R = rng(316), R2 = rng(1224); // R bestemmer byplanen, R2 pynten. Nye tilfeldigheter skal bruke R2, ellers flytter hele byen seg.
+// Ting fx.js og life.js trenger: lyskilder (til lyskartet og glorien), piper og hustak.
+export const glows = [], halos = [], chimneys = [];
+export const glow = (x, z, r, c, a = 1) => glows.push([x, z, r, c, a]); // lys på bakken
+export const halo = (x, y, z, size, c, tw = 0) => halos.push([x, y, z, size, c, tw]); // lysende glorie, tw: blinking
 
 // ---------- Kollisjon ----------
 const CELL = 24, hash = new Map();
@@ -108,10 +116,10 @@ export const books = [];
 
 // ---------- Løse ting som kan kjøres ned ----------
 export const props = []; const propHash = new Map(), flying = [];
-function makeInst(geo, mat, list, shadow = true) {
+export function makeInst(geo, mat, list, shadow = true) {
   const m = new THREE.InstancedMesh(geo, mat, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   list.forEach((o, i) => { M.compose(new THREE.Vector3(o.x, o.y ?? 0.15, o.z), q.setFromAxisAngle(up, o.r || 0), new THREE.Vector3(o.s || 1, (o.s || 1) * (o.sy || 1), o.s || 1)); m.setMatrixAt(i, M); if (o.c !== undefined) m.setColorAt(i, c.set(o.c)); });
-  m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; G.scene.add(m); return m;
+  m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; m.userData.mirror = 2; G.scene.add(m); return m;
 }
 function knockable(mesh, list, name) {
   list.forEach((o, i) => { const p = { mesh, i, x: o.x, z: o.z, home: o, name, down: 0 }; props.push(p); const k = key(Math.floor(o.x / CELL), Math.floor(o.z / CELL)); if (!propHash.has(k)) propHash.set(k, []); propHash.get(k).push(p); });
@@ -142,34 +150,29 @@ export function updateProps(dt) {
 }
 
 // ---------- Fasader ----------
+// Tekstur for vegg og ramme, og en maske som sier hvor glasset er. Rommene bak, lysene og speilingen regnes ut i shade.js.
 function facade(kind) {
-  const S = 256, C = S / 4, r = rng(kind.length * 77 + 5), lit = Array.from({ length: 16 }, () => r());
-  const draw = (em) => (c) => {
-    c.fillStyle = em ? '#000' : kind === 'office' ? '#8fa0b4' : '#e9e4da'; c.fillRect(0, 0, S, S);
+  const S = 512, C = S / 4, office = kind === 'office';
+  const draw = (mask) => (c) => {
+    c.fillStyle = mask ? '#000' : office ? '#c3ccd6' : '#f1ece2'; c.fillRect(0, 0, S, S); const box = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
-      const l = lit[y * 4 + x], X = x * C, Y = y * C;
-      if (kind === 'office') {
-        c.fillStyle = em ? (l > 0.55 ? ['#ffd9a0', '#ffeccc', '#bcd8ff'][Math.floor(l * 97) % 3] : '#05070a') : ['#44607c', '#4d6b88', '#3b5570'][Math.floor(l * 31) % 3];
-        c.fillRect(X + 3, Y + 9, C - 6, C - 14);
-        if (!em) { c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(X + 3, Y + 9, C - 6, 6); }
-      } else {
-        if (!em) { c.fillStyle = '#cfc8bb'; c.fillRect(X, Y + C - 5, C, 5); c.fillStyle = '#fff'; c.fillRect(X + 13, Y + 12, C - 26, C - 24); }
-        c.fillStyle = em ? (l > 0.45 ? '#ffc878' : '#040404') : '#3a4c5e';
-        c.fillRect(X + 16, Y + 15, 14, C - 30); c.fillRect(X + 34, Y + 15, 14, C - 30);
-        if (!em && l > 0.5) { c.fillStyle = '#9aa3a8'; c.fillRect(X + 6, Y + C - 20, C - 12, 13); c.fillStyle = '#7d868c'; for (let k = 0; k < 6; k++) c.fillRect(X + 8 + k * 9, Y + C - 20, 2, 13); }
+      const X = x * C, Y = y * C;
+      if (office) { if (!mask) { box(X, Y, C, 14, '#9aa6b4'); box(X, Y + 13, C, 3, '#6f7b8a'); box(X, Y, 5, C, '#aab4c0'); } box(X + 6, Y + 18, C - 12, C - 22, mask ? '#fff' : '#33475c'); if (!mask) box(X + C / 2 - 1, Y + 18, 3, C - 22, '#7d8998'); else box(X + C / 2 - 1, Y + 18, 3, C - 22, '#000'); } else {
+        const bal = (x + y * 3) % 4 === 1; if (!mask) { box(X, Y + C - 9, C, 9, '#d6cfc2'); box(X, Y + C - 10, C, 2, '#b3ab9c'); box(X + 24, Y + 20, C - 48, C - 44, '#fbfaf6'); box(X + 20, Y + C - 25, C - 40, 6, '#d9d3c6'); }
+        for (const w of [30, 66]) { box(X + w, Y + 26, 32, C - 56, mask ? '#fff' : '#33475a'); box(X + w, Y + 50, 32, 3, mask ? '#000' : '#fbfaf6'); }
+        if (bal) { box(X + 12, Y + C - 40, C - 24, 32, mask ? '#000' : '#8d979e'); if (!mask) { for (let k = 0; k < 11; k++) box(X + 15 + k * 9.6, Y + C - 36, 4, 26, '#737d84'); box(X + 10, Y + C - 42, C - 20, 4, '#5c656b'); } }
       }
     }
   };
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: canvasTex(S, S, draw(false), true), emissiveMap: canvasTex(S, S, draw(true), true), emissive: 0xffffff, emissiveIntensity: 0, roughness: kind === 'office' ? 0.22 : 0.85, metalness: kind === 'office' ? 0.45 : 0 });
-  nightMats.push([m, kind === 'office' ? 1.1 : 1.3]); return m;
+  return fx(new THREE.MeshLambertMaterial({ vertexColors: true, map: canvasTex(S, S, draw(false), true), emissiveMap: canvasTex(S, S, draw(true), true), emissive: 0xffffff }), { win: office ? 1 : 4 });
 }
 const nightMats = [];
 const flat = (o = {}) => snowy(new THREE.MeshLambertMaterial({ vertexColors: true, ...o }), 0.95);
 
 export function buildWorld() {
   const scene = G.scene;
-  const solid = new Geo(), wood = new Geo(), office = new Geo(), apt = new Geo(), win = new Geo(), paint = new Geo(), ground = new Geo(), road = new Geo(), neon = new Geo();
-  const spruce = [], birch = [], palms = [], lamps = [], bins = [], benches = [], parasols = [], hedges = [];
+  const solid = new Geo(), wood = new Geo(), office = new Geo(true), apt = new Geo(true), win = new Geo(true), shop = new Geo(true), snowG = new Geo(), paint = new Geo(), ground = new Geo(), road = new Geo(), neon = new Geo();
+  const spruce = [], birch = [], eden = [], palms = [], lamps = [], bins = [], benches = [], parasols = [], hedges = [];
 
   // --- Terreng ---
   const tg = new THREE.PlaneGeometry(860, 1080, 172, 216).rotateX(-Math.PI / 2); tg.translate(0, 0, -110);
@@ -177,10 +180,10 @@ export function buildWorld() {
   for (let i = 0; i < tp.count; i++) {
     const x = tp.getX(i), z = tp.getZ(i); let h = terrainH(x, z); const inside = Math.abs(x) < 292 && Math.abs(z) < 292;
     tp.setY(i, inside ? -0.25 : h);
-    const sand = z > 285 || h < -0.35; C.set(sand ? 0xe2c795 : 0x5f8f45); if (h < -2) C.set(0x6b6a50); C.multiplyScalar(0.92 + R() * 0.12); tc.set([C.r, C.g, C.b], i * 3);
+    const sand = z > 285 || h < -0.35; C.set(sand ? 0xd9bd8c : 0x62834a); if (h < -2) C.set(0x6b6a50); C.multiplyScalar(0.92 + R() * 0.12); tc.set([C.r, C.g, C.b], i * 3);
   }
   tg.setAttribute('color', new THREE.BufferAttribute(tc, 3)); tg.computeVertexNormals();
-  const terr = new THREE.Mesh(tg, flat()); terr.receiveShadow = true; scene.add(terr);
+  const terr = new THREE.Mesh(tg, fx(flat(), { ground: 3 })); terr.receiveShadow = true; scene.add(terr);
   scene.add(G.water = makeWater());
 
   // --- Fjell rundt fjorden ---
@@ -195,7 +198,7 @@ export function buildWorld() {
     const s = h + nz(a, 31) * 30; C.set(s > 235 ? 0xe9eef6 : s > 130 ? 0x6f7377 : 0x2f5138); if (s > 95 && s <= 130) C.lerp(C2.set(0x5d6a55), 0.7); mc.set([C.r, C.g, C.b], k * 3);
   }
   mg.setAttribute('color', new THREE.BufferAttribute(mc, 3)); mg.computeVertexNormals();
-  const mt = new THREE.Mesh(mg, snowy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.8)); scene.add(mt);
+  const mt = new THREE.Mesh(mg, snowy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.8)); mt.userData.mirror = 1; scene.add(mt);
 
   // --- Veier ---
   road.box(0, -0.4, 0, 2 * HALF + 2 * ROAD + 4, 0.4, 2 * HALF + 2 * ROAD + 4, 0x4b4e56);
@@ -212,6 +215,7 @@ export function buildWorld() {
 
   // --- Byggeklosser ---
   const window = (x, y, z, face, w = 1.1, h = 1.35) => { // face: 0=+z 1=+x 2=-z 3=-x
+    win.seed = R2();
     const v = Math.floor(R() * 4) / 4, uv = [v, 0, v + 0.25, 1], a = w / 2, o = 0.05;
     if (face === 0) win.quad([x - a, y, z + o], [x + a, y, z + o], [x + a, y + h, z + o], [x - a, y + h, z + o], 0xffffff, uv);
     if (face === 2) win.quad([x + a, y, z - o], [x - a, y, z - o], [x - a, y + h, z - o], [x + a, y + h, z - o], 0xffffff, uv);
@@ -221,38 +225,53 @@ export function buildWorld() {
   const winRow = (x, z, w, d, y, gap = 2.4, faces = [0, 1, 2, 3]) => {
     for (const f of faces) { const L = f % 2 ? d : w, n = Math.max(1, Math.floor((L - 1) / gap)); for (let k = 0; k < n; k++) { const s = (k - (n - 1) / 2) * gap; if (f === 0) window(x + s, y, z + d / 2, 0); if (f === 2) window(x + s, y, z - d / 2, 2); if (f === 1) window(x + w / 2, y, z + s, 1); if (f === 3) window(x - w / 2, y, z + s, 3); } }
   };
-  const HOUSE = [0xa8322a, 0xa8322a, 0xf1ede2, 0xf1ede2, 0xe0a83a, 0x55755c, 0x3f5f7d, 0xc9b58c];
+  const HOUSE = [0xa8322a, 0x9c2b25, 0xeee8da, 0xe9e2d0, 0xdc9f34, 0x4f7560, 0x3f6385, 0xc9b58c, 0xb5533a, 0x7f97a3, 0xd8b9a0, 0x5d4a6e];
   const house = (x, z, w, d, axis, col, fl = 2, doorFace = 0) => {
     const h = fl * 2.8 + 0.6; solid.box(x, 0.1, z, w + 0.2, 0.7, d + 0.2, 0x8d8f92); wood.box(x, 0.7, z, w, h - 0.6, d, col, { uv: [6, 3], noTop: true });
     const rh = (axis === 'x' ? d : w) * 0.36; const rc = pick([0x3a3d42, 0x5a3b32, 0x8a4232, 0x2e3a3a], R);
-    solid.gable(x, h + 0.1, z, w, rh, d, rc, axis, col); solid.box(x + (axis === 'x' ? w * 0.22 : 0), h + rh * 0.45, z + (axis === 'x' ? 0 : d * 0.22), 0.9, rh * 0.75 + 0.6, 0.9, 0x9a5a48);
+    solid.gable(x, h + 0.1, z, w, rh, d, rc, axis, col); snowRoof(x, h + 0.1, z, w, rh, d, axis, 0.5, true); { const cx = x + (axis === 'x' ? w * 0.22 : 0), cz = z + (axis === 'x' ? 0 : d * 0.22), ct = h + rh * 1.2 + 0.6; solid.box(cx, h + rh * 0.45, cz, 0.9, rh * 0.75 + 0.6, 0.9, 0x9a5a48); solid.box(cx, ct, cz, 1.06, 0.14, 1.06, 0x6f4034); solid.box(cx, ct + 0.14, cz, 0.42, 0.3, 0.42, 0x3a3230); chimneys.push([cx, ct + 0.5, cz]); }
+    { const e = axis === 'x', L = (e ? d : w) / 2 + 0.52, hw = (e ? w : d) + 1, yy = h + 0.1 - 0.5 * (rh / ((e ? d : w) / 2)); for (const q of [-1, 1]) { if (e) solid.box(x, yy - 0.1, z + q * L, hw, 0.14, 0.12, 0xf2efe8, { bottom: true }); else solid.box(x + q * L, yy - 0.1, z, 0.12, 0.14, hw, 0xf2efe8, { bottom: true }); } }
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) solid.box(x + a * w / 2, 0.7, z + b * d / 2, 0.22, h - 0.6, 0.22, 0xffffff);
     for (let f = 0; f < fl; f++) winRow(x, z, w, d, 1.5 + f * 2.8);
-    const s = doorFace ? -1 : 1; solid.box(x, 0.3, z + s * (d / 2 + 0.05), 1.3, 2.3, 0.16, 0x3c5a48); solid.box(x, 2.7, z + s * (d / 2 + 0.7), 2.4, 0.14, 1.5, 0x3a3d42); solid.box(x, 0.1, z + s * (d / 2 + 0.7), 2.4, 0.25, 1.5, 0xb0b2b5);
+    const s = doorFace ? -1 : 1; solid.box(x, 0.3, z + s * (d / 2 + 0.05), 1.3, 2.3, 0.16, [0x3c5a48, 0x8a2a2a, 0x2f4a6a, 0x6a4326][(R2() * 4) | 0]); { const dz = z + s * (d / 2 + 0.16); wreath(x, 1.75, dz, s); neon.box(x + 0.95, 2.15, dz, 0.16, 0.26, 0.16, 0xffcf8a); glow(x, z + s * (d / 2 + 2), 5.5, 0xffb060, 0.62); halo(x + 0.95, 2.28, dz + s * 0.12, 0.9, 0xffb868); } solid.box(x, 2.7, z + s * (d / 2 + 0.7), 2.4, 0.14, 1.5, 0x3a3d42); solid.box(x, 0.1, z + s * (d / 2 + 0.7), 2.4, 0.25, 1.5, 0xb0b2b5);
     addBoxCollider(x, z, w + 0.2, d + 0.2);
     if (Math.abs(x + 180) > 1 || Math.abs(z + 186) > 1) doors.push({ key: `hus${doors.length}`, x, z: z + s * (d / 2 + 1.25), id: 'stue', name: pick(['Hos familien Lunde', 'Hos Gunvor', 'Hos Solveig og Per', 'Hos enkefru Berg', 'Hos Tor-Arne', 'Hos fam. Nådeland'], R), back: s < 0 });
   };
   const tower = (x, z, w, d, h, col, G2 = office) => {
+    G2.seed = R2(); snowG.box(x, h + 0.9, z, w + 0.1, 0.24, d + 0.1, 0xffffff); for (let k = 0; k < 3; k++) { const vx = x + (R2() - 0.5) * w * 0.7, vz = z + d * (0.12 + R2() * 0.25), q = 0.8 + R2() * 1.2; solid.box(vx, h + 0.9, vz, q, 0.7 + R2(), q, 0xa4a9ae); } solid.cyl(x - w * 0.32, h + 0.9, z - d * 0.3, 0.06, 0.03, 4.5, 5, 0x3a3f45);
     G2.box(x, 0.15, z, w, h, d, col, { uv: [13.2, 13.2], noTop: true }); solid.box(x, h, z, w + 0.4, 0.9, d + 0.4, 0xb9bcc0, { top: 0x5a5e64 });
     solid.box(x + w * 0.2, h + 0.9, z - d * 0.15, w * 0.3, 2.4, d * 0.3, 0x8b9096); solid.box(x, 0.15, z, w + 0.3, 1, d + 0.3, 0x6c7076); addBoxCollider(x, z, w + 0.3, d + 0.3, h + 1);
   };
-  const board = (x, y, z, w, h, r, tex, glow = 1) => {
+  const board = (x, y, z, w, h, r, tex, glowK = 1) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.15 }));
-    m.position.set(x, y, z); m.rotation.y = r; scene.add(m); nightMats.push([m.material, glow, 0.15]); return m;
+    m.position.set(x, y, z); m.rotation.y = r; m.userData.mirror = 1; m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); nightMats.push([m.material, glowK, 0.15]); return m;
   };
   const cross = (g, x, y, z, s, col, axis = 'x') => { g.box(x, y, z, s * 0.14, s, s * 0.14, col); axis === 'x' ? g.box(x, y + s * 0.6, z, s * 0.62, s * 0.14, s * 0.14, col) : g.box(x, y + s * 0.6, z, s * 0.14, s * 0.14, s * 0.62, col); };
-  const tree = (x, z, kind = R() < 0.6 ? 'g' : 'b') => { (kind === 'g' ? spruce : birch).push({ x, z, r: R() * 6, s: 0.8 + R() * 0.7 }); addBoxCollider(x, z, 0.5, 0.5, 6); };
+  const tree = (x, z, kind = R() < 0.6 ? 'g' : 'b') => { (kind === 'g' ? spruce : Math.abs(x - 36) < 30 && Math.abs(z + 36) < 30 ? eden : birch).push({ x, z, r: R() * 6, s: 0.8 + R() * 0.7 }); addBoxCollider(x, z, 0.5, 0.5, 6); };
   const store = (x, z, name, sub, bg, fg) => {
     solid.box(x, 0.15, z - 9, 34, 6, 20, 0xe7e4dc, { top: 0x6a6e74 }); solid.box(x, 5, z + 1.4, 35, 1.6, 0.8, bg); addBoxCollider(x, z - 9, 34, 20, 7);
-    neon.box(x, 0.6, z + 1.06, 26, 3.4, 0.12, 0xffe2b0); for (let k = -4; k <= 4; k++) solid.box(x + k * 3.2, 0.5, z + 1.15, 0.14, 3.6, 0.14, 0x33373c);
+    shopWin(x, 0.6, z + 1.12, 26, 3.4); glow(x - 8, z + 5, 10, 0xffc478, 0.8); glow(x + 8, z + 5, 10, 0xffc478, 0.8); glow(x, z + 6, 9, new THREE.Color(bg).lerp(new THREE.Color(0xffffff), 0.35).getHex(), 0.6); halo(x, 7, z + 2, 9, bg === '#e8edf2' ? 0x8fc0ff : new THREE.Color(bg).getHex()); snowG.box(x, 6.15, z - 9, 34, 0.24, 20, 0xffffff); for (let k = -4; k <= 4; k++) solid.box(x + k * 3.2, 0.5, z + 1.15, 0.14, 3.6, 0.14, 0x33373c);
     board(x, 6.9, z + 1.5, 18, 3.4, 0, signTex(name, sub, bg, fg, 1024, 194)); solid.box(x, 5, z + 1.2, 18.4, 3.8, 0.3, 0x33373c);
     for (let k = -4; k <= 4; k++) paint.quad([x + k * 5 - 0.07, 0.18, z + 22], [x + k * 5 + 0.07, 0.18, z + 22], [x + k * 5 + 0.07, 0.18, z + 14], [x + k * 5 - 0.07, 0.18, z + 14], 0xffffff);
   };
 
+  // Utstillingsvindu mot +z med varer innenfor
+  const shopWin = (x, y, z, w, h) => { shop.seed = R2(); shop.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], 0xffffff, [0, 0, Math.round(w / h) / 2, 1]); };
+  // Snølag på saltak, med kant og istapper. Hele laget synker ned i taket når det ikke er snø.
+  const snowRoof = (x, y, z, w, h, d, axis, over = 0.5, ice = false) => {
+    const P = (l, up, s) => (axis === 'x' ? [x + l, y + up, z + s] : [x + s, y + up, z - l]), Lo = (axis === 'x' ? w : d) / 2 + over + 0.04, S = (axis === 'x' ? d : w) / 2, k = h / S, e = S + over + 0.06, dn = -k * (over + 0.06), t = 0.24;
+    for (const q of [-1, 1]) { const A = P(-Lo * q, dn + t, e * q), B = P(Lo * q, dn + t, e * q), C2 = P(Lo * q, h + t * 1.15, 0), D = P(-Lo * q, h + t * 1.15, 0); snowG.quad(A, B, C2, D, 0xffffff); snowG.quad(P(-Lo * q, dn - 0.02, e * q), P(Lo * q, dn - 0.02, e * q), B, A, 0xf0f4fa);
+      for (const g of [-1, 1]) { const a = P(g * Lo, dn, e * q), b = P(g * Lo, dn + t, e * q), c = P(g * Lo, h + t * 1.15, 0), f = P(g * Lo, h, 0); g * q > 0 ? snowG.quad(a, f, c, b, 0xf0f4fa) : snowG.quad(f, a, b, c, 0xf0f4fa); }
+      if (ice) for (let i = 0; i < 9; i++) { const l = (R2() * 2 - 1) * Lo * 0.96, len = 0.16 + R2() * R2() * 0.7, a = P(l - 0.045 * q, dn, e * q), b = P(l + 0.045 * q, dn, e * q), c = P(l, dn - len, e * q); snowG.tri(c, b, a, 0xcfe4ff); } }
+  };
+  const wreath = (x, y, z, s) => { for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; solid.box(x + Math.cos(a) * 0.24, y + Math.sin(a) * 0.24 - 0.07, z, 0.15, 0.15, 0.1, k % 2 ? 0x2f6a3a : 0x24552e); } solid.box(x, y - 0.36, z + s * 0.05, 0.2, 0.16, 0.06, 0xc62a35); };
+  const kit = { solid, wood, win, neon, snowG, paint, ground, shop, board, snowRoof, shopWin, wreath, glow, halo, window, R: R2, scene, lamps, makeInst, addBoxCollider, roadPos, blockPos, spruce, birch };
+
   // --- Kvartalene ---
   for (let bi = 0; bi < 8; bi++) for (let bj = 0; bj < 8; bj++) {
     const x = blockPos(bi), z = blockPos(bj), id = bi + ',' + bj;
-    ground.box(x, -0.3, z, 58, 0.45, 58, 0xa7a8a6); // fortau
+    ground.box(x, -0.3, z, 58, 0.45, 58, 0xa2a4a5); // fortau med kantstein
+    for (const e of [-1, 1]) { paint.quad([x - 29, 0.156, z + e * 28.8 + 0.2], [x + 29, 0.156, z + e * 28.8 + 0.2], [x + 29, 0.156, z + e * 28.8 - 0.2], [x - 29, 0.156, z + e * 28.8 - 0.2], 0xc9cbca); paint.quad([x + e * 28.8 - 0.2, 0.156, z + 29], [x + e * 28.8 + 0.2, 0.156, z + 29], [x + e * 28.8 + 0.2, 0.156, z - 29], [x + e * 28.8 - 0.2, 0.156, z - 29], 0xc9cbca); }
     const down = Math.abs(bi - 3.5) < 2 && Math.abs(bj - 3.5) < 2;
     const lot = (c) => ground.box(x, 0, z, 49, 0.17, 49, c);
     for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (const k of [-12, 12]) { const s = a || b; lamps.push({ x: x + (a ? a * 28 : k * s), z: z + (b ? b * 28 : k * s), r: Math.atan2(a, b) }); }
@@ -261,10 +280,13 @@ export function buildWorld() {
 
     if (id === '3,3') { // Allmennkirken: tre tårn, ett for hver i Treenigheten
       lot(0xcfc7b6); const st = 0xf0e9da, cx = x, cz = z - 4;
-      solid.box(cx, 0.15, cz, 18, 14, 36, st); solid.gable(cx, 14.15, cz, 18, 8, 36, 0x4b6f63, 'z', st); solid.box(cx, 0.15, cz - 4, 34, 11, 12, st); solid.gable(cx, 11.15, cz - 4, 34, 5, 12, 0x4b6f63, 'x', st);
+      solid.box(cx, 0.15, cz, 18, 14, 36, st); solid.gable(cx, 14.15, cz, 18, 8, 36, 0x4b6f63, 'z', st); solid.box(cx, 0.15, cz - 4, 34, 11, 12, st); solid.gable(cx, 11.15, cz - 4, 34, 5, 12, 0x4b6f63, 'x', st); snowRoof(cx, 14.15, cz, 18, 8, 36, 'z'); snowRoof(cx, 11.15, cz - 4, 34, 5, 12, 'x');
+      // Sokkel, gesims og støttepilarer
+      solid.box(cx, 0.15, cz, 18.5, 0.9, 36.5, 0xb9b0a0); solid.box(cx, 0.15, cz - 4, 34.5, 0.9, 12.5, 0xb9b0a0); for (const s of [-1, 1]) for (const zz of [-16.5, 5.5, 13]) { solid.box(cx + s * 9.3, 0.15, cz + zz, 0.9, 11, 1, 0xe6decb); solid.box(cx + s * 9.5, 0.15, cz + zz, 1.2, 4, 1.2, 0xe6decb); }
+      glow(cx, cz + 28, 13, 0xffd0a0, 0.9); glow(cx, cz + 25, 7, 0xff9ac0, 0.7); for (const s of [-1, 1]) for (let k = 0; k < 4; k++) glow(cx + s * 13, cz - 14 + k * 8 + (k > 1 ? 3 : 0), 4.5, [0xff8a5a, 0x6fc0ff, 0xffd060, 0xc08aff][k], 0.7); halo(cx, 9.6, cz + 22.8, 9, 0xff9ac8);
       for (const [tx, h, w] of [[0, 32, 8.4], [-10, 20, 6], [10, 20, 6]]) {
         solid.box(cx + tx, 0.15, cz + 18, w, h, w, st); solid.box(cx + tx, h, cz + 18, w + 0.8, 0.6, w + 0.8, 0xffffff); solid.cyl(cx + tx, h + 0.6, cz + 18, w * 0.72, 0, h * 0.62, 4, 0x3f8a74, Math.PI / 4);
-        cross(neon, cx + tx, h * 1.6 + 0.2, cz + 18, tx ? 2.6 : 4, 0xffe08a); for (const f of [0, 1, 2, 3]) for (const yy of [0.45, 0.72]) window(cx + tx + (f === 1 ? w / 2 : f === 3 ? -w / 2 : 0), h * yy, cz + 18 + (f === 0 ? w / 2 : f === 2 ? -w / 2 : 0), f, 1.6, 3.2);
+        cross(neon, cx + tx, h * 1.6 + 0.2, cz + 18, tx ? 2.6 : 4, 0xffe08a); halo(cx + tx, h * 1.6 + 2, cz + 18, tx ? 6 : 10, 0xffd98a); solid.box(cx + tx, h * 0.62, cz + 18, w + 0.4, 0.35, w + 0.4, 0xffffff); solid.box(cx + tx, 0.15, cz + 18, w + 0.5, 1.1, w + 0.5, 0xb9b0a0); for (const f of [0, 1, 2, 3]) for (const yy of [0.45, 0.72]) window(cx + tx + (f === 1 ? w / 2 : f === 3 ? -w / 2 : 0), h * yy, cz + 18 + (f === 0 ? w / 2 : f === 2 ? -w / 2 : 0), f, 1.6, 3.2);
       }
       const rose = canvasTex(256, 256, (c) => { c.fillStyle = '#26203a'; c.fillRect(0, 0, 256, 256); const cols = ['#ff5d8f', '#ffd166', '#4cc9f0', '#80ed99', '#b388ff', '#ff9f43']; for (let r = 3; r > 0; r--) for (let k = 0; k < 12; k++) { c.beginPath(); c.moveTo(128, 128); c.arc(128, 128, r * 40, (k / 12) * TAU + 0.04, ((k + 1) / 12) * TAU - 0.04); c.fillStyle = cols[(k + r * 2) % 6]; c.fill(); } c.beginPath(); c.arc(128, 128, 16, 0, TAU); c.fillStyle = '#fff'; c.fill(); });
       const rm = new THREE.Mesh(new THREE.CircleGeometry(2.9, 28), new THREE.MeshLambertMaterial({ map: rose, emissive: 0xffffff, emissiveMap: rose, emissiveIntensity: 0.5 })); rm.position.set(cx, 9.6, cz + 22.27); scene.add(rm); nightMats.push([rm.material, 1.6, 0.5]);
@@ -273,26 +295,26 @@ export function buildWorld() {
       addBoxCollider(cx, cz, 18, 36); addBoxCollider(cx, cz - 4, 34, 12); addBoxCollider(cx, cz + 18, 26, 8.6);
       board(cx, 6.3, cz + 22.36, 7.6, 1.2, 0, signTex('ALLMENNKIRKEN', '', '#1b1430', '#ff8ad1', 1024, 160), 1.5);
       for (const s of [-1, 1]) { tree(cx + s * 21, cz + 12, 'b'); tree(cx + s * 21, cz - 18, 'g'); }
-      solid.box(x - 16, 0.15, z + 23, 2.6, 2.8, 2, 0x5b3a22); solid.gable(x - 16, 2.95, z + 23, 2.6, 0.9, 2, 0x3a2415, 'x'); neon.box(x - 16, 1, z + 24.02, 0.9, 1.4, 0.06, 0xb06cff); addBoxCollider(x - 16, z + 23, 2.6, 2);
+      solid.box(x - 16, 0.15, z + 23, 2.6, 2.8, 2, 0x5b3a22); solid.gable(x - 16, 2.95, z + 23, 2.6, 0.9, 2, 0x3a2415, 'x'); neon.box(x - 16, 1, z + 24.02, 0.9, 1.4, 0.06, 0xb06cff); glow(x - 16, z + 26, 5, 0xa060ff, 0.8); halo(x - 16, 1.8, z + 24.3, 3, 0xa060ff); addBoxCollider(x - 16, z + 23, 2.6, 2);
     } else if (id === '4,3') { // Edens hage
       lot(0x5d9748); ground.cyl(x, 0.1, z, 9, 9, 0.12, 28, 0xd8cdb4); ground.box(x, 0.1, z, 3, 0.11, 49, 0xd8cdb4); ground.box(x, 0.1, z, 49, 0.11, 3, 0xd8cdb4);
       solid.cyl(x, 0.15, z, 5, 5, 0.8, 20, 0xbdb6a6); neon.cyl(x, 0.9, z, 4.6, 4.6, 0.08, 20, 0x3fb8d8); solid.cyl(x, 0.9, z, 0.9, 0.6, 2.4, 10, 0xbdb6a6); solid.cyl(x, 3.3, z, 1.8, 1.8, 0.25, 14, 0xbdb6a6); addBoxCollider(x, z, 8, 8, 2);
       for (let k = 0; k < 16; k++) { const a = R() * TAU, r = 14 + R() * 9; const tx = x + Math.cos(a) * r, tz = z + Math.sin(a) * r; if (Math.abs(tx - x) > 3 && Math.abs(tz - z) > 3) tree(tx, tz, 'b'); }
-      const ax = x + 14, az = z + 14; birch.push({ x: ax, z: az, r: 1, s: 1.8, c: 0xffffff }); addBoxCollider(ax, az, 0.9, 0.9); board(ax, 1.5, az + 2.2, 3.4, 1, 0, signTex('IKKE SPIS EPLENE', 'Hilsen Gud', '#f7f2dd', '#7a2020', 512, 150)); solid.box(ax, 0.1, az + 2.1, 0.14, 1.2, 0.1, 0x6b4a2c);
+      glow(x, z, 12, 0x58c8e8, 0.8); halo(x, 1.4, z, 7, 0x4fb8d8); const ax = x + 14, az = z + 14; eden.push({ x: ax, z: az, r: 1, s: 1.8, c: 0xffffff, apple: 1 }); addBoxCollider(ax, az, 0.9, 0.9); board(ax, 1.5, az + 2.2, 3.4, 1, 0, signTex('IKKE SPIS EPLENE', 'Hilsen Gud', '#f7f2dd', '#7a2020', 512, 150)); solid.box(ax, 0.1, az + 2.1, 0.14, 1.2, 0.1, 0x6b4a2c);
     } else if (id === '3,4') { // Torget
-      lot(0xb7a58f); for (let k = 0; k < 6; k++) { const sx = x - 15 + (k % 3) * 15, sz = z + (k < 3 ? -13 : 15), c = [0xd84a4a, 0x3f7d58, 0xe0a83a][k % 3]; solid.box(sx, 0.15, sz, 5, 1.1, 2.6, 0x8a5a36); solid.gable(sx, 2.8, sz, 5.4, 1.2, 3.4, c, 'x', c, 0.2); for (const [a, b] of [[-1, -1], [1, 1], [1, -1], [-1, 1]]) solid.box(sx + a * 2.4, 0.15, sz + b * 1.3, 0.12, 2.7, 0.12, 0xffffff); neon.box(sx, 2.7, sz, 4.6, 0.08, 0.1, 0xffd890); addBoxCollider(sx, sz, 5, 2.6, 2); }
-      spruce.push({ x, z, r: 0, s: 3.2 }); addBoxCollider(x, z, 2, 2); for (let k = 0; k < 90; k++) { const t = k / 90, a = k * 0.62, r = (1 - t) * 5.9 + 0.3; neon.box(x + Math.cos(a) * r, 4 + t * 17, z + Math.sin(a) * r, 0.28, 0.28, 0.28, [0xffd166, 0xff5d5d, 0x7cf5a5, 0x7cc8ff][k % 4]); } cross(neon, x, 21, z, 2.4, 0xffe08a);
+      lot(0xb7a58f); for (let k = 0; k < 6; k++) { const sx = x - 15 + (k % 3) * 15, sz = z + (k < 3 ? -13 : 15), c = [0xd84a4a, 0x3f7d58, 0xe0a83a][k % 3]; solid.box(sx, 0.15, sz, 5, 1.1, 2.6, 0x8a5a36); solid.gable(sx, 2.8, sz, 5.4, 1.2, 3.4, c, 'x', c, 0.2); snowRoof(sx, 2.8, sz, 5.4, 1.2, 3.4, 'x', 0.2); for (const [a, b] of [[-1, -1], [1, 1], [1, -1], [-1, 1]]) solid.box(sx + a * 2.4, 0.15, sz + b * 1.3, 0.12, 2.7, 0.12, 0xffffff); neon.box(sx, 2.7, sz, 4.6, 0.08, 0.1, 0xffd890); addBoxCollider(sx, sz, 5, 2.6, 2); }
+      spruce.push({ x, z, r: 0, s: 3.2 }); addBoxCollider(x, z, 2, 2); for (let k = 0; k < 90; k++) { const t = k / 90, a = k * 0.62, r = (1 - t) * 5.9 + 0.3; neon.box(x + Math.cos(a) * r, 4 + t * 17, z + Math.sin(a) * r, 0.24, 0.24, 0.24, [0xffd166, 0xff5d5d, 0x7cf5a5, 0x7cc8ff][k % 4]); halo(x + Math.cos(a) * r, 4.1 + t * 17, z + Math.sin(a) * r, 1.5, [0xffc050, 0xff5040, 0x50e888, 0x60b0ff][k % 4], 0.5); } glow(x, z, 15, 0xffc070, 1); halo(x, 23, z, 12, 0xffd070); cross(neon, x, 21, z, 2.4, 0xffe08a);
     } else if (id === '4,4') { // Mammon Tower
-      lot(0x2f3136); office.box(x, 0.15, z, 30, 52.8, 30, 0xffcf5a, { uv: [13.2, 13.2], noTop: true }); office.box(x, 52.9, z, 22, 39.6, 22, 0xffd873, { uv: [13.2, 13.2], noTop: true }); solid.box(x, 52.8, z, 31, 1, 31, 0xd4a017); solid.box(x, 92.4, z, 23, 1, 23, 0xd4a017); solid.cyl(x, 93.4, z, 6, 0, 16, 4, 0xffd23f); solid.box(x, 0.15, z, 31, 5, 31, 0x1e1e22); addBoxCollider(x, z, 31, 31, 120);
+      lot(0x2f3136); office.seed = 0.371; for (const [a, b] of [[0, 20], [0, -20], [20, 0], [-20, 0]]) glow(x + a, z + b, 13, 0xffc030, 0.85); halo(x, 109, z, 22, 0xffc840); office.box(x, 0.15, z, 30, 52.8, 30, 0xffcf5a, { uv: [13.2, 13.2], noTop: true }); office.box(x, 52.9, z, 22, 39.6, 22, 0xffd873, { uv: [13.2, 13.2], noTop: true }); solid.box(x, 52.8, z, 31, 1, 31, 0xd4a017); solid.box(x, 92.4, z, 23, 1, 23, 0xd4a017); solid.cyl(x, 93.4, z, 6, 0, 16, 4, 0xffd23f); solid.box(x, 0.15, z, 31, 5, 31, 0x1e1e22); addBoxCollider(x, z, 31, 31, 120);
       for (const [dx, dz, r] of [[0, 15.7, 0], [0, -15.7, Math.PI], [15.7, 0, Math.PI / 2], [-15.7, 0, -Math.PI / 2]]) board(x + dx, 3, z + dz, 24, 4, r, signTex('MAMMON EIENDOM AS', 'Alt har en pris', '#15120a', '#ffd23f', 1024, 170), 1.5);
       for (let k = -1; k <= 1; k++) neon.box(x + k * 7, 0.15, z + 15.6, 3, 0.3, 0.1, 0xffd23f);
     } else if (id === '6,3') { // Bensinstasjon
-      lot(0x6a6d72); solid.box(x, 0.15, z - 14, 24, 5, 12, 0xf2f2f2, { top: 0x666a70 }); addBoxCollider(x, z - 14, 24, 12, 6); neon.box(x, 0.6, z - 7.94, 18, 2.8, 0.1, 0xffe2b0); board(x, 4.6, z - 7.8, 14, 2, 0, signTex('SIRKEL NÅDE', '', '#d02a2a', '#fff', 1024, 146), 1.3);
+      lot(0x6a6d72); solid.box(x, 0.15, z - 14, 24, 5, 12, 0xf2f2f2, { top: 0x666a70 }); addBoxCollider(x, z - 14, 24, 12, 6); shopWin(x, 0.6, z - 7.9, 18, 2.8); glow(x, z + 6, 17, 0xfff0d8, 1); glow(x, z + 8, 12, 0xff6050, 0.45); snowG.box(x, 6.5, z + 6, 28, 0.24, 12, 0xffffff); snowG.box(x, 5.15, z - 14, 24, 0.24, 12, 0xffffff); board(x, 4.6, z - 7.8, 14, 2, 0, signTex('SIRKEL NÅDE', '', '#d02a2a', '#fff', 1024, 146), 1.3);
       solid.box(x, 5.6, z + 6, 28, 0.9, 12, 0xd02a2a, { bottom: true }); neon.box(x, 5.52, z + 6, 22, 0.06, 7, 0xfff4dd, { bottom: true }); for (const s of [-10, 10]) { solid.box(x + s, 0.15, z + 6, 0.6, 5.5, 0.6, 0xffffff); addBoxCollider(x + s, z + 6, 0.8, 0.8); solid.box(x + s * 0.4, 0.15, z + 6, 1.1, 1.9, 0.7, 0xf2f2f2); neon.box(x + s * 0.4, 1.3, z + 6.37, 0.7, 0.4, 0.02, 0x7cf5a5); addBoxCollider(x + s * 0.4, z + 6, 1.1, 0.7, 2); }
     } else if (id === '1,5') { lot(0x55585e); store(x, z - 5, 'BØNNPRIS', 'Alltid billig i ånden', '#ffd400', '#c4161c'); } else if (id === '5,5') { lot(0x55585e); store(x, z - 5, 'REMI 3:16', 'Det frelste er ofte det beste', '#123a8c', '#ffffff'); } else if (id === '2,2') { lot(0x55585e); store(x, z - 5, 'KANA VINMONOPOL', 'Du tar med vannet, vi fikser resten', '#5b0f2e', '#f4d9a0'); } else if (id === '5,2') { lot(0x55585e); store(x, z - 5, 'NÅDESEN', 'Pølse, avis og tilgivelse', '#e8edf2', '#1f5f9e'); } else if (id === '7,5') { // Aldershjem
-      lot(0x79a35c); for (let f = 0; f < 3; f++) winRow(x, z - 8, 42, 14, 1.6 + f * 3.2, 3); wood.box(x, 0.15, z - 8, 42, 10.4, 14, 0xd9b48a, { uv: [6, 3], noTop: true }); solid.gable(x, 10.5, z - 8, 42, 4, 14, 0x5a3b32, 'x', 0xd9b48a); addBoxCollider(x, z - 8, 42, 14); board(x, 11.3, z - 0.6, 18, 2, 0, signTex('METUSALEM OMSORGSSENTER', 'Aldersgrense 969 år', '#f7f2dd', '#4a3a6a', 1024, 114)); for (let k = 0; k < 6; k++) tree(x - 20 + k * 8, z + 19, 'b');
+      lot(0x79a35c); for (let f = 0; f < 3; f++) winRow(x, z - 8, 42, 14, 1.6 + f * 3.2, 3); wood.box(x, 0.15, z - 8, 42, 10.4, 14, 0xd9b48a, { uv: [6, 3], noTop: true }); solid.gable(x, 10.5, z - 8, 42, 4, 14, 0x5a3b32, 'x', 0xd9b48a); snowRoof(x, 10.5, z - 8, 42, 4, 14, 'x', 0.5, true); glow(x, z + 4, 14, 0xffc890, 0.7); addBoxCollider(x, z - 8, 42, 14); board(x, 11.3, z - 0.6, 18, 2, 0, signTex('METUSALEM OMSORGSSENTER', 'Aldersgrense 969 år', '#f7f2dd', '#4a3a6a', 1024, 114)); for (let k = 0; k < 6; k++) tree(x - 20 + k * 8, z + 19, 'b');
     } else if (id === '1,1') { // Bedehuset
-      lot(0x6f9c55); house(x, z - 6, 16, 26, 'z', 0xf6f3ea, 2); cross(neon, x, 11.6, z + 7.3, 2.4, 0xffe08a); board(x, 5.5, z + 7.2, 9, 1.3, 0, signTex('BEDEHUSET EBENESER', 'Ingen dans etter 21:00', '#ffffff', '#222222', 1024, 148)); board(x, 3.45, z + 7.24, 5.2, 0.95, 0, signTex('AMEN-NATION', '', '#2f3a24', '#ffd166', 512, 94)); for (let k = 0; k < 9; k++) tree(x + (k % 2 ? 19 : -19) + R() * 3, z - 20 + k * 4.6);
+      lot(0x6f9c55); house(x, z - 6, 16, 26, 'z', 0xf6f3ea, 2); cross(neon, x, 11.6, z + 7.3, 2.4, 0xffe08a); halo(x, 13, z + 7.5, 6, 0xffd98a); glow(x, z + 12, 10, 0xffc890, 0.8); board(x, 5.5, z + 7.2, 9, 1.3, 0, signTex('BEDEHUSET EBENESER', 'Ingen dans etter 21:00', '#ffffff', '#222222', 1024, 148)); board(x, 3.45, z + 7.24, 5.2, 0.95, 0, signTex('AMEN-NATION', '', '#2f3a24', '#ffd166', 512, 94)); for (let k = 0; k < 9; k++) tree(x + (k % 2 ? 19 : -19) + R() * 3, z - 20 + k * 4.6);
     } else if (id === '7,0') { // Himmelspretten
       lot(0x6f9c55); ramps.push({ x: x - 4, z, sx: 1, sz: 0, len: 34, w: 9, h: 9.5 }); board(x - 20, 4.6, z + 9, 9, 2.4, -Math.PI / 2, signTex('HIMMELSPRETTEN', 'Hopp på eget ansvar', '#1c66b8', '#fff', 1024, 270)); solid.box(x - 19.8, 0.1, z + 9, 0.2, 3.5, 0.3, 0x555555);
     } else if (bj === 7 && bi < 4) { // Bryggen
@@ -300,7 +322,7 @@ export function buildWorld() {
       for (let k = 0; k < 5; k++) { const hx = x - 19.2 + k * 9.6, c = cols[(k + bi * 3) % 7]; house(hx, z + 9, 9.2, 22, 'z', c, 3, 0); house(hx, z - 15, 9.2, 14, 'z', cols[(k + bi * 2 + 3) % 7], 2, 1); }
     } else if (bj === 7) { // Solstranda: pastell og neon
       lot(0xe6d8bd); const cols = [0xffb3c7, 0xa8e6e1, 0xffe0a3, 0xc9b6ff], nc = [0xff3fa4, 0x25e6e6, 0xffc53d, 0xa65bff], names = [['PARADIS HOTELL', 'Uten slange'], ['JORDAN SPA', 'Full neddykking'], ['CLUB KAPERNAUM', 'Åpent til siste salme'], ['MOTELL MANNA', 'Frokost fra oven']][bi - 4];
-      for (let k = 0; k < 3; k++) { const hx = x - 16.5 + k * 16.5, h = [13.2, 19.8, 16.5][(k + bi) % 3], c = (k + bi) % 4; apt.box(hx, 0.15, z + 4, 14, h, 22, cols[c], { uv: [13.2, 13.2], noTop: true }); solid.box(hx, h, z + 4, 14.5, 1, 22.5, 0xffffff); addBoxCollider(hx, z + 4, 14.3, 22.3, h + 1); solid.box(hx, h, z + 14.6, 3, 5, 1.4, cols[(c + 1) % 4]); for (let f = 1; f < h / 3.3; f++) neon.box(hx, f * 3.3 + 0.1, z + 15.06, 14.1, 0.14, 0.14, nc[c]); for (const s of [-1.6, 1.6]) neon.box(hx + s, 0.3, z + 15.2, 0.16, h + 4.6, 0.16, nc[(c + 1) % 4]); }
+      for (let k = 0; k < 3; k++) { const hx = x - 16.5 + k * 16.5, h = [13.2, 19.8, 16.5][(k + bi) % 3], c = (k + bi) % 4; apt.seed = R2(); glow(hx, z + 20, 11, nc[c], 0.85); glow(hx, z + 27, 9, nc[(c + 1) % 4], 0.7); halo(hx, h * 0.5, z + 16, 12, nc[c]); halo(hx, h + 3, z + 15.6, 9, nc[(c + 1) % 4]); snowG.box(hx, h + 1, z + 4, 14.3, 0.24, 22.3, 0xffffff); apt.box(hx, 0.15, z + 4, 14, h, 22, cols[c], { uv: [13.2, 13.2], noTop: true }); solid.box(hx, h, z + 4, 14.5, 1, 22.5, 0xffffff); addBoxCollider(hx, z + 4, 14.3, 22.3, h + 1); solid.box(hx, h, z + 14.6, 3, 5, 1.4, cols[(c + 1) % 4]); for (let f = 1; f < h / 3.3; f++) neon.box(hx, f * 3.3 + 0.1, z + 15.06, 14.1, 0.14, 0.14, nc[c]); for (const s of [-1.6, 1.6]) neon.box(hx + s, 0.3, z + 15.2, 0.16, h + 4.6, 0.16, nc[(c + 1) % 4]); }
       board(x, 5.6, z + 15.4, 15, 2.6, 0, signTex(names[0], names[1], '#1a1030', '#ff8ad1', 1024, 178), 1.6); for (let k = 0; k < 5; k++) palms.push({ x: x - 22 + k * 11, z: z + 22.5, r: R() * 6, s: 0.9 + R() * 0.3 });
     } else if (down) {
       lot(0x8f9296); const cols = [0xffffff, 0xd8e6f2, 0xe9d9c4, 0xbfd0de];
@@ -319,15 +341,15 @@ export function buildWorld() {
 
   // --- Stavkirken ---
   { const x = ISLE.x, z = ISLE.z, b = 7, D = 0x4a2c18, K = 0x2c1a10; solid.box(x, b - 0.5, z, 15, 1, 21, 0x77736a);
-    wood.box(x, b, z, 13, 3.4, 19, D, { uv: [6, 3], noTop: true }); solid.gable(x, b + 3.2, z, 13, 3.2, 19, K, 'z', D, 0.9); wood.box(x, b + 4.5, z, 8, 4, 14, D, { uv: [6, 3], noTop: true }); solid.gable(x, b + 8.3, z, 8, 5, 14, K, 'z', D, 0.8); wood.box(x, b + 11, z, 4.4, 3.4, 4.4, D, { uv: [6, 3], noTop: true }); solid.gable(x, b + 14.2, z, 4.4, 3, 4.4, K, 'z', D, 0.6); solid.box(x, b + 17, z, 1.8, 1.8, 1.8, D); solid.cyl(x, b + 18.6, z, 1.7, 0, 6, 4, K, Math.PI / 4); cross(neon, x, b + 24.2, z, 2, 0xffe08a);
+    wood.box(x, b, z, 13, 3.4, 19, D, { uv: [6, 3], noTop: true }); solid.gable(x, b + 3.2, z, 13, 3.2, 19, K, 'z', D, 0.9); snowRoof(x, b + 3.2, z, 13, 3.2, 19, 'z', 0.9); snowRoof(x, b + 8.3, z, 8, 5, 14, 'z', 0.8); snowRoof(x, b + 14.2, z, 4.4, 3, 4.4, 'z', 0.6); halo(x, b + 25.6, z, 7, 0xffd98a); for (const s of [-1, 1]) { neon.box(x + s * 1.7, b + 2, z + 9.9, 0.22, 0.34, 0.22, 0xffc070); halo(x + s * 1.7, b + 2.2, z + 10.2, 2.2, 0xffa850); } wood.box(x, b + 4.5, z, 8, 4, 14, D, { uv: [6, 3], noTop: true }); solid.gable(x, b + 8.3, z, 8, 5, 14, K, 'z', D, 0.8); wood.box(x, b + 11, z, 4.4, 3.4, 4.4, D, { uv: [6, 3], noTop: true }); solid.gable(x, b + 14.2, z, 4.4, 3, 4.4, K, 'z', D, 0.6); solid.box(x, b + 17, z, 1.8, 1.8, 1.8, D); solid.cyl(x, b + 18.6, z, 1.7, 0, 6, 4, K, Math.PI / 4); cross(neon, x, b + 24.2, z, 2, 0xffe08a);
     for (const [yy, l] of [[8.3 + 5, 7.8], [14.2 + 3, 2.8]]) for (const s of [-1, 1]) { solid.box(x, b + yy - 0.2, z + s * l, 0.3, 1.5, 0.3, K); solid.box(x, b + yy + 1.1, z + s * (l + 0.5), 0.26, 0.34, 1.3, K); }
     solid.box(x, b, z + 9.6, 2.4, 3, 0.3, 0x8a5a36); for (const s of [-1, 1]) { window(x + s * 3.8, b + 1.2, z + 9.5, 0); for (let k = -2; k <= 2; k++) window(x + s * 6.5, b + 1.2, z + k * 3.4, s > 0 ? 1 : 3, 0.8, 1.2); } addBoxCollider(x, z, 14, 20, 40);
     for (let k = 0; k < 46; k++) { const a = R() * TAU, r = 30 + R() * 32, tx = x + Math.cos(a) * r, tz = z + Math.sin(a) * r; if (Math.abs(tx) > 11 || tz < z) { spruce.push({ x: tx, z: tz, y: terrainH(tx, tz) - 0.1, r: R() * 6, s: 0.8 + R() * 0.9 }); addBoxCollider(tx, tz, 0.5, 0.5, 14); } } }
 
   // --- Arken ---
   { const s = new THREE.Shape(); s.moveTo(-24, 3); s.quadraticCurveTo(-23, -2, -17, -3); s.lineTo(17, -3); s.quadraticCurveTo(24, -2, 26, 4.5); s.lineTo(20, 3); s.closePath();
-    const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 11, bevelEnabled: true, bevelSize: 1.2, bevelThickness: 1.6, bevelSegments: 3 }), new THREE.MeshLambertMaterial({ color: 0x7a4e2b })); hull.position.set(PIER.x + 8.2, 0.6, 372); hull.rotation.y = 0; hull.castShadow = true; scene.add(hull);
-    const ax = PIER.x + 32 - 24, az = 377.5; wood.box(ax, 3.4, az, 28, 5, 9, 0x9a6a3c, { uv: [6, 3], noTop: true }); solid.gable(ax, 8.4, az, 28, 3, 9, 0x4a2c18, 'x', 0x9a6a3c); winRow(ax, az, 28, 9, 4.8, 3.4, [0, 2]); hull.position.x = ax; board(ax, 1.6, 370.2, 12, 2, Math.PI, signTex('ARKEN', 'To av hvert slag. Følg køen.', '#5a3519', '#ffe9c9', 1024, 170)); }
+    const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 11, bevelEnabled: true, bevelSize: 1.2, bevelThickness: 1.6, bevelSegments: 3 }), new THREE.MeshLambertMaterial({ color: 0x7a4e2b })); hull.position.set(PIER.x + 8.2, 0.6, 372); hull.rotation.y = 0; hull.castShadow = true; hull.userData.mirror = 1; scene.add(hull);
+    const ax = PIER.x + 32 - 24, az = 377.5; wood.box(ax, 3.4, az, 28, 5, 9, 0x9a6a3c, { uv: [6, 3], noTop: true }); solid.gable(ax, 8.4, az, 28, 3, 9, 0x4a2c18, 'x', 0x9a6a3c); snowRoof(ax, 8.4, az, 28, 3, 9, 'x', 0.5, true); glow(PIER.x, 372, 12, 0xffc070, 0.9); for (let k = 0; k < 8; k++) { const px = PIER.x + (k % 2 ? 4.7 : -4.7), pz = PIER.z0 + 8 + k * 12.4; solid.box(px, 0.2, pz, 0.12, 2.6, 0.12, 0x3a3f45); neon.box(px, 2.8, pz, 0.24, 0.34, 0.24, 0xffcf8a); halo(px, 2.95, pz, 2.4, 0xffb060); glow(PIER.x + (k % 2 ? 2 : -2), pz, 8, 0xffb060, 0.75); } winRow(ax, az, 28, 9, 4.8, 3.4, [0, 2]); hull.position.x = ax; board(ax, 1.6, 370.2, 12, 2, Math.PI, signTex('ARKEN', 'To av hvert slag. Følg køen.', '#5a3519', '#ffe9c9', 1024, 170)); }
   for (let z = PIER.z0 + 4; z < PIER.z1; z += 14) for (const s of [-1, 1]) solid.cyl(PIER.x + s * 4.8, -5, z, 0.25, 0.25, 6.2, 6, 0x5a4430);
   for (let k = 0; k < 9; k++) { palms.push({ x: 20 + k * 31 + R() * 6, z: 299 + R() * 3, y: -0.05, r: R() * 6, s: 1 + R() * 0.35 }); parasols.push({ x: 30 + k * 28 + R() * 8, z: 309 + R() * 5, y: -0.1, c: [0xff5d8f, 0x25c9e6, 0xffd166, 0xffffff][k % 4] }); }
   palms.forEach((p) => addBoxCollider(p.x, p.z, 0.5, 0.5, 6));
@@ -344,43 +366,61 @@ export function buildWorld() {
     for (let t = 0.45; t < 1; t += 0.1) for (const s of [-1, 1]) put(t + 0.05, s, 0.2, r.len * 0.1, Math.max(0.2, at(t - 1.5 / r.len) - 0.5));
   }
 
+  dressCity(kit);
+
   // --- Materialer og masker ---
-  const clad = canvasTex(64, 64, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 64); c.fillStyle = 'rgba(0,0,0,.2)'; for (let k = 0; k < 8; k++) c.fillRect(0, k * 8, 64, 1.5); }, true);
-  const winDraw = (em) => (c, w, h) => { for (let k = 0; k < 4; k++) { const x = k * 64, l = [1, 0, 1, 0.5][k]; c.fillStyle = em ? '#000' : '#fff'; c.fillRect(x, 0, 64, h); c.fillStyle = em ? (l === 1 ? '#ffc878' : l ? '#a8703a' : '#050505') : '#33475a'; for (const [a, b] of [[7, 7], [35, 7], [7, 42], [35, 42]]) c.fillRect(x + a, b, 22, b > 7 ? 47 : 29); } };
-  const winMat = new THREE.MeshStandardMaterial({ map: canvasTex(256, 96, winDraw(false)), emissiveMap: canvasTex(256, 96, winDraw(true)), emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.3 }); nightMats.push([winMat, 1.4]);
-  scene.add(road.mesh(snowy(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.22), false), ground.mesh(snowy(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.8), false), solid.mesh(flat({ side: THREE.FrontSide })), wood.mesh(flat({ map: clad })), office.mesh(facade('office')), apt.mesh(facade('apt')), win.mesh(winMat, false));
-  scene.add(paint.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2 }), false));
-  G.neonMat = new THREE.MeshBasicMaterial({ vertexColors: true }); scene.add(neon.mesh(G.neonMat, false));
+  const clad = canvasTex(64, 64, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 64); for (let k = 0; k < 8; k++) { c.fillStyle = `rgba(0,0,0,${0.02 + ((k * 5) % 3) * 0.025})`; c.fillRect(0, k * 8, 64, 8); c.fillStyle = 'rgba(0,0,0,.26)'; c.fillRect(0, k * 8, 64, 1.5); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(0, k * 8 + 1.5, 64, 1); } }, true);
+  const winDraw = (mask) => (c, w, h) => { for (let k = 0; k < 4; k++) { const x = k * 64; c.fillStyle = mask ? '#000' : '#fbfaf6'; c.fillRect(x, 0, 64, h); if (!mask) { c.fillStyle = '#d5d0c4'; c.fillRect(x, h - 6, 64, 6); c.fillRect(x, 0, 3, h); c.fillRect(x + 61, 0, 3, h); } c.fillStyle = mask ? '#fff' : '#2c3e50'; for (const [a, b] of k % 2 ? [[7, 7], [35, 7], [7, 36], [35, 36]] : [[7, 7], [35, 7]]) c.fillRect(x + a, b, 22, k % 2 ? (b > 7 ? 51 : 25) : 80); } };
+  const winMat = fx(new THREE.MeshLambertMaterial({ map: canvasTex(256, 96, winDraw(false)), emissiveMap: canvasTex(256, 96, winDraw(true)), emissive: 0xffffff }), { win: 2 });
+  const white = canvasTex(4, 4, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 4, 4); }, true), shopMat = fx(new THREE.MeshLambertMaterial({ map: white, emissiveMap: white, emissive: 0xffffff }), { win: 3 });
+  const put = (m, mirror) => { if (mirror) m.userData.mirror = mirror; m.matrixAutoUpdate = false; scene.add(m); return m; }, L = (o) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
+  put(road.mesh(fx(L(), { snow: 0.9, ground: 1 }), false)); put(ground.mesh(fx(L(), { snow: 0.97, ground: 2 }), false)); put(solid.mesh(flat()), 1); put(wood.mesh(flat({ map: clad })), 1); put(office.mesh(facade('office')), 1); put(apt.mesh(facade('apt')), 1); put(win.mesh(winMat, false), 1); put(shop.mesh(shopMat, false), 1);
+  put(paint.mesh(fx(L({ polygonOffset: true, polygonOffsetFactor: -2 }), { snow: 0.94, ground: 1 }), false)); G.snowCap = put(snowG.mesh(L(), false), 1); G.snowCap.matrixAutoUpdate = true; G.snowCap.material.color.setRGB(0.74, 0.8, 0.9);
+  G.neonMat = new THREE.MeshBasicMaterial({ vertexColors: true }); put(neon.mesh(G.neonMat, false), 1);
 
   // --- Vegetasjon og gatemøbler ---
-  const mat = flat();
-  let g = new Geo(); g.cyl(0, 0, 0, 0.22, 0.14, 1.6, 6, 0x5a4030); for (let k = 0; k < 4; k++) g.cyl(0, 1 + k * 1.25, 0, 1.9 - k * 0.42, 0, 2.3 - k * 0.15, 8, [0x24492f, 0x2a5436, 0x2f5e3c, 0x356844][k], k); makeInst(g.build(), mat, spruce);
-  g = new Geo(); g.cyl(0, 0, 0, 0.16, 0.1, 2.8, 6, 0xe8e6e0); g.box(0, 1.1, 0.1, 0.16, 0.12, 0.1, 0x333333);
-  const leaf = g.build(), blobs = []; for (const [x, y, z, r] of [[0, 3.8, 0, 1.35], [0.8, 3.2, 0.3, 0.9], [-0.7, 3.4, -0.4, 0.95], [0.1, 4.7, 0.1, 0.9]]) { const s = new THREE.IcosahedronGeometry(r, 1); s.translate(x, y, z); blobs.push(s); }
-  const bg = blobs.map((s) => { const n = s.attributes.position.count, c = new Float32Array(n * 3); C.set(0x6fae48).multiplyScalar(0.85 + R() * 0.25); for (let i = 0; i < n; i++) c.set([C.r, C.g, C.b], i * 3); s.setAttribute('color', new THREE.BufferAttribute(c, 3)); return s; });
-  makeInst(leaf, mat, birch); bg.forEach((s) => makeInst(s, mat, birch));
-  g = new Geo(); for (let k = 0; k < 7; k++) g.cyl(Math.sin(k * 0.25) * 0.35, k * 0.85, 0, 0.2 - k * 0.012, 0.16 - k * 0.01, 0.9, 7, k % 2 ? 0x9a7a52 : 0x8a6b46); for (let k = 0; k < 9; k++) { const a = (k / 9) * TAU, dx = Math.cos(a), dz = Math.sin(a), px = 0.35; let r0 = 0, y0 = 5.95; for (let s = 1; s <= 4; s++) { const r1 = s * 0.75, y1 = 5.95 + 0.75 * Math.sin(s * 0.55) - s * s * 0.09, w0 = s === 1 ? 0.1 : 0.42 - s * 0.05, w1 = s === 4 ? 0.02 : 0.38 - s * 0.05; const P = (r, y, w) => [px + dx * r - dz * w, y, dz * r + dx * w]; g.quad(P(r0, y0, w0), P(r1, y1, w1), P(r1, y1, -w1), P(r0, y0, -w0), 0x3f9a55); g.quad(P(r0, y0, -w0), P(r1, y1, -w1), P(r1, y1, w1), P(r0, y0, w0), 0x357f49); r0 = r1; y0 = y1; } } makeInst(g.build(), mat, palms);
+  const mat = flat(), leafy = fx(flat(), { sway: 0.0022 }), palmy = fx(flat(), { sway: 0.0045 });
+  let g = new Geo(); g.cyl(0, 0, 0, 0.22, 0.14, 1.6, 6, 0x5a4030); for (let k = 0; k < 4; k++) g.cyl(0, 1 + k * 1.25, 0, 1.9 - k * 0.42, 0, 2.3 - k * 0.15, 8, [0x24492f, 0x2a5436, 0x2f5e3c, 0x356844][k], k); makeInst(g.build(), leafy, spruce);
+  // Bjørkene står nakne om vinteren. Bare Edens hage er alltid grønn.
+  const limb = (g, a, b, r0, r1, c) => { const d = V1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), u = new THREE.Vector3(Math.abs(d.y) > 0.9 ? 1 : 0, Math.abs(d.y) > 0.9 ? 0 : 1, 0).cross(d).normalize(), v = new THREE.Vector3().crossVectors(d, u), P = (p, k, r) => { const t = (k / 4) * TAU, x = Math.cos(t) * r, y = Math.sin(t) * r; return [p[0] + u.x * x + v.x * y, p[1] + u.y * x + v.y * y, p[2] + u.z * x + v.z * y]; }; for (let k = 0; k < 4; k++) g.quad(P(a, k, r0), P(a, k + 1, r0), P(b, k + 1, r1), P(b, k, r1), c); };
+  g = new Geo(); limb(g, [0, 0, 0], [0.05, 2.4, 0], 0.15, 0.1, 0xe4e0d8); limb(g, [0.05, 2.4, 0], [0, 5, 0.08], 0.1, 0.025, 0xb8aea4); g.box(0, 1.1, 0.1, 0.14, 0.12, 0.1, 0x333333); for (let k = 0; k < 9; k++) { const a = k * 2.4, y = 1.9 + k * 0.3, l = 1.5 - k * 0.1, e = [Math.cos(a) * l * 0.8, y + l * 0.95, Math.sin(a) * l * 0.8]; limb(g, [0.03, y, 0], e, 0.045, 0.015, 0x7a6458); for (const q of [-0.6, 0.6]) limb(g, [e[0] * 0.55, y + l * 0.52, e[2] * 0.55], [Math.cos(a + q) * l * 1.05, y + l * (0.95 + q * 0.2), Math.sin(a + q) * l * 1.05], 0.022, 0.008, 0x6a5248); }
+  makeInst(g.build(), leafy, birch); for (const t of birch) if (R2() < 0.42) { for (let k = 0; k < 9; k++) { const a = k * 2.4 + 0.5, h = 1.9 + k * 0.33, l = (1.3 - k * 0.09); halo(t.x + Math.cos(a) * l * 0.7 * t.s, (h + 0.7) * t.s, t.z + Math.sin(a) * l * 0.7 * t.s, 0.75, 0xffc878, 0.35); } glow(t.x, t.z, 5, 0xffb060, 0.5); }
+  const blobs = []; for (const [x, y, z, r] of [[0, 3.8, 0, 1.35], [0.8, 3.2, 0.3, 0.9], [-0.7, 3.4, -0.4, 0.95], [0.1, 4.7, 0.1, 0.9]]) { const s = new THREE.IcosahedronGeometry(r, 1); s.translate(x, y, z); const n = s.attributes.position.count, c = new Float32Array(n * 3), k = 0.85 + R() * 0.25; for (let i = 0; i < n; i++) { C.set(0x6fae48).multiplyScalar(k * (0.72 + 0.1 * (s.attributes.position.getY(i) - y + r))); c.set([C.r, C.g, C.b], i * 3); } s.setAttribute('color', new THREE.BufferAttribute(c, 3)); s.deleteAttribute('uv'); blobs.push(s); }
+  g = new Geo(); g.cyl(0, 0, 0, 0.18, 0.1, 2.8, 6, 0x8a6a50); const trunk = g.build(); trunk.deleteAttribute('uv'); const nT = trunk.toNonIndexed(); makeInst(mergeGeometries([nT, ...blobs]), leafy, eden);
+  g = new Geo(); for (let k = 0; k < 14; k++) { const a = k * 2.4, r = 1.25 + (k % 3) * 0.12; g.box(Math.cos(a) * r, 2.6 + (k % 7) * 0.33, Math.sin(a) * r, 0.17, 0.17, 0.17, k === 5 ? 0xffd23f : 0xd8232f); } makeInst(g.build(), mat, eden.filter((e) => e.apple), false);
+  g = new Geo(); for (let k = 0; k < 7; k++) g.cyl(Math.sin(k * 0.25) * 0.35, k * 0.85, 0, 0.2 - k * 0.012, 0.16 - k * 0.01, 0.9, 7, k % 2 ? 0x9a7a52 : 0x8a6b46); for (let k = 0; k < 9; k++) { const a = (k / 9) * TAU, dx = Math.cos(a), dz = Math.sin(a), px = 0.35; let r0 = 0, y0 = 5.95; for (let s = 1; s <= 4; s++) { const r1 = s * 0.75, y1 = 5.95 + 0.75 * Math.sin(s * 0.55) - s * s * 0.09, w0 = s === 1 ? 0.1 : 0.42 - s * 0.05, w1 = s === 4 ? 0.02 : 0.38 - s * 0.05; const P = (r, y, w) => [px + dx * r - dz * w, y, dz * r + dx * w]; g.quad(P(r0, y0, w0), P(r1, y1, w1), P(r1, y1, -w1), P(r0, y0, -w0), 0x3f9a55); g.quad(P(r0, y0, -w0), P(r1, y1, -w1), P(r1, y1, w1), P(r0, y0, w0), 0x357f49); r0 = r1; y0 = y1; } } makeInst(g.build(), palmy, palms);
   g = new Geo(); g.cyl(0, 0, 0, 0.05, 0.05, 2.3, 6, 0xffffff); g.cyl(0, 2, 0, 1.6, 0, 0.7, 10, 0xffffff); makeInst(g.build(), mat, parasols);
   g = new Geo(); g.cyl(0, 0, 0, 0.12, 0.08, 6.4, 7, 0x4a5058); g.box(0, 6.3, 0.9, 0.12, 0.12, 2, 0x4a5058); g.box(0, 6.2, 1.8, 0.34, 0.14, 0.9, 0x33383e); knockable(makeInst(g.build(), mat, lamps), lamps, 'lamp');
   g = new Geo(); g.cyl(0, 0, 0, 0.35, 0.42, 1.1, 10, 0xffffff); g.cyl(0, 1.1, 0, 0.45, 0.3, 0.18, 10, 0xcccccc); knockable(makeInst(g.build(), mat, bins), bins, 'bin');
   g = new Geo(); g.box(0, 0.45, 0, 2, 0.1, 0.5, 0xffffff); g.box(0, 0.6, -0.25, 2, 0.5, 0.08, 0xffffff); g.box(-0.8, 0, 0, 0.1, 0.5, 0.45, 0x777777); g.box(0.8, 0, 0, 0.1, 0.5, 0.45, 0x777777); knockable(makeInst(g.build(), mat, benches), benches, 'bench');
-  // Lys fra gatelyktene: falske lyssirkler i stedet for hundrevis av ekte lyskilder.
-  const glowT = canvasTex(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,205,130,1)'); r.addColorStop(0.5, 'rgba(255,190,110,.35)'); r.addColorStop(1, 'rgba(255,180,100,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); });
-  const heads = lamps.map((l) => ({ x: l.x + Math.sin(l.r) * 1.8, z: l.z + Math.cos(l.r) * 1.8 }));
-  G.poolMat = new THREE.MeshBasicMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
-  const pool = makeInst(new THREE.PlaneGeometry(15, 15).rotateX(-Math.PI / 2), G.poolMat, heads.map((h) => ({ ...h, y: 0.2 })), false); pool.receiveShadow = false; pool.renderOrder = 2; G.pools = pool;
+  // Lys fra gatelyktene ligger i lyskartet og faller på vegger, folk og biler, uten hundrevis av ekte lyskilder.
+  const heads = lamps.map((l) => ({ x: l.x + Math.sin(l.r) * 1.8, z: l.z + Math.cos(l.r) * 1.8 })); for (const h of heads) { glow(h.x, h.z, 13, 0xffb464, 0.95); halo(h.x, 6.1, h.z, 3.4, 0xffb45c); }
+  bakeLights();
   G.bulbMat = new THREE.MeshBasicMaterial({ color: 0x888888 }); makeInst(new THREE.BoxGeometry(0.26, 0.05, 0.75), G.bulbMat, lamps.map((l, i) => ({ ...heads[i], y: 6.17, r: l.r })), false);
 
   // --- Gullsalmebøker (samleobjekter) ---
   for (const [x, z] of [[-36, -62], [36, -14], [57, 57], [-14, 57], [180, -60], [-252, -252], [252, 62], [-180, -204], [0, -470], [18, -520], [-18, -515], [-144, 340], [-140, 389], [270, 306], [30, 305], [-280, 303], [-302, 0], [302, -144], [0, -330], [252, -223], [-108, 20], [108, 62], [-252, 82], [144, -273]]) books.push({ x, z, i: books.length });
 }
 
+// Lyskartet: hele byen sett ovenfra. RGB er lyset fra lykter, butikker og neon, A er skygge i krokene langs husveggene.
+function bakeLights() {
+  const N = 1024, cv = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, n, n); return [c, g]; }, [, g] = cv(N), sx = N / LM.w, sz = N / LM.d; g.globalCompositeOperation = 'lighter'; const c = new THREE.Color();
+  const dots = new Map(); for (const [x, z, r, col, a] of glows) { // ferdige lysflekker stemples, det er mye raskere enn nye overganger
+    const k = col + '|' + a; if (!dots.has(k)) { const [d, q] = cv(64), G2 = q.createRadialGradient(32, 32, 0, 32, 32, 32); c.set(col); const S = (m) => { const s = [c.r, c.g, c.b].map((v) => Math.round(Math.sqrt(v) * 255 * a * m)); return `rgb(${s})`; }; G2.addColorStop(0, S(0.8)); G2.addColorStop(0.25, S(0.62)); G2.addColorStop(0.55, S(0.3)); G2.addColorStop(0.8, S(0.09)); G2.addColorStop(1, '#000'); q.fillStyle = G2; q.fillRect(0, 0, 64, 64); dots.set(k, d); }
+    g.drawImage(dots.get(k), (x - r - LM.x) * sx, (z - r - LM.z) * sz, r * 2 * sx, r * 2 * sz);
+  }
+  const [a, ag] = cv(512), [b, bg] = cv(256), [e, eg] = cv(96), [, dg] = cv(N); ag.fillStyle = '#fff'; const seen = new Set(); for (const l of hash.values()) for (const o of l) if (!seen.has(o) && o.h > 4 && o.x1 - o.x0 > 2.2) { seen.add(o); ag.fillRect(((o.x0 - LM.x) * 512) / LM.w, ((o.z0 - LM.z) * 512) / LM.d, ((o.x1 - o.x0) * 512) / LM.w, ((o.z1 - o.z0) * 512) / LM.d); }
+  bg.drawImage(a, 0, 0, 256, 256); eg.imageSmoothingQuality = 'high'; eg.drawImage(b, 0, 0, 96, 96); dg.globalAlpha = 1; dg.drawImage(b, 0, 0, N, N); dg.globalAlpha = 0.55; dg.drawImage(e, 0, 0, N, N);
+  const L = g.getImageData(0, 0, N, N).data, O = dg.getImageData(0, 0, N, N).data; for (let i = 0; i < L.length; i += 4) L[i + 3] = O[i];
+  const t = new THREE.DataTexture(new Uint8Array(L.buffer), N, N); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; U.lightMap.value = t;
+}
 let lastNight = -1;
 export function updateWorldLights() {
-  const n = G.night; if (Math.abs(n - lastNight) < 0.01) return; lastNight = n;
-  for (const [m, k, base = 0] of nightMats) m.emissiveIntensity = base + n * k;
-  G.poolMat.opacity = n * 0.55; G.pools.visible = n > 0.02; G.bulbMat.color.setRGB(0.5 + n * 3, 0.5 + n * 2.2, 0.5 + n * 1.2);
-  G.neonMat.color.setScalar(0.9 + n * 0.9);
+  const s = U.snow.value; G.snowCap.visible = s > 0.04; G.snowCap.position.y = (s - 1) * 0.3;
+  const n = U.lamp.value; if (Math.abs(n - lastNight) < 0.01) return; lastNight = n;
+  for (const [m, k, base = 0] of nightMats) m.emissiveIntensity = base + n * k * 0.85;
+  G.bulbMat.color.setRGB(0.5 + n * 3, 0.5 + n * 2.1, 0.5 + n * 1.1);
+  G.neonMat.color.setScalar(0.85 + n * 0.75);
 }
 
 // ---------- Kart ----------
