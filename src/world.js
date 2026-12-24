@@ -99,7 +99,7 @@ export const PLACES = {
   kana: { x: -108, z: -94, name: 'Kana Vinmonopol' },
   nadesen: { x: 108, z: -94, name: 'Nådesen' },
   aldershjem: { x: 252, z: 122, name: 'Metusalem bo- og omsorgssenter' },
-  bedehus: { x: -180, z: -165, name: 'Bedehuset Ebeneser' },
+  bedehus: { x: -180, z: -165, name: 'Amen-Nation (bedehuset)' },
   beach: { x: 150, z: 303, name: 'Solstranda' },
   jump: { x: 252, z: -252, name: 'Himmelspretten' },
 };
@@ -292,7 +292,7 @@ export function buildWorld() {
     } else if (id === '1,5') { lot(0x55585e); store(x, z - 5, 'BØNNPRIS', 'Alltid billig i ånden', '#ffd400', '#c4161c'); } else if (id === '5,5') { lot(0x55585e); store(x, z - 5, 'REMI 3:16', 'Det frelste er ofte det beste', '#123a8c', '#ffffff'); } else if (id === '2,2') { lot(0x55585e); store(x, z - 5, 'KANA VINMONOPOL', 'Du tar med vannet, vi fikser resten', '#5b0f2e', '#f4d9a0'); } else if (id === '5,2') { lot(0x55585e); store(x, z - 5, 'NÅDESEN', 'Pølse, avis og tilgivelse', '#e8edf2', '#1f5f9e'); } else if (id === '7,5') { // Aldershjem
       lot(0x79a35c); for (let f = 0; f < 3; f++) winRow(x, z - 8, 42, 14, 1.6 + f * 3.2, 3); wood.box(x, 0.15, z - 8, 42, 10.4, 14, 0xd9b48a, { uv: [6, 3], noTop: true }); solid.gable(x, 10.5, z - 8, 42, 4, 14, 0x5a3b32, 'x', 0xd9b48a); addBoxCollider(x, z - 8, 42, 14); board(x, 11.3, z - 0.6, 18, 2, 0, signTex('METUSALEM OMSORGSSENTER', 'Aldersgrense 969 år', '#f7f2dd', '#4a3a6a', 1024, 114)); for (let k = 0; k < 6; k++) tree(x - 20 + k * 8, z + 19, 'b');
     } else if (id === '1,1') { // Bedehuset
-      lot(0x6f9c55); house(x, z - 6, 16, 26, 'z', 0xf6f3ea, 2); cross(neon, x, 11.6, z + 7.3, 2.4, 0xffe08a); board(x, 5.5, z + 7.2, 9, 1.3, 0, signTex('BEDEHUSET EBENESER', 'Ingen dans etter 21:00', '#ffffff', '#222222', 1024, 148)); for (let k = 0; k < 9; k++) tree(x + (k % 2 ? 19 : -19) + R() * 3, z - 20 + k * 4.6);
+      lot(0x6f9c55); house(x, z - 6, 16, 26, 'z', 0xf6f3ea, 2); cross(neon, x, 11.6, z + 7.3, 2.4, 0xffe08a); board(x, 5.5, z + 7.2, 9, 1.3, 0, signTex('BEDEHUSET EBENESER', 'Ingen dans etter 21:00', '#ffffff', '#222222', 1024, 148)); board(x, 3.45, z + 7.24, 5.2, 0.95, 0, signTex('AMEN-NATION', '', '#2f3a24', '#ffd166', 512, 94)); for (let k = 0; k < 9; k++) tree(x + (k % 2 ? 19 : -19) + R() * 3, z - 20 + k * 4.6);
     } else if (id === '7,0') { // Himmelspretten
       lot(0x6f9c55); ramps.push({ x: x - 4, z, sx: 1, sz: 0, len: 34, w: 9, h: 9.5 }); board(x - 20, 4.6, z + 9, 9, 2.4, -Math.PI / 2, signTex('HIMMELSPRETTEN', 'Hopp på eget ansvar', '#1c66b8', '#fff', 1024, 270)); solid.box(x - 19.8, 0.1, z + 9, 0.2, 3.5, 0.3, 0x555555);
     } else if (bj === 7 && bi < 4) { // Bryggen
