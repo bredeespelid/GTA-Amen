@@ -47,7 +47,7 @@ function model(T) {
     const pil = (za, zb, t) => { const g = new THREE.BoxGeometry(0.05, Math.hypot(zb - za, T.H - b) + 0.03, t); g.rotateX(Math.atan2(zb - za, T.H - b)); g.translate(s * (cw / 2 - 0.02), (b + T.H) / 2 - 0.03, (za + zb) / 2); return g.toNonIndexed(); };
     paint.push(pil(c0, c1, 0.12), pil(c3, c2, 0.07), pil((c0 + c3) / 2 - 0.1, (c1 + c2) / 2 - 0.05, 0.09)); if (T.L > 6) for (const k of [-2.4, -1.1, 1.4]) paint.push(pil(k, k, 0.09));
   }
-  const t = new Geo(), l = new Geo(), W = T.W, H = h + 0.05;
+  const t = new Geo(), l = new Geo(), W = T.W, H = h + 0.085; // karosseriet buler 6 cm ut, så støtfanger, skilt og lykter må stå utenfor det
   t.box(0, 0.3, H - 0.06, W - 0.1, 0.22, 0.14, 0x24262a); t.box(0, 0.3, -H + 0.06, W - 0.1, 0.22, 0.14, 0x24262a); t.box(0, 0.22, 0, W - 0.3, 0.12, T.L - 0.5, 0x101114, { bottom: true });
   t.box(0, 0.42, H + 0.01, 0.52, 0.12, 0.02, 0xf4f4f4); t.box(0, T.belt - 0.32, -H - 0.02, 0.52, 0.12, 0.04, 0xf4f4f4); for (const s of [-1, 1]) { t.box(s * (W / 2 + 0.06), b + 0.02, c3 - 0.2, 0.16, 0.13, 0.1, 0x1c1d20); t.box(s * (W / 2 + 0.005), b - 0.14, (c0 + c3) / 2 + 0.25, 0.03, 0.035, 0.16, 0x9a9da2); }
   if (!T.ev) t.box(0, T.hood - 0.3, H - 0.01, W * 0.42, 0.13, 0.04, 0x16171a);

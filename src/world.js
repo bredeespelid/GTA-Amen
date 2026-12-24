@@ -195,7 +195,7 @@ export function buildWorld() {
   const tp = tg.attributes.position, tc = new Float32Array(tp.count * 3), C = new THREE.Color(), C2 = new THREE.Color();
   for (let i = 0; i < tp.count; i++) {
     const x = tp.getX(i), z = tp.getZ(i); let h = terrainH(x, z); const inside = Math.abs(x) < 292 && Math.abs(z) < 292;
-    tp.setY(i, inside ? -0.25 : h);
+    tp.setY(i, inside ? -0.25 : Math.max(Math.abs(x), Math.abs(z)) < 298 ? h - 0.1 : h - 0.03); // litt under veien, så de to flatene ikke kjemper om å vises
     const sand = z > 285 || h < -0.35; C.set(sand ? 0xd9bd8c : 0x62834a); if (h < -2) C.set(0x6b6a50); C.multiplyScalar(0.92 + R() * 0.12); tc.set([C.r, C.g, C.b], i * 3);
   }
   tg.setAttribute('color', new THREE.BufferAttribute(tc, 3)); tg.computeVertexNormals();
