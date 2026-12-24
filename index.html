@@ -35,6 +35,16 @@
   <div id="timer"></div><div id="prompt"></div><div id="objective"></div>
   <div id="dialog"><b></b><span></span><button id="next" data-tap="next" hidden>Neste</button></div>
   <div id="toast"></div><div id="popups"></div><div id="bubbles"></div><div id="cross"></div><div id="grab"></div>
+  <button id="sidequit">Avslutt</button>
+  <div id="race" hidden><b id="rpos"></b><span id="rtime"></span><small id="rcp"></small></div>
+  <div id="stall" hidden>
+    <div id="sorder"><div id="shead"><span id="stime"></span><span id="skr"></span><span id="slost"></span></div>
+      <div id="swish"><canvas id="swant" width="160" height="160"></canvas><div><b id="swho"></b><span id="stext"></span></div></div><div class="bar"><i id="spat"></i></div></div>
+    <div id="sfeed"></div>
+    <div id="sbench"><div id="splate"><canvas id="smine" width="180" height="180"></canvas><button id="sserve" class="primary"></button></div><div id="stops"></div></div>
+  </div>
+  <div id="fishing" hidden><div id="fcatch"><canvas id="fpic" width="200" height="120"></canvas><div><b id="fname"></b><span id="ftext"></span><em id="fsize"></em></div></div>
+    <div id="fmsg"></div><div id="fmeter"><i id="ffill"></i></div><div id="fdist"></div><button id="fbtn">Kast</button></div>
 </div>
 <div id="big"></div><div id="fade"></div>
 
@@ -62,7 +72,7 @@
     <div id="t-map" class="tab on"><canvas id="bigmap" width="840" height="1020"></canvas></div>
     <div id="t-keys" class="tab">
       <dl>
-        <dt>WASD / piler</dt><dd>Gå, eller gass, brems og sving</dd><dt>Mus</dt><dd>Se deg rundt</dd><dt>Venstre museknapp</dt><dd>Velsign / skyt</dd><dt>1–4 / musehjul</dt><dd>Halleluja, Vaffelkaster, Dåpskanon, Amen-bazooka</dd><dt>F / Enter</dt><dd>Inn og ut av bil</dd><dt>Mellomrom</dt><dd>Hopp, eller håndbrekk</dd><dt>Shift</dt><dd>Spring</dd><dt>Tab</dt><dd>Bytt mellom Jonas og Lydia</dd><dt>E</dt><dd>Handle, skrifte, reparere</dd><dt>H</dt><dd>Halleluja ut av bilvinduet</dd><dt>Q</dt><dd>Bytt radiokanal, også til fots</dd><dt>T</dt><dd>Pilegrimstaxi (i bil)</dd><dt>M / P / Esc</dt><dd>Kart og pause</dd>
+        <dt>WASD / piler</dt><dd>Gå, eller gass, brems og sving</dd><dt>Mus</dt><dd>Se deg rundt</dd><dt>Venstre museknapp</dt><dd>Velsign / skyt</dd><dt>1–4 / musehjul</dt><dd>Halleluja, Vaffelkaster, Dåpskanon, Amen-bazooka</dd><dt>F / Enter</dt><dd>Inn og ut av bil</dd><dt>Mellomrom</dt><dd>Hopp, eller håndbrekk</dd><dt>Shift</dt><dd>Spring</dd><dt>Tab</dt><dd>Bytt mellom Jonas og Lydia</dd><dt>E</dt><dd>Handle, skrifte, reparere</dd><dt>H</dt><dd>Halleluja ut av bilvinduet</dd><dt>Q</dt><dd>Bytt radiokanal, også til fots</dd><dt>T</dt><dd>Pilegrimstaxi (i bil)</dd><dt>X</dt><dd>Avslutt vaffelbod, billøp eller fisking</dd><dt>M / P / Esc</dt><dd>Kart og pause</dd>
       </dl>
       <p>Synder du, kommer kirkevergene. Bli usynlig en stund, velsign dem, bruk skriftestolen ved kirken eller hopp i fjorden og bli døpt.</p>
     </div>
@@ -83,6 +93,9 @@
 </section>
 <section id="offer" class="panel">
   <div class="sheet small"><header><h2 id="oname"></h2><p id="osub"></p></header><p id="odesc"></p><p id="oreward"></p><div id="olist" class="tabs"></div><footer><button id="ono">Avslå</button><button id="oyes" class="primary">Godta</button></footer></div>
+</section>
+<section id="sideboard" class="panel">
+  <div class="sheet small"><header><h2 id="sidename"></h2><p id="sidesub"></p></header><div id="siderows"></div><footer><button id="sideagain">En gang til</button><button id="sideclose" class="primary">Ferdig</button></footer></div>
 </section>
 <section id="church" class="panel">
   <div class="sheet"><header><h2>Allmennkirken</h2><p id="ckr"></p></header>

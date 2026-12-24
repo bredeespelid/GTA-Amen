@@ -35,8 +35,9 @@ export function updateHud(dt) {
   for (const b of bubbles) { b.t -= dt; const p = b.p; let on = b.t > 0 && p && !p.gone; if (on) { v.set(p.x, p.y + 2.25, p.z).project(G.camera); on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.hypot(p.x - f.x, p.z - f.z) < 45; if (on) b.e.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2) * innerWidth}px,${((1 - v.y) / 2) * innerHeight}px)`; } b.e.style.opacity = on ? 1 : 0; }
   drawMini();
 }
+export const SIDE = []; // sideaktiviteter: { x, z, icon, color, name }
 const blips = () => {
-  const L = []; for (const c of G.cars) if (c.driver === 'verge') L.push([c, Math.floor(G.t * 5) % 2 ? '#c58bff' : '#fff', 5]); else if (c.driver === 'mammon') L.push([c, '#ffd23f', 7]);
+  const L = []; for (const c of G.cars) if (c.driver === 'verge') L.push([c, Math.floor(G.t * 5) % 2 ? '#c58bff' : '#fff', 5]); else if (c.driver === 'mammon') L.push([c, '#ffd23f', 7]); else if (c.driver === 'racer') L.push([c, '#4fd8c4', 6]);
   for (const p of G.people) if (p.kind === 'verge' && !p.blessed) L.push([p, '#c58bff', 3.5]); return L;
 };
 const icon = (g, x, y, t, r, bg) => { g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = bg; g.fill(); g.fillStyle = '#fff'; g.font = `${r * 1.35}px "Barlow Condensed"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 1); g.restore(); };
@@ -47,6 +48,7 @@ function drawMini() {
   const T = G.target; if (T) { const r = route(f, T); g.strokeStyle = T.color || '#ff5db1'; g.lineWidth = 5 / z * 1.3; g.lineJoin = 'round'; g.beginPath(); r.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); }
   g.setTransform(1, 0, 0, 1, 0, 0); const a = yaw + Math.PI, co = Math.cos(a), si = Math.sin(a), at = (p, edge) => { let x = (p.x - f.x) * z, y = (p.z - f.z) * z; [x, y] = [x * co - y * si, x * si + y * co]; x += cx; y += cy; if (edge) { x = clamp(x, 12, W - 12); y = clamp(y, 12, H - 12); } else if (x < 0 || y < 0 || x > W || y > H) return null; return [x, y]; };
   for (const [k, t, c] of FIX) { const q = at(PLACES[k]); if (q) icon(g, ...q, t, 9, c); }
+  for (const s of SIDE) { const q = at(s); if (q) icon(g, ...q, s.icon, 10, s.color); }
   for (const m of G.markers) { const q = at(m, m === T); if (q) { g.beginPath(); g.arc(...q, 7, 0, 7); g.fillStyle = m.color || '#ff5db1'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); } }
   if (T && !G.markers.includes(T)) { const q = at(T, true); g.beginPath(); g.arc(...q, 7, 0, 7); g.fillStyle = T.color || '#ff5db1'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
   for (const [p, c, r] of blips()) { const q = at(p); if (q) { g.beginPath(); g.arc(...q, r, 0, 7); g.fillStyle = c; g.fill(); } }
@@ -68,8 +70,9 @@ export function drawBigMap(cv, reset) {
   view.x = clamp(view.x, -330, 330); view.z = clamp(view.z, -540, 380); if (cv.width !== Math.round(W * dpr)) cv.width = Math.round(W * dpr); if (cv.height !== Math.round(H * dpr)) cv.height = Math.round(H * dpr);
   const g = cv.getContext('2d'), s = view.s, at = (p) => [W / 2 + (p.x - view.x) * s, H / 2 + (p.z - view.z) * s]; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#244a68'; g.fillRect(0, 0, W, H); g.drawImage(map, ...at({ x: MAP.x0, z: MAP.z0 }), MAP.w * s, MAP.h * s);
   const T = G.target; if (T) { g.strokeStyle = '#ff5db1'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); route(me(), T).forEach((p, i) => { const q = at({ x: p[0], z: p[1] }); i ? g.lineTo(...q) : g.moveTo(...q); }); g.stroke(); }
-  for (const [k, t, c] of FIX) icon(g, ...at(PLACES[k]), t, 10, c); g.font = '700 16px "Barlow Condensed"'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 3;
+  for (const [k, t, c] of FIX) icon(g, ...at(PLACES[k]), t, 10, c); for (const s of SIDE) icon(g, ...at(s), s.icon, 12, s.color); g.font = '700 16px "Barlow Condensed"'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 3;
   for (const k of ['church', 'park', 'mammon', 'gas', 'stave', 'ark', 'bonnpris', 'remi', 'nadesen', 'kana', 'aldershjem', 'bedehus', 'beach', 'jump']) { const p = PLACES[k], [x, y] = at(p); g.strokeText(p.name, x, y - 15); g.fillText(p.name, x, y - 15); }
+  for (const p of SIDE) { const [x, y] = at(p); g.strokeText(p.name, x, y - 17); g.fillText(p.name, x, y - 17); }
   if (T) { g.beginPath(); g.arc(...at(T), 8, 0, 7); g.fillStyle = '#ff5db1'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
   g.translate(...at(me())); g.rotate(Math.PI - G.focus.h); g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 6); g.lineTo(-10, 11); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke();
 }

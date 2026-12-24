@@ -41,7 +41,7 @@ export const G = {
 };
 
 const KEY = 'gta-gospel-save-v1';
-const fresh = () => ({ mission: 0, points: 0, kr: 150, books: [], ramps: [], waffles: 20, booms: 1, blessed: 0, unlocked: false, members: 0, church: {}, organ: {}, settings: null });
+const fresh = () => ({ mission: 0, points: 0, kr: 150, books: [], ramps: [], waffles: 20, booms: 1, blessed: 0, unlocked: false, members: 0, church: {}, organ: {}, side: { waffle: { best: 0, served: 0 }, race: {}, fish: {} }, settings: null });
 export function loadSave() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch { /* privat modus */ }
