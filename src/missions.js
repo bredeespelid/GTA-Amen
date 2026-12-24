@@ -28,6 +28,7 @@ const tick = () => { if (left !== null) { left -= G.dt; timer(Math.max(0, left))
 const bodilPos = { x: -34, z: -13.6 };
 
 export { Fail, say, mark, unmark, go, wait, npc, car, item, drop, key };
+export const onEnd = (f) => cleanup.push(f); // kjøres når oppdraget er over, uansett hvordan
 export const setTime = (s) => { left = s; if (s === null) timer(null); }; // nedtelling. null slår den av
 
 // ---------- Oppdragene ----------
@@ -111,7 +112,7 @@ let idle = null, shopNear = null;
 export function updateMissions(dt) {
   let offer = false; prompt(''); updateItems(dt);
   if (run) {
-    try { if (failWhy) { const w = failWhy; failWhy = null; throw new Fail(w); } if (!G.over) { if (!G.talking) tick(); if (run.i === -1 && tap('taxi')) throw new Fail(''); if (run.gen.next().done) { const i = run.i, m = MISSIONS[i]; end(); const replay = i < G.save.mission; if (!replay) G.save.mission = i + 1; const f = replay ? 0.5 : 1; G.save.kr += m.kr * f; G.save.points += m.pts * f; sfx('win'); if (i < 5) { big('OPPDRAG FULLFØRT', `${m.name}: +${m.kr * f} kr, +${m.pts * f} nåde`, 'pass'); G.bigT = 3.4; } writeSave(); unlocks(); } } } catch (e) { if (!(e instanceof Fail)) throw e; const t = run.i === -1; end(); if (t) toast('Pilegrimstaxi avsluttet', e.message || 'Takk for turen', 2500); else { sfx('fail'); if (!G.over) { big('OPPDRAG MISLYKKET', e.message, 'failed'); G.bigT = 2.6; } else toast('Oppdrag mislykket', e.message); } }
+    try { if (failWhy) { const w = failWhy; failWhy = null; throw new Fail(w); } if (!G.over) { if (!G.talking) tick(); if (run.i === -1 && tap('taxi')) throw new Fail(''); if (run.gen.next().done) { const i = run.i, m = MISSIONS[i]; end(); const replay = i < G.save.mission; if (!replay) G.save.mission = i + 1; const f = replay ? 0.5 : 1; G.save.kr += m.kr * f; G.save.points += m.pts * f; sfx('win'); if (i !== 5) { big('OPPDRAG FULLFØRT', `${m.name}: +${m.kr * f} kr, +${m.pts * f} nåde`, 'pass'); G.bigT = 3.4; } writeSave(); unlocks(); } } } catch (e) { if (!(e instanceof Fail)) throw e; const t = run.i === -1; end(); if (t) toast('Pilegrimstaxi avsluttet', e.message || 'Takk for turen', 2500); else { sfx('fail'); if (!G.over) { big('OPPDRAG MISLYKKET', e.message, 'failed'); G.bigT = 2.6; } else toast('Oppdrag mislykket', e.message); } }
   } else {
     failWhy = null; const n = next(), at = n?.at || PLACES.church;
     if (!idle) { idle = mark(at, { r: 2.8, color: '#ff5db1' }); if (!n) G.target = null; objective(''); }
