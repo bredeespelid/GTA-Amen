@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id), nok = (n) => `${n.toLocaleString(
 // o: { title, sub, tabs() → [[id, navn]], items(tab) → [{ id, name, sub, kr, own, on, color, icon }], pick(tab, item) viser varen,
 //      take(tab, item) tar den i bruk, reset() går tilbake til det som er lagret, stage(turn, dt) → { p, l, fov }, close() }
 export function openSalon(o) {
-  S = o; tab = o.tabs()[0][0]; want = null; spin = o.spin ?? 0; turn = o.turn ?? 0; view = 0; G.mode = 'shop'; document.exitPointerLock?.(); G.stage = stage; document.body.classList.add('salon'); $('salon').classList.add('on'); draw(); sfx('ui');
+  for (const p of G.duo) p.actT = 0; S = o; tab = o.tabs()[0][0]; want = null; spin = o.spin ?? 0; turn = o.turn ?? 0; view = 0; G.mode = 'shop'; document.exitPointerLock?.(); G.stage = stage; document.body.classList.add('salon'); $('salon').classList.add('on'); draw(); sfx('ui');
 }
 export function closeSalon() {
   if (!S) return; const o = S; o.reset(); S = null; G.stage = null; G.camera.clearViewOffset(); document.body.classList.remove('salon'); $('salon').classList.remove('on'); o.close?.(); writeSave(); G.resume();

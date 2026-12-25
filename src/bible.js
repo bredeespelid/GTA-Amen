@@ -39,7 +39,7 @@ function enter(id, floor, x = 0, z = 18) {
   onEnd(() => { document.body.classList.remove('bible'); $('meter').hidden = true; G.duo.forEach((q, i) => { q.look = old.looks[i]; q.cue = undefined; q.dance = 0; }); G.weapon = old.weapon; if (G.inside?.id === 'bibel') leaveRoom(true); if (!G.over) { enterRoom(hus); [G.player, G.duo[1 - G.active]].forEach((q, i) => { q.x = rooms.bibliotek.x + i * 1.2; q.z = BOK.z + 1.5 + i * 0.4; }); } S.story = S.goal = S.meter = S.quiz = null; });
 }
 function put(x, z) { [G.player, G.duo[1 - G.active]].forEach((q, i) => Object.assign(q, { x: X + x + i * 1.3, z: z + i * 0.8, y: 0, h: Math.PI, vx: 0, vz: 0, vy: 0, tilt: 0, state: 'idle', grounded: true })); G.cam.yaw = Math.PI; G.cam.pitch = 0.14; S.trail = []; fade(); }
-const robe = (c, o = {}) => ({ ...ROBE, shirt: c, pants: c, stole: undefined, glasses: false, shoes: 0x7a5230, ...o });
+const robe = (c, o = {}) => ({ ...ROBE, shirt: c, pants: c, stole: undefined, glasses: false, gloves: undefined, collar: undefined, shoes: 0x7a5230, ...o });
 const role = (name, c, pal, c2) => { const [a, b] = [G.player, G.duo[1 - G.active]]; a.look = { ...a.look, ...robe(c), name }; b.look = { ...b.look, ...robe(c2), name: pal }; };
 function cast(name, look, x, z, h = 0, o = {}) { // folkene flyttes av oss, ikke av byens fotgjengere
   const p = makePerson('flock', X + x, z, { ...randomLook(), glasses: false, ...robe(0xc8a878), ...look, name }); if (p.look.beard !== undefined) Object.assign(p.look, { her: false, hs: look.hs || 'short' }); Object.assign(p, { state: 'idle', base: 'idle', y: 0, h, fixed: true, home: { x: X + x, z } }, o); if (o.name !== '') p.name = name; here.folk.push(p); return p;

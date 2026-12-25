@@ -65,23 +65,28 @@ function del(id, foran) { let q = lager.get(id); if (!q) { lager.set(id, (q = { 
 const VS = `attribute vec4 aD; varying vec3 vR; varying vec2 vU; flat varying vec3 vD; uniform sampler2D uMorf; uniform float uMw[12]; uniform float uFat; uniform int uHn;`;
 // Fyldig eller slank kropp: huden og klærne flyttes langs normalen, mest rundt magen.
 const FORM = `{ float a=aD.x, y=position.y; if(a>7.5){ float w=a<8.5||a>15.5?.13+.16*exp(-pow((y-1.06)/.17,2.))*(.55+.45*normal.z):a<9.5?.1:a<10.5?.13*smoothstep(.1,.8,y):0.; w*=smoothstep(1.56,1.40,y); transformed+=vec3(normal.x,normal.y*.3,normal.z)*uFat*w; } }`;
-const FS = `varying vec3 vR; varying vec2 vU; flat varying vec3 vD; uniform sampler2D uHa, uHn2, uHt, uKa, uKn, uKm; uniform vec3 uTo[4], uX[12], uHud, uHaar, uHansk, uTights, uB1, uB2; uniform vec4 uTa, uLys; uniform float uStrikk, uKne, uErme, uTi, uHa2, uSkinn;
+const FS = `varying vec3 vR; varying vec2 vU; flat varying vec3 vD; uniform sampler2D uHa, uHn2, uHt, uKa, uKn, uKm; uniform vec3 uTo[4], uX[12], uHud, uHaar, uHansk, uTights, uB1, uB2; uniform vec4 uTa, uLys; uniform float uStrikk, uKne, uSlips, uErme, uTi, uHa2, uSkinn;
   float aSkin=0., aHair=0., aRgh=.8, aRim=.8; vec3 aNm=vec3(0.,0.,1.); 
   float lf(float l, float m, vec3 t){ return pow(clamp(l/m,.02,2.4),mix(1.,.42,smoothstep(.12,.6,dot(t,vec3(.3,.6,.1))))); } // lyse klær får mildere folder enn mørke, som i virkeligheten
   float hs1(vec2 p){ return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5); }
   // Norsk bærestykke: ringer med mønster rundt halsen, og lus nedover.
-  vec4 strikk(vec3 p){ vec3 q=p-vec3(0.,uStrikk>1.5?1.445:1.515,uStrikk>1.5?-.055:-.012); float r=length(q*vec3(1.,.86,1.)), an=atan(q.x,q.z); float ro=(r-.105)/.0085, ri=floor(ro), n=96., c=an/6.2832*n, ci=floor(c), m=0.; vec3 k=uB1;
-    float a=mod(ci,8.), s=abs(a-4.), t=mod(ci,4.); 
-    if(ri<0.) m=0.; else if(ri<1.) m=1.; else if(ri<2.){ m=step(mod(ci,2.),.5); } else if(ri<3.) { m=1.; k=uB2; } else if(ri<4.) m=0.; else if(ri<9.){ float d=ri-4.; m=step(abs(s-d),.6)+step(abs(s-(4.-d)),.6); } else if(ri<10.) m=0.; else if(ri<11.) { m=1.; k=uB2; } else if(ri<12.) m=step(mod(ci,2.),.5); else if(ri<14.) m=step(abs(t-1.5-(ri-12.)*0.),.6*(ri<13.?2.:1.)); else if(ri<15.) m=0.; else { float yy=floor(p.y/.0062), xx=floor(an/6.2832*126.); m=step(mod(xx+3.*mod(floor(yy/6.),2.),6.),.5)*step(mod(yy,6.),.5)*step(p.y,1.42)*step(.93,p.y)*(vD.x<8.5?1.:0.)*.85; }
-    vec2 f=fract(vec2(c,ro)); float fw=max(fwidth(c),fwidth(ro)); m=mix(clamp(m,0.,1.),ri<15.?.42*step(0.,ri):.03,smoothstep(.8,2.2,fw)); return vec4(k,m); }`;
+  vec4 strikk(vec3 p){ vec3 q=p-vec3(0.,uStrikk>1.5?1.445:1.515,uStrikk>1.5?-.055:-.012); float r=length(q*vec3(1.,.86,1.)), an=atan(q.x,q.z), n=120., c=an/6.2832*n, m=0.; vec3 k=uB1;
+    float fx=fract(c*2.), ro=(r-.105)/.0085+abs(fx-.5)*.55, ri=floor(ro), h=floor(ro*2.)*.5, ci=floor(c), x=floor(c*2.)*.5, s=abs(mod(x+.25,8.)-4.), t=abs(mod(x+.25,4.)-2.); // masker som små V-er, to per rute
+    if(ri<0.) m=0.; else if(ri<1.) m=1.; else if(ri<2.) m=step(mod(ci,2.),.5); else if(ri<3.){ m=1.; k=uB2; } else if(ri<4.) m=0.; else if(ri<9.){ float d=h-4.+.25; m=max(step(abs(s-d),.62),step(abs(s-(5.-d)),.62)); m=max(m,step(abs(s-.0)+abs(d-2.5),.9)); } else if(ri<10.) m=0.; else if(ri<11.){ m=1.; k=uB2; } else if(ri<12.) m=step(mod(ci,2.),.5); else if(ri<15.) m=step(t,(15.-h)*.55);
+    else { float yy=p.y/.0062+abs(fract(an/6.2832*252.)-.5)*.6, xx=floor(an/6.2832*126.); yy=floor(yy); m=step(mod(xx+3.*mod(floor(yy/6.),2.),6.),.5)*step(mod(yy,6.),1.5)*step(p.y,1.42)*step(.93,p.y)*(vD.x<8.5?1.:0.)*.9; }
+    float fw=max(fwidth(an)*n/6.2832,fwidth(r)/.0085); if(fw>4.) fw=1.; m=mix(clamp(m,0.,1.),ri<15.?.45*step(0.,ri):.03,smoothstep(.7,2.,fw)); return vec4(k,m); }
+  // Fire prøver per bildepunkt gir myke kanter, og maskene får litt skygge på nært hold.
+  vec4 strikkAA(vec3 p, vec3 bunn){ vec3 dx=dFdx(p)*.25, dy=dFdy(p)*.25, s=vec3(0.); vec4 a=strikk(p+dx+dy), b=strikk(p-dx+dy), c=strikk(p+dx-dy), d=strikk(p-dx-dy); s=mix(bunn,a.rgb,a.a)+mix(bunn,b.rgb,b.a)+mix(bunn,c.rgb,c.a)+mix(bunn,d.rgb,d.a);
+    float n=atan(p.x,p.z+(uStrikk>1.5?.055:0.))/6.2832*240., v=fract(p.y/.0044+abs(fract(n)-.5)*1.1), f=fwidth(n); return vec4(s*.25*(1.-.22*smoothstep(.55,1.,v)*smoothstep(.7,.25,f)),1.); }`;
 const MAP = `{ vec2 dx=dFdx(vU), dy=dFdy(vU); float P=vD.x; vec3 c; float al=1.;
   if(P<7.5){ if(P>.5&&P<1.5){ vec4 h=textureGrad(uHt,vU,dx,dy); al=h.g; c=uHaar*h.r*2.; aHair=1.; aRgh=.6; aRim=.25; }
     else if(P>4.5){ c=vec3(.03,.025,.03); aRgh=.25; }
     else { c=textureGrad(uHa,vU,dx,dy).rgb; vec3 n=textureGrad(uHn2,vU,dx,dy).rgb; aNm=vec3(n.rg*2.-1.,1.); aRgh=mix(.72,.36,n.b); if(P<.5||P>2.5&&P<3.5){ aSkin=1.; c*=uHud; } else if(P>3.5){ aHair=1.; aRgh=.6; aRim=.35; } else { aRgh=.12; aNm=vec3(0.,0.,1.); c*=.9; } } }
-  else if(P<15.5){ c=textureGrad(uKa,vU,dx,dy).rgb; vec3 n=textureGrad(uKn,vU,dx,dy).rgb, m=textureGrad(uKm,vU,dx,dy).rgb; aNm=vec3(n.rg*2.-1.,1.); float sk=min(m.r,m.b), l=dot(c,vec3(.25,.65,.1)); vec4 w=clamp(vec4(m.r-sk,m.g,m.b-sk,sk),0.,1.); float sum=w.x+w.y+w.z+w.w, hud=1.-smoothstep(.3,.62,sum); w*=(1.-hud)/max(sum,.05);
+  else if(P<15.5){ c=textureGrad(uKa,vU,dx,dy).rgb; vec3 n=textureGrad(uKn,vU,dx,dy).rgb, m=textureGrad(uKm,vU,dx,dy).rgb; aNm=vec3(n.rg*2.-1.,1.); float sk=min(m.r,m.b), l=dot(c,vec3(.25,.65,.1)); vec4 w=clamp(vec4(m.r-sk,m.g,m.b-sk,sk),0.,1.); float sum=w.x+w.y+w.z+w.w, hud=1.-smoothstep(.3,.62,sum); w*=(1.-hud)/max(sum,.05); if(w.x+w.y>.5&&uErme<.5){ float q=w.x+w.y; w.y=q*smoothstep(.35,.65,w.y/q); w.x=q-w.y; }
     aRgh=mix(.92,.5,n.b*(1.-hud)); vec4 ly=uLys; if(uErme>.5&&P>8.5&&P<9.5){ if(w.x>w.y) ly.y=ly.x; w.y+=w.x; w.x=0.; }
     if(uStrikk>1.5&&vR.y>1.43&&length(vR.xz-vec2(0.,-.055))<.1){ w.y+=w.x; w.x=0.; }
-    vec3 t0=uTo[0]; if(uStrikk>.5&&P<9.5){ vec4 s=strikk(vR); t0=mix(t0,s.rgb,s.a); }
+    vec3 t0=uTo[0]; if(uStrikk>.5&&P<9.5){ t0=strikkAA(vR,t0).rgb; }
+    if(uSlips>.5&&P<8.5&&vR.z>.03&&vR.y>1.262&&vR.y<1.515&&abs(vR.x)<min(.017+(1.5-vR.y)*.075,(vR.y-1.262)*.6)) t0=uB1;
     vec3 t2=uTo[2]; if(uKne>.5&&P>9.5&&P<10.5) t2=mix(vec3(.72,.70,.65),t2,smoothstep(.475,.485,vR.y));
     vec3 ut=c; ut=mix(ut,t0*lf(l,ly.x,t0),w.x*uTa.x); ut=mix(ut,uTo[1]*lf(l,ly.y,uTo[1]),w.y*uTa.y); ut=mix(ut,t2*lf(l,ly.z,t2),w.z*uTa.z); ut=mix(ut,uTo[3]*clamp(l/uLys.w,.35,1.12),w.w*uTa.w);
     aSkin=hud; vec3 h=c*uHud*uHansk; if(P>11.5&&uHa2>.5){ h=uHansk*(.6+.8*l); aSkin=0.; aRgh=.95; } if(P>9.5&&P<10.5&&uTi>.5){ h=uTights*clamp(l/.4,.4,1.6); aSkin=0.; aRgh=.8; } ut=min(ut,vec3(.8)); c=mix(ut,h,hud); if(uSkinn>.5) aRgh=mix(aRgh,.38,w.x); if(P<8.5&&vR.y>1.3) aSkin*=1.; }
@@ -145,7 +150,7 @@ function stell(L) {
 }
 
 // ---------- Figurene som er i bruk ----------
-let grense = 0, antall = 0; const alle = new Set(), dist = [];
+let grense = 0, antall = 0; const alle = new Set(), dist = [], gruppe = new THREE.Group();
 export const avatarer = { get aktive() { return antall; }, get lastet() { return [...lager.values()].filter((q) => q.v).length; }, get venter() { return ko.length + paa + gang + (varmer && !klar ? 1 : 0); }, alle, former, av: false };
 const lin = (h) => new THREE.Color(h ?? 0x808080), NOK = { low: 0, medium: 9, high: 16, ultra: 24 }, REKKE = { low: 0, medium: 20, high: 30, ultra: 42 };
 function nokkel(k) { let s = ''; for (const q in k) if (q !== 'name') s += q + ':' + k[q] + ';'; return s; }
@@ -167,14 +172,14 @@ let antallNaa = 0;
 export function fjern(p) { const k = p.look; if (k.hode || k.dummy || G.settings.quality === 'low' || avatarer.av) return k; if (p.fk !== k) { p.fk = k; const h = HODER[velgHode(k, p.seed)]; p.fl = !h ? k : { ...k, skin: h.hud, hair: k.hair === null ? null : h.haar, hs: h.hs, beard: h.beard, sleeve: k.sleeve === k.skin && k.sleeve !== undefined ? h.hud : k.sleeve, tights: k.tights === k.skin && k.tights !== undefined ? h.hud : k.tights }; } return p.fl; }
 function kle(a, k, H, K, hid, kid) {
   const X = plaggliste(k, K, kid), key = hid + '|' + kid + '|' + X.key, f = form(H, K, X, key); let u = a.u;
-  if (!u) { u = a.u = {}; for (const n of ['uMorf', 'uHa', 'uHn2', 'uHt', 'uKa', 'uKn', 'uKm', 'uFat', 'uHn', 'uStrikk', 'uKne', 'uErme', 'uTi', 'uHa2', 'uSkinn', 'uHud', 'uHaar', 'uHansk', 'uTights', 'uB1', 'uB2', 'uTa', 'uLys', 'uTo', 'uX']) u[n] = { value: 0 }; u.uMw = { value: new Float32Array(12) }; }
+  if (!u) { u = a.u = {}; for (const n of ['uMorf', 'uHa', 'uHn2', 'uHt', 'uKa', 'uKn', 'uKm', 'uFat', 'uHn', 'uStrikk', 'uKne', 'uSlips', 'uErme', 'uTi', 'uHa2', 'uSkinn', 'uHud', 'uHaar', 'uHansk', 'uTights', 'uB1', 'uB2', 'uTa', 'uLys', 'uTo', 'uX']) u[n] = { value: 0 }; u.uMw = { value: new Float32Array(12) }; }
   const S = (n, v) => (u[n].value = v), v3 = (c) => new THREE.Vector3(c.r, c.g, c.b), rgb = (h) => v3(lin(h)), del3 = (x, y) => new THREE.Vector3(x[0] / y[0], x[1] / y[1], x[2] / y[2]);
   S('uMorf', H.mt); S('uHa', H.a); S('uHt', H.m); S('uKa', K.a); S('uKn', K.nt); S('uKm', K.m); S('uHn2', H.nt); S('uHn', f.nH); S('uFat', clamp((k.wide || 1) - 1 - (H.kvinne && !K.kvinne ? 0.12 : 0), -0.22, 0.35));
-  S('uStrikk', k.band !== undefined && k.jacket === undefined && !k.robe && !k.vest ? (K.kvinne ? 2 : 1) : 0); S('uB1', rgb(k.band ?? 0)); S('uB2', rgb(k.band2 ?? k.band ?? 0)); S('uKne', k.knee ? 1 : 0);
-  const ytter = k.jacket ?? k.shirt, vest = k.vest, inn = vest ? k.sleeve ?? 0xffffff : k.robe && !k.ruff ? 0xf4f2ec : k.shirt; S('uErme', vest ? 1 : 0); const dus = (h) => rgb(h).multiplyScalar(0.8); S('uTo', [dus(ytter), rgb(inn), rgb(k.robe ? k.shirt : kid === 'fkjole' || (k.skirt !== undefined && ['fskjort', 'fdrakt', 'fbluse', 'fsommer'].includes(kid)) ? k.skirt ?? k.shirt : k.pants), dus(k.shoes ?? 0x2a2622)]); S('uTa', new THREE.Vector4(1, k.jacket !== undefined || vest || k.robe ? 1 : 0, 1, 1)); S('uLys', new THREE.Vector4(...K.lys));
+  S('uStrikk', k.band !== undefined && k.jacket === undefined && !k.robe && !k.vest ? (K.kvinne ? 2 : 1) : 0); S('uB1', rgb(kid === 'mdress' && k.tie !== undefined ? k.tie : k.band ?? 0)); S('uB2', rgb(k.band2 ?? k.band ?? 0)); S('uSlips', kid === 'mdress' && k.tie !== undefined ? 1 : 0); S('uKne', k.knee ? 1 : 0);
+  const ytter = k.jacket ?? k.shirt, vest = k.vest, inn = vest ? k.sleeve ?? 0xffffff : (k.robe && !k.ruff) || k.jacket === undefined ? 0xf1f3f6 : k.shirt; S('uErme', vest ? 1 : 0); const dus = (h) => rgb(h).multiplyScalar(0.8); S('uTo', [dus(ytter), rgb(inn), rgb(k.robe ? k.shirt : kid === 'fkjole' || (k.skirt !== undefined && ['fskjort', 'fdrakt', 'fbluse', 'fsommer'].includes(kid)) ? k.skirt ?? k.shirt : X.L.some(([n]) => n === 'skjort') ? k.tights ?? k.skin : k.pants), dus(k.shoes ?? 0x2a2622)]); S('uTa', new THREE.Vector4(1, 1, 1, 1)); S('uLys', new THREE.Vector4(...K.lys));
   S('uHud', new THREE.Vector3(1.07, 0.985, 0.93)); S('uHansk', k.gloves !== undefined ? rgb(k.gloves) : del3(H.hud, K.hud)); S('uHa2', k.gloves !== undefined ? 1 : 0); S('uTi', k.tights !== undefined && k.tights !== k.skin ? 1 : 0); S('uTights', rgb(k.tights ?? 0)); S('uHaar', new THREE.Vector3(...H.haar)); S('uX', X.farger.map((c) => (c === 'haar' ? new THREE.Vector3(...H.haar).multiplyScalar(1.3) : rgb(c)))); while (u.uX.value.length < 12) u.uX.value.push(new THREE.Vector3(1, 1, 1)); S('uSkinn', ytter === 0x1c1a1c ? 1 : 0);
   if (!a.m) {
-    const sk = new THREE.Skeleton(Array.from({ length: NB }, () => new THREE.Bone()), Array.from({ length: NB }, () => new THREE.Matrix4())); sk.computeBoneTexture(); sk.update = () => {}; const m = (a.m = new THREE.SkinnedMesh(f.g[0], new Hud(u))); m.bindMode = 'detached'; m.bind(sk, IDENT); m.customDepthMaterial = new Skygge(u); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.mirror = 2; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); G.scene.add(m); alle.add(a);
+    const sk = new THREE.Skeleton(Array.from({ length: NB }, () => new THREE.Bone()), Array.from({ length: NB }, () => new THREE.Matrix4())); sk.computeBoneTexture(); sk.update = () => {}; const m = (a.m = new THREE.SkinnedMesh(f.g[0], new Hud(u))); m.bindMode = 'detached'; m.bind(sk, IDENT); m.customDepthMaterial = new Skygge(u); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); gruppe.add(m); alle.add(a);
   }
   a.f = f; a.hid = hid; a.kvinne = K.kvinne;
 }
@@ -232,11 +237,11 @@ export function tegnAvatar(a, p, st, t, sp) {
     // Overarm, underarm og hånd
     if (sit && !p.car && !g && (!act || act === 'look' || act === 'nod')) eb *= 0.45;
     q1.copy(qb).multiply(eul(q0, rx, 0, rz)); const kors = act === 'kors' || act === 'fold' || act === 'cold';
-    if (!g && (kors || (act === 'phone' && u > 0))) {
-      if (kors) { s0.set(-u * (act === 'cold' ? 0.1 : 0.045), u > 0 ? 0.31 : 0.255, u > 0 ? 0.135 : 0.175); if (a.kvinne) s0.multiplyScalar(0.94); s0.applyQuaternion(qb).add(PO[0]); v0.set(u, -0.75, 0.12).applyQuaternion(qb); } else { s0.set(0.105, -0.03, 0.055).applyQuaternion(qh).add(PO[5]); v0.set(0.45, -1, 0.35).applyQuaternion(qb); }
+    if (!g && (kors || act === 'varme' || (act === 'phone' && u > 0))) {
+      if (act === 'varme') { s0.set(u * 0.05, 0.27 + Math.sin(t * 5 + u) * 0.006, 0.27).applyQuaternion(qb).add(PO[0]); v0.set(u * 0.7, -1, -0.1).applyQuaternion(qb); } else if (kors) { s0.set(-u * (act === 'cold' ? 0.1 : 0.045), u > 0 ? 0.31 : 0.255, u > 0 ? 0.135 : 0.175); if (a.kvinne) s0.multiplyScalar(0.94); s0.applyQuaternion(qb).add(PO[0]); v0.set(u, -0.75, 0.12).applyQuaternion(qb); } else { s0.set(0.105, -0.03, 0.055).applyQuaternion(qh).add(PO[5]); v0.set(0.45, -1, 0.35).applyQuaternion(qb); }
       const A2 = albue(PO[A + 1], s0, v0, a.kvinne ? 0.252 : 0.272, a.kvinne ? 0.225 : 0.255), bl = p.bt * p.bt * (3 - 2 * p.bt); q1.slerp(A2.q, bl); eb += (A2.e - eb) * bl;
     }
-     R[A + 1].copy(q1).multiply(s.over); pos(A + 2); q1.multiply(q0.setFromAxisAngle(XA, eb)); R[A + 2].copy(q1).multiply(s.under); pos(A + 3); let hv = 0; if (act === 'wave' && u > 0) hv = Math.sin(t * 11) * 0.25; if (act === 'lomme') hv = 0; q2.copy(q1); if (act === 'varme' || act === 'rekk') q2.multiply(q0.setFromAxisAngle(YA, u * 1.2)); if (act === 'phone' && u > 0) q2.multiply(q0.setFromAxisAngle(YA, u * -0.5)); if (sit && !p.car) q2.multiply(q0.setFromAxisAngle(YA, u * -1.1)).multiply(q0.setFromAxisAngle(XA, -0.25)); if (hv) q2.multiply(q0.setFromAxisAngle(ZA, hv)); R[A + 3].copy(q2).multiply(s.hand);
+     R[A + 1].copy(q1).multiply(s.over); pos(A + 2); q1.multiply(q0.setFromAxisAngle(XA, eb)); R[A + 2].copy(q1).multiply(s.under); pos(A + 3); let hv = 0; if (act === 'wave' && u > 0) hv = Math.sin(t * 11) * 0.25; if (act === 'lomme') hv = 0; q2.copy(q1); if (act === 'rekk') q2.multiply(q0.setFromAxisAngle(YA, u * 1.2)); if (act === 'phone' && u > 0) q2.multiply(q0.setFromAxisAngle(YA, u * -0.5)); if (sit && !p.car) q2.multiply(q0.setFromAxisAngle(YA, u * -1.1)).multiply(q0.setFromAxisAngle(XA, -0.25)); if (hv) q2.multiply(q0.setFromAxisAngle(ZA, hv)); R[A + 3].copy(q2).multiply(s.hand);
     const en2 = ['phone', 'peke', 'kast', 'wave', 'rekk'].includes(act) && u < 0, gr = (g && g.k > 0.5 && [0.75, 0.85, 0.5]) || (!en2 && GREP[act]) || (p.shout > 0 ? GREP.shout : p.car || p.aim > 0 ? [0.95, 1, 0.4] : go && sp > 3 ? [0.8, 0.95, 0.5] : [0.3 + 0.03 * pust, 0.46, 0.35]);
     for (const [n, w] of [[6, gr[0]], [8, gr[1]], [4, gr[2]]]) { q3.setFromAxisAngle(s.ax, (n === 4 ? -0.55 : -0.95) * w * u); R[A + n].copy(R[A + 3]).multiply(q3).multiply(q0.setFromAxisAngle(s.nrm, n === 4 ? -0.4 : n === 6 ? -0.09 : 0.07)); q3.setFromAxisAngle(s.ax, (n === 4 ? -0.4 : -1.1) * w * u); R[A + n + 1].copy(R[A + n]).multiply(q3); } for (let n = 4; n < 10; n++) pos(A + n);
     // Bein. Tærne ligger flatt når hælen løftes.
@@ -250,11 +255,12 @@ export function tegnAvatar(a, p, st, t, sp) {
 // Etter hvert bilde: skjul dem som ikke ble tegnet, og rydd bort det som ikke er brukt på en stund.
 export function flushAvatars() {
   const q = G.settings.quality; dist.sort((a, b) => a - b); grense = dist.length > NOK[q] ? dist[NOK[q] - 1] + 0.3 : REKKE[q]; dist.length = 0; antall = antallNaa; antallNaa = 0; laget = 0;
-  for (const a of alle) { a.m.visible = !!a.tegnet; if (!a.tegnet && (a.p.gone || G.t - a.sett > 25 || G.t < a.sett)) { G.scene.remove(a.m); a.m.material.dispose(); a.m.customDepthMaterial.dispose(); a.m.skeleton.dispose(); alle.delete(a); a.p.av = null; } a.tegnet = false; }
+  for (const a of alle) { a.m.visible = !!a.tegnet; if (!a.tegnet && (a.p.gone || G.t - a.sett > 25 || G.t < a.sett)) { gruppe.remove(a.m); a.m.material.dispose(); a.m.customDepthMaterial.dispose(); a.m.skeleton.dispose(); alle.delete(a); a.p.av = null; } a.tegnet = false; }
   if (former.size > 34) for (const [k, f] of former) if (G.t - f.brukt > 20) { f.g.forEach((g) => g.dispose()); former.delete(k); if (former.size < 28) break; }
 }
 // Hentes før spillet starter: først hovedpersonene slik de er kledd, så de andre når det er ledig.
 export function initAvatars(LOOKS) {
+  gruppe.userData.mirror = 2; gruppe.matrixAutoUpdate = false; G.scene.add(gruppe);
   if (typeof DecompressionStream === 'undefined' || typeof createImageBitmap === 'undefined') { avatarer.av = true; return; } if (G.settings.quality === 'low') return;
   for (const w of ['jonas', 'lydia']) { del('h-' + w, true); del('k-' + velgKropp(LOOKS[w], 1), true); }
 }

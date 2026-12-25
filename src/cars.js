@@ -5,6 +5,7 @@ import { G, clamp, wrap, damp, rand, pick, lerp } from './util.js';
 import { Batch, Geo, puff, fx, snowy, canvasTex } from './gfx.js';
 import { groundH, collide, hitProps, roadPos, blockPos, WATER, blocked, PLACES } from './world.js';
 import { makePerson, setSin, line, LOOKS, CHASE, heat, chasers } from './people.js';
+import { drawPerson } from './figure.js';
 import { popup, bubble, toast } from './hud.js';
 import { sfx } from './audio.js';
 import { modell, lakkMat, glassMat as rute, lysU, påBil, initHjul, felg, flushHjul } from './bilmodell.js';
@@ -150,10 +151,12 @@ function initFolk() {
   const del = [[new THREE.CapsuleGeometry(0.17, 0.26, 4, 12).scale(1.12, 1, 0.72).rotateX(-0.12).translate(0, 0.3, 0), ...arm(1), ...arm(-1)], [new THREE.SphereGeometry(0.105, 14, 10).scale(0.9, 1.18, 1).translate(0, 0.72, 0.02), new THREE.CylinderGeometry(0.052, 0.06, 0.12, 8).translate(0, 0.59, -0.01), new THREE.SphereGeometry(0.045, 8, 6).translate(0.15, 0.32, 0.38), new THREE.SphereGeometry(0.045, 8, 6).translate(-0.15, 0.32, 0.38)], [new THREE.SphereGeometry(0.115, 14, 8, 0, 6.2832, 0, 1.75).scale(0.95, 1.15, 1.02).rotateX(-0.45).translate(0, 0.745, -0.005)]];
   sitte = del.map((L) => new Batch(slå(L), new THREE.MeshLambertMaterial({ color: 0xffffff }), 48, false));
 }
+// Spilleren og makkeren er de samme figurene som ellers, satt i setet. M er setets plass, og hofta er 0,49 m over føttene.
+function satt(p, c) { const { x, y, z, h, grip } = p; cp.setFromMatrixPosition(M); Object.assign(p, { x: cp.x, y: cp.y - 0.41, z: cp.z, h: c.h, grip: null }); drawPerson(p, cp.distanceTo(G.camera.position)); Object.assign(p, { x, y, z, h, grip }); }
 function folk(c) {
   if (!c.driver || !c.rute.visible) return; const T = c.T, S0 = T.mål.side; T.tak ??= (() => { let i = 40; while (i > 0 && S0[i] < T.H - 0.13) i--; return (i / 40 - 0.5) * T.L; })();
   const duo = c.driver === 'player' && G.duo?.length ? [G.player, ...G.duo.filter((q) => q !== G.player && q.car === c)] : [null]; c.frø ??= Math.floor(Math.random() * 1e4); const y = T.H - 0.98, z = T.tak - (T.L > 6 ? 0.75 : 0.42);
-  duo.forEach((p, i) => { const l = p?.look || (c.driver === 'verge' ? LOOKS.verge : null), f = c.frø; W.makeTranslation(i ? -0.38 : T.L > 6 ? 0.62 : 0.38, y, z); M.multiplyMatrices(c.g.matrixWorld, W); [l?.jacket ?? l?.shirt ?? SKJORTE[f % 6], l?.skin ?? HUD[f % 4], l?.hat ?? l?.hair ?? HÅR[f % 5]].forEach((k, j) => sitte[j].add(M, farge.set(k))); });
+  duo.forEach((p, i) => { const l = p?.look || (c.driver === 'verge' ? LOOKS.verge : null), f = c.frø; W.makeTranslation(i ? -0.38 : T.L > 6 ? 0.62 : 0.38, y, z); M.multiplyMatrices(c.g.matrixWorld, W); if (p) return satt(p, c); [l?.jacket ?? l?.shirt ?? SKJORTE[f % 6], l?.skin ?? HUD[f % 4], l?.hat ?? l?.hair ?? HÅR[f % 5]].forEach((k, j) => sitte[j].add(M, farge.set(k))); });
 }
 export function removeCar(c) { c.gone = true; G.scene.remove(c.g); if (c.sir) c.sir.forEach((s) => { s.geometry.dispose(); s.material.dispose(); }); const i = G.cars.indexOf(c); if (i >= 0) G.cars.splice(i, 1); }
 function sync(c) { c.g.position.set(c.x, c.y, c.z); c.g.rotation.set(c.pitch, c.h, c.roll); }

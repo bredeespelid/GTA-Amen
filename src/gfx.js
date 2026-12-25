@@ -8,7 +8,8 @@ export { U, snowy, fx, quality };
 // Samler mange enkle former i én geometri, slik at hele byen blir få tegnekall.
 const tmpC = new THREE.Color();
 export class Geo {
-  constructor(seeded) { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; this.s = seeded ? [] : null; this.seed = 0; } // seed: eget tall per flate, brukes av vinduene
+  constructor(seeded, layered) { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; this.s = seeded ? [] : null; this.seed = 0; // seed: eget tall per flate, brukes av vinduene
+    this.l = layered ? [] : null; this.lay = 0; this.roof = null; this.f = seeded && layered !== undefined ? [] : null; this.win = null; } // lay: overflaten (lag() i shade.js). win: [stil, balkong og butikk for hver side] for fasader
   quad(a, b, c, d, col, uv = [0, 0, 1, 1]) {
     const k = this.p.length / 3;
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
@@ -19,6 +20,8 @@ export class Geo {
     for (let j = 0; j < 4; j++) { this.n.push(nx, ny, nz); this.c.push(tmpC.r, tmpC.g, tmpC.b); }
     this.u.push(uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]);
     if (this.s) this.s.push(this.seed, this.seed, this.seed, this.seed);
+    if (this.l) this.l.push(this.lay, this.lay, this.lay, this.lay);
+    if (this.f) for (let j = 0; j < 4; j++) this.f.push(...(this.fw || [0, 1, 1, 7]));
     this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
   tri(a, b, c, col) { this.quad(a, b, c, c, col); this.i.length -= 3; }
@@ -27,20 +30,21 @@ export class Geo {
     const a = x - w / 2, b = x + w / 2, e = z - d / 2, f = z + d / 2, t = y + h, s = o.uv;
     const uw = s ? [0, 0, Math.max(1, Math.round((w / s[0]) * 4)) / 4, Math.max(1, Math.round((h / s[1]) * 4)) / 4] : undefined;
     const ud = s ? [0, 0, Math.max(1, Math.round((d / s[0]) * 4)) / 4, uw[3]] : undefined;
-    this.quad([a, y, f], [b, y, f], [b, t, f], [a, t, f], col, uw);
-    this.quad([b, y, e], [a, y, e], [a, t, e], [b, t, e], col, uw);
-    this.quad([b, y, f], [b, y, e], [b, t, e], [b, t, f], col, ud);
+    const W = this.f && s && this.win, F = (l, q, i) => { if (W) this.fw = [W[0], l / (q[2] * 4), h / (q[3] * 4), W[i]]; }; F(w, uw, 1);
+    this.quad([a, y, f], [b, y, f], [b, t, f], [a, t, f], col, uw); F(w, uw, 2);
+    this.quad([b, y, e], [a, y, e], [a, t, e], [b, t, e], col, uw); F(d, ud, 3);
+    this.quad([b, y, f], [b, y, e], [b, t, e], [b, t, f], col, ud); F(d, ud, 4);
     this.quad([a, y, e], [a, y, f], [a, t, f], [a, t, e], col, ud);
-    if (!o.noTop) this.quad([a, t, f], [b, t, f], [b, t, e], [a, t, e], o.top ?? col);
+    if (!o.noTop) { const k = this.lay; if (o.topLay !== undefined) this.lay = o.topLay; this.quad([a, t, f], [b, t, f], [b, t, e], [a, t, e], o.top ?? col); this.lay = k; }
     if (o.bottom) this.quad([a, y, e], [b, y, e], [b, y, f], [a, y, f], col);
   }
   // Saltak. axis 'x' eller 'z' er møneretningen. wall er fargen på gavlen.
   gable(x, y, z, w, h, d, col, axis = 'x', wall = col, over = 0.5) {
     const P = (l, up, s) => (axis === 'x' ? [x + l, y + up, z + s] : [x + s, y + up, z - l]);
-    const L = (axis === 'x' ? w : d) / 2, S = (axis === 'x' ? d : w) / 2, k = h / S, o = over, Lo = L + o, dn = -o * k;
+    const L = (axis === 'x' ? w : d) / 2, S = (axis === 'x' ? d : w) / 2, k = h / S, o = over, Lo = L + o, dn = -o * k, keep = this.lay; if (this.roof !== null) this.lay = this.roof;
     this.quad(P(-Lo, dn, S + o), P(Lo, dn, S + o), P(Lo, h, 0), P(-Lo, h, 0), col);
     this.quad(P(Lo, dn, -S - o), P(-Lo, dn, -S - o), P(-Lo, h, 0), P(Lo, h, 0), col);
-    this.quad(P(Lo, dn - 0.02, S + o), P(-Lo, dn - 0.02, S + o), P(-Lo, h - 0.02, 0), P(Lo, h - 0.02, 0), col);
+    this.lay = keep; this.quad(P(Lo, dn - 0.02, S + o), P(-Lo, dn - 0.02, S + o), P(-Lo, h - 0.02, 0), P(Lo, h - 0.02, 0), col);
     this.quad(P(-Lo, dn - 0.02, -S - o), P(Lo, dn - 0.02, -S - o), P(Lo, h - 0.02, 0), P(-Lo, h - 0.02, 0), col);
     this.tri(P(L, 0, S), P(L, 0, -S), P(L, h, 0), wall);
     this.tri(P(-L, 0, -S), P(-L, 0, S), P(-L, h, 0), wall);
@@ -60,6 +64,8 @@ export class Geo {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     if (this.s) g.setAttribute('aS', new THREE.Float32BufferAttribute(this.s, 1));
+    if (this.l) g.setAttribute('aL', new THREE.Float32BufferAttribute(this.l, 1));
+    if (this.f) g.setAttribute('aF', new THREE.Float32BufferAttribute(this.f, 4));
     g.setIndex(this.i);
     return g;
   }
