@@ -1,7 +1,7 @@
 // Felles for sideaktivitetene: steder, kort, resultater og trygg avslutning.
 import { G } from './util.js';
 import { I } from './input.js';
-import { begin } from './missions.js';
+import { begin, buttons } from './missions.js';
 import { SIDE, bigOff, toast } from './hud.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -35,7 +35,7 @@ export function initSide() {
 }
 // Godta/avslå-kortet, det samme som oppdragene bruker.
 export function offer({ name, sub, desc, reward, yes }) {
-  G.mode = 'shop'; document.exitPointerLock?.(); G.onAccept = yes; $('oname').textContent = name; $('osub').textContent = sub; $('odesc').textContent = desc; $('oreward').textContent = reward; $('olist').textContent = '';
+  G.mode = 'shop'; document.exitPointerLock?.(); G.onAccept = yes; buttons(); $('oname').textContent = name; $('osub').textContent = sub; $('odesc').textContent = desc; $('oreward').textContent = reward; $('olist').textContent = '';
   $('offer').classList.add('on');
 }
 // Resultater og fangstbok. rows: [tittel, undertekst, høyre side, dempet]

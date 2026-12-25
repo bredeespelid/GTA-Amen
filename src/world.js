@@ -100,7 +100,7 @@ export const PLACES = {
   mammon: { x: 36, z: 36, name: 'Mammon Tower' },
   gas: { x: 180, z: -36, name: 'Sirkel Nåde' },
   stave: { x: 0, z: -489, name: 'Stavkirken' },
-  ark: { x: PIER.x, z: 384, name: 'Arken' },
+  ark: { x: PIER.x, z: 364, name: 'Arken' },
   home: { x: -120, z: 62, name: 'Kollektivet' },
   bonnpris: { x: -180, z: 122, name: 'Bønnpris' },
   remi: { x: 108, z: 122, name: 'REMI 3:16' },
@@ -374,7 +374,19 @@ export function buildWorld() {
   // --- Arken ---
   { const s = new THREE.Shape(); s.moveTo(-24, 3); s.quadraticCurveTo(-23, -2, -17, -3); s.lineTo(17, -3); s.quadraticCurveTo(24, -2, 26, 4.5); s.lineTo(20, 3); s.closePath();
     const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 11, bevelEnabled: true, bevelSize: 1.2, bevelThickness: 1.6, bevelSegments: 3 }), new THREE.MeshLambertMaterial({ color: 0x7a4e2b })); hull.position.set(PIER.x + 8.2, 0.6, 372); hull.rotation.y = 0; hull.castShadow = true; hull.userData.mirror = 1; scene.add(hull);
-    const ax = PIER.x + 32 - 24, az = 377.5; wood.box(ax, 3.4, az, 28, 5, 9, 0x9a6a3c, { uv: [6, 3], noTop: true }); solid.gable(ax, 8.4, az, 28, 3, 9, 0x4a2c18, 'x', 0x9a6a3c); snowRoof(ax, 8.4, az, 28, 3, 9, 'x', 0.5, true); glow(PIER.x, 372, 12, 0xffc070, 0.9); for (let k = 0; k < 8; k++) { const px = PIER.x + (k % 2 ? 4.7 : -4.7), pz = PIER.z0 + 8 + k * 12.4; solid.box(px, 0.2, pz, 0.12, 2.6, 0.12, 0x3a3f45); neon.box(px, 2.8, pz, 0.24, 0.34, 0.24, 0xffcf8a); halo(px, 2.95, pz, 2.4, 0xffb060); glow(PIER.x + (k % 2 ? 2 : -2), pz, 8, 0xffb060, 0.75); } winRow(ax, az, 28, 9, 4.8, 3.4, [0, 2]); hull.position.x = ax; board(ax, 1.6, 370.2, 12, 2, Math.PI, signTex('ARKEN', 'To av hvert slag. Følg køen.', '#5a3519', '#ffe9c9', 1024, 170)); }
+    const ax = PIER.x + 32 - 24, az = 377.5; wood.box(ax, 3.4, az, 28, 5, 9, 0x9a6a3c, { uv: [6, 3], noTop: true }); solid.gable(ax, 8.4, az, 28, 3, 9, 0x4a2c18, 'x', 0x9a6a3c); snowRoof(ax, 8.4, az, 28, 3, 9, 'x', 0.5, true); glow(PIER.x, 372, 12, 0xffc070, 0.9);
+    // Porten: lav bue av tømmer, to dører med jernbeslag på vidt gap, lykter, landgang og varmt lys innenfra
+    { const dx = PIER.x, dz = 370.35, T = 0x3e2614, P2 = 0x8a5a32, I2 = 0x24221f; addBoxCollider(ax, 378.2, 52, 15.4, 12);
+      // Et malt blikk inn i skroget: spant, planker, båser og lanterner som blir mindre innover
+      const inn = canvasTex(300, 300, (c) => { c.fillStyle = '#2a160a'; c.fillRect(0, 0, 300, 300); for (let k = 0; k <= 7; k++) { const t = 1 - k / 9.5, w = 150 * t, y0 = 170 - 170 * t, y1 = 170 + 130 * t, L = 24 + k * 7; c.fillStyle = `hsl(28,58%,${L * 0.62}%)`; c.fillRect(150 - w, y0, w * 2, y1 - y0); c.fillStyle = `hsl(36,60%,${L * 0.8}%)`; c.fillRect(150 - w, 170 + 130 * t * 0.86, w * 2, 130 * t * 0.14 + 1); c.fillStyle = `hsl(25,55%,${L * 0.34}%)`; const b = 13 * t; c.fillRect(150 - w, y0, b, y1 - y0); c.fillRect(150 + w - b, y0, b, y1 - y0); c.fillRect(150 - w, y0, w * 2, b * 0.9); for (const q of [0.3, 0.55]) { c.fillRect(150 - w, 170 + 130 * t * q, w * 0.4, b * 0.5); c.fillRect(150 + w * 0.6, 170 + 130 * t * q, w * 0.4, b * 0.5); } }
+        c.fillStyle = '#8a2030'; c.beginPath(); c.moveTo(104, 300); c.lineTo(196, 300); c.lineTo(160, 204); c.lineTo(140, 204); c.fill(); c.fillStyle = '#8a2030'; c.fillRect(124, 146, 52, 24); for (const [y, r] of [[52, 13], [100, 8], [128, 5]]) { const g = c.createRadialGradient(150, y, 1, 150, y, r * 4.5); g.addColorStop(0, 'rgba(255,226,150,1)'); g.addColorStop(0.25, 'rgba(255,190,90,.75)'); g.addColorStop(1, 'rgba(255,170,70,0)'); c.fillStyle = g; c.fillRect(150 - r * 5, y - r * 5, r * 10, r * 10); } });
+      const pm = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.05), new THREE.MeshBasicMaterial({ map: inn })); pm.position.set(dx, 1.73, dz - 0.04); pm.rotation.y = Math.PI; pm.userData.mirror = 1; scene.add(pm); solid.box(dx, 0.2, dz - 0.08, 3, 0.12, 0.1, T);
+      for (const s of [-1, 1]) { solid.box(dx + s * 1.68, 0.2, dz - 0.14, 0.38, 3.1, 0.42, T); solid.box(dx + s * 1.68, 0.2, dz - 0.16, 0.52, 0.3, 0.54, 0x5a3a20); solid.box(dx + s * 1.68, 1.95, dz - 0.36, 0.42, 0.08, 0.02, I2);
+        for (let k = 0; k < 6; k++) solid.box(dx + s * (1.5 + k * 0.012), 0.26, dz - 0.42 - k * 0.235, 0.1, 2.76 - k * 0.012, 0.22, k % 2 ? P2 : 0x7c4f2a); for (const y of [0.7, 2.3]) { solid.box(dx + s * 1.44, y, dz - 1, 0.03, 0.13, 1.3, I2); solid.box(dx + s * 1.6, y, dz - 1, 0.03, 0.13, 1.3, I2); } solid.cyl(dx + s * 1.42, 1.3, dz - 1.5, 0.07, 0.07, 0.18, 8, 0xc9a04a);
+        solid.box(dx + s * 2.25, 2.5, dz - 0.28, 0.08, 0.08, 0.6, I2); solid.box(dx + s * 2.25, 1.98, dz - 0.52, 0.3, 0.05, 0.3, I2); neon.box(dx + s * 2.25, 2.03, dz - 0.52, 0.22, 0.34, 0.22, 0xffcf8a); solid.box(dx + s * 2.25, 2.37, dz - 0.52, 0.3, 0.06, 0.3, I2); halo(dx + s * 2.25, 2.2, dz - 0.6, 1.8, 0xffb060); glow(dx + s * 2, dz - 1.6, 5, 0xffb060, 0.7);
+        for (const z of [-0.6, -3.4]) solid.cyl(dx + s * 2.05, 0.2, dz + z - 1.4, 0.07, 0.06, 1.05, 8, T); solid.box(dx + s * 2.05, 1.1, dz - 3.4, 0.05, 0.05, 2.8, 0xc8b088); }
+      for (let k = 0; k < 7; k++) { const a = (k - 3) / 3; solid.box(dx + a * 1.62, 3.12 + (1 - a * a) * 0.36, dz - 0.16, 0.6, 0.34, 0.46, k % 2 ? T : 0x4a2e18); } solid.box(dx, 3.42, dz - 0.36, 0.34, 0.42, 0.16, 0xc9a04a);
+      for (let k = 0; k < 8; k++) solid.box(dx, 0.2, dz - 0.5 - k * 0.5, 3.9, 0.06, 0.46, k % 2 ? 0x9a6a3c : 0x8a5d34); wreath(dx, 3.0, dz - 0.44, -1); } for (let k = 0; k < 8; k++) { const px = PIER.x + (k % 2 ? 4.7 : -4.7), pz = PIER.z0 + 8 + k * 12.4; solid.box(px, 0.2, pz, 0.12, 2.6, 0.12, 0x3a3f45); neon.box(px, 2.8, pz, 0.24, 0.34, 0.24, 0xffcf8a); halo(px, 2.95, pz, 2.4, 0xffb060); glow(PIER.x + (k % 2 ? 2 : -2), pz, 8, 0xffb060, 0.75); } winRow(ax, az, 28, 9, 4.8, 3.4, [0, 2]); hull.position.x = ax; board(ax + 8.6, 1.5, 370.2, 12, 2, Math.PI, signTex('ARKEN', 'To av hvert slag. Følg køen.', '#5a3519', '#ffe9c9', 1024, 170)); }
   for (let z = PIER.z0 + 4; z < PIER.z1; z += 14) for (const s of [-1, 1]) solid.cyl(PIER.x + s * 4.8, -5, z, 0.25, 0.25, 6.2, 6, 0x5a4430);
   for (let k = 0; k < 9; k++) { palms.push({ x: 20 + k * 31 + R() * 6, z: 299 + R() * 3, y: -0.05, r: R() * 6, s: 1 + R() * 0.35 }); parasols.push({ x: 30 + k * 28 + R() * 8, z: 309 + R() * 5, y: -0.1, c: [0xff5d8f, 0x25c9e6, 0xffd166, 0xffffff][k % 4] }); }
   palms.forEach((p) => addBoxCollider(p.x, p.z, 0.5, 0.5, 6));
@@ -424,7 +436,7 @@ export function buildWorld() {
   G.bulbMat = new THREE.MeshBasicMaterial({ color: 0x888888 }); makeInst(new THREE.BoxGeometry(0.26, 0.05, 0.75), G.bulbMat, lamps.map((l, i) => ({ ...heads[i], y: 6.17, r: l.r })), false);
 
   // --- Gullsalmebøker (samleobjekter) ---
-  for (const [x, z] of [[-36, -62], [36, -14], [57, 57], [-14, 57], [180, -60], [-252, -252], [252, 62], [-180, -204], [0, -470], [18, -520], [-18, -515], [-144, 340], [-140, 389], [270, 306], [30, 305], [-280, 303], [-302, 0], [302, -144], [0, -330], [252, -223], [-108, 20], [108, 62], [-252, 82], [144, -273]]) books.push({ x, z, i: books.length });
+  for (const [x, z] of [[-36, -62], [36, -14], [57, 57], [-14, 57], [180, -60], [-252, -252], [252, 62], [-180, -204], [0, -470], [18, -520], [-18, -515], [-144, 340], [-148.2, 366.5], [270, 306], [30, 305], [-280, 303], [-302, 0], [302, -144], [0, -330], [252, -223], [-108, 20], [108, 62], [-252, 82], [144, -273]]) books.push({ x, z, i: books.length });
 }
 
 // Lyskartet: hele byen sett ovenfra. RGB er lyset fra lykter, butikker og neon, A er skygge i krokene langs husveggene.

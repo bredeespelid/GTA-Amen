@@ -27,7 +27,7 @@ import { initCompanion, updateCompanion, bondLine, companion } from './companion
 import { initFx, updateFx, fxQuality } from './fx.js';
 import { initActivities, updateActivities, side } from './activities.js';
 import { initOrgan, updateOrgan, organ, chart, press, HYMNS } from './organ.js';
-import { updateMissions, missionInfo, abortMission, unlocks, MISSIONS, startMission, initOffer } from './missions.js';
+import { updateMissions, missionInfo, abortMission, unlocks, MISSIONS, startMission, initOffer, checkpoint } from './missions.js';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), canvas = $('game');
 let composer, bloom, head, flash, slow = 0, frames = 0, fpsT = 0;
@@ -103,5 +103,5 @@ function ui() {
 }
 setInterval(() => { if (G.mode === 'play') writeSave(); }, 15000);
 // Krok for testene i test/smoke.mjs.
-window.__gta = { G, side, companion, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: draw, setQuality: (k) => { G.settings.quality = k; applyQuality(); syncUi(); }, STATIONS, addPeople: makePerson, organ, chart, press, HYMNS, members, doors, enterRoom, leaveRoom, rooms, randomLook, LOOKS, figureLoad, nowPlaying, audioLevel, initAudio, startCut, SCENES, openCars, openWorkshop, openWardrobe, spawnGarage, dress, startStory };
+window.__gta = { G, side, companion, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: draw, setQuality: (k) => { G.settings.quality = k; applyQuality(); syncUi(); }, STATIONS, addPeople: makePerson, organ, chart, press, HYMNS, members, doors, enterRoom, leaveRoom, rooms, randomLook, LOOKS, figureLoad, nowPlaying, audioLevel, initAudio, startCut, SCENES, openCars, openWorkshop, openWardrobe, spawnGarage, dress, startStory, checkpoint };
 boot();

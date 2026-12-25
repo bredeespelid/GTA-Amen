@@ -40,11 +40,11 @@ export class Motor {
     this.ev = [1, 2.01, 3.02].map((k, i) => { const o = ctx.createOscillator(), g = G(); o.type = i ? 'sine' : 'triangle'; o.connect(g).connect(out); o.start(); return { o, g, k }; });
     this.car = null; this.rpm = 0; this.gear = 0; this.cut = 0; this.lift = 0; this.t = 0; this.src = []; this.boom = out;
   }
-  fit(c) {
+  fit(c) { this.burble = this.lift = 0;
     this.car = c; this.K = c.T.ev ? null : KIND[OF[c.type] || 'rekke5']; this.gear = 0; this.rpm = this.K ? this.K.idle : 0; for (const s of this.src) s.stop(); this.src = []; if (!this.K) return;
     this.K.res.forEach((f, i) => (this.res[i].frequency.value = f)); for (const hard of [1, 0]) { const s = this.ctx.createBufferSource(); s.buffer = loop(this.ctx, OF[c.type] || 'rekke5', this.K, hard); s.loop = true; s.connect(hard ? this.hard : this.soft); s.start(0, Math.random() * 0.2); this.src.push(s); }
   }
-  pop(v) { const { ctx } = this, t = ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = this.noise; f.type = 'lowpass'; f.frequency.value = 170 + Math.random() * 230; f.Q.value = 0.9; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09); s.connect(f).connect(g).connect(this.boom); s.start(t, Math.random() * 0.8, 0.1); }
+  pop(v) { if (!(v > 0)) return; const { ctx } = this, t = ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = this.noise; f.type = 'lowpass'; f.frequency.value = 170 + Math.random() * 230; f.Q.value = 0.9; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09); s.connect(f).connect(g).connect(this.boom); s.start(t, Math.random() * 0.8, 0.1); }
   // vol 0–1, pitch er doppler. Kalles hvert bilde.
   update(c, vol, pitch = 1) {
     const { ctx } = this, now = ctx.currentTime, dt = clamp(now - this.t, 0, 0.1), set = (p, v, k = 0.05) => p.setTargetAtTime(v, now, k); this.t = now;

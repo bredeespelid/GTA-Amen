@@ -46,6 +46,10 @@ const LINES = {
 };
 export const line = (k) => pick(LINES[k]);
 
+// Hvor hardt vergene jager, etter syndsnivå 0–5. feet: hvor mange som løper samtidig, run: fart (dere løper 8,4),
+// cars: biler, drive: bilfart, book: sekunder mellom hver salmebok, delt på alle sammen. Under nivå 3 kastes det ingenting.
+export const CHASE = { feet: [0, 1, 2, 3, 4, 5], run: [0, 4.6, 5, 5.4, 5.7, 6], cars: [0, 1, 1, 2, 2, 3], drive: [0, 24, 26, 28, 30, 33], book: [0, 0, 0, 3.4, 2.8, 2.2] };
+export const heat = () => Math.floor(G.sin), chasers = () => G.people.filter((p) => p.kind === 'verge' && !p.blessed).length;
 export function setSin(n, why) {
   const old = Math.floor(G.sin); G.sin = clamp(n, 0, 5);
   if (Math.floor(G.sin) > old) { G.sinTimer = 0; sfx('sin'); if (why) popup(why, '#ff6b6b'); }
@@ -108,7 +112,7 @@ function spawnPed() {
 }
 
 export function updatePeople(dt) {
-  const f = G.focus, want = G.settings.quality === 'low' ? 14 : G.touch ? 20 : 34;
+  G.bookT = Math.max(0, (G.bookT || 0) - dt); const f = G.focus, want = G.settings.quality === 'low' ? 14 : G.touch ? 20 : 34;
   let peds = 0; for (const p of G.people) if (p.kind === 'ped') peds++;
   if (!G.inside && peds < want && Math.abs(f.x) < 340 && Math.abs(f.z) < 340) spawnPed();
   for (let i = G.people.length - 1; i >= 0; i--) {
@@ -130,9 +134,12 @@ export function updatePeople(dt) {
       p.say -= dt; if (d < 4 && p.say <= 0 && Math.random() < dt * 0.25) { bubble(p, line('chat')); p.say = 20; }
       if (p.stuck > 1.6) { p.dir *= -1; nextCorner(p); p.stuck = 0; }
     } else if (p.kind === 'verge') {
-      tx = f.x; tz = f.z; sp = 6.3; p.say -= dt; if (d < 16 && p.say <= 0) { bubble(p, line('verge')); p.say = rand(4, 9); }
+      tx = f.x; tz = f.z; sp = CHASE.run[heat()]; p.say -= dt; if (d < 16 && p.say <= 0) { bubble(p, line('verge')); p.say = rand(4, 9); }
       if (G.sin < 1 || p.blessed) { p.kind = 'ped'; adopt(p); continue; }
-      if (G.sin >= 3 && d < 22 && d > 5 && (p.throwT = (p.throwT ?? 1) - dt) < 0) { p.throwT = rand(1.8, 3.2); p.aim = 0.4; G.throwBook(p); }
+      // De er ikke i form: etter en spurt må de stoppe og puste, og da kommer dere unna.
+      p.wind ??= rand(6, 10); if ((p.wind -= dt) < 0) { if (p.wind < -2.4) p.wind = rand(6, 10); else { sp = 0; if (!p.puffed) { p.puffed = true; bubble(p, pick(['Puh … vent litt …', 'Hold … i hjørnesteinen …', 'Jeg er … organist, egentlig …'])); } } } else p.puffed = false;
+      // Bare én kaster om gangen. Han stopper og tar sikte først, så det går an å hoppe unna.
+      if (p.cast > 0) { sp = 0; p.aim = 0.3; if ((p.cast -= dt) <= 0) G.throwBook(p); } else if (heat() >= 3 && !G.bookT && sp && d < 18 && d > 6) { G.bookT = CHASE.book[heat()]; p.cast = 0.7; }
       if (d < 1.4) sp = 0;
     } else if (p.kind === 'duo') { // makkeren følger etter. companion.js bestemmer hvordan
       if (G.partnerStep) { G.partnerStep(p, dt); continue; }

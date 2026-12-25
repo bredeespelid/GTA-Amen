@@ -9,6 +9,7 @@ import { I, tap } from './input.js';
 import { initKit, buildRoom, daylight } from './roomkit.js';
 import { ROOMS, HOMES, here, fade } from './rooms.js';
 import './shops.js';
+import './ark.js';
 import { dress } from './wardrobe.js';
 
 // Rommene ligger langt øst for byen og vises bare når noen er inne i dem. Innredningen står i rooms.js.
@@ -34,7 +35,7 @@ export function initInterior() {
   // Dører på utsiden
   const d = (k, x, z, id, name) => doors.push({ key: k, x, z, id, name });
   d('church', -36, -15, 'church', 'Allmennkirken'); d('stave', 0, -493.6, 'stavkirke', 'Stavkirken'); d('bedehus', -180, -171.2, 'bedehus', 'Bedehuset Ebeneser'); d('home', -114, 60, 'home', 'Kollektivet'); d('alder', 252, 108.7, 'lounge', 'Metusalem omsorgssenter'); d('mammon', 36, 53.2, 'mammon', 'Mammon Tower');
-  for (const [k, x, z] of [['bonnpris', -180, 105.6], ['remi', 108, 105.6], ['nadesen', 108, -110.4], ['kana', -108, -110.4], ['klaer', -180, -38.4], ['bil', -180, 33.6], ['gas', 180, -42.6]]) d(k, x, z, k, PLACES[k].name); [['paradis', 'Paradis Hotell'], ['jordan', 'Jordan Spa'], ['kapernaum', 'Club Kapernaum'], ['manna', 'Motell Manna']].forEach(([id, n], i) => d('hotel' + i, 36 + i * 72, 268.8, id, n));
+  for (const [k, x, z] of [['bonnpris', -180, 105.6], ['remi', 108, 105.6], ['nadesen', 108, -110.4], ['kana', -108, -110.4], ['klaer', -180, -38.4], ['bil', -180, 33.6], ['gas', 180, -42.6]]) d(k, x, z, k, PLACES[k].name); d('ark', PLACES.ark.x, 369.6, 'ark', 'Arken'); doors.at(-1).back = true; [['paradis', 'Paradis Hotell'], ['jordan', 'Jordan Spa'], ['kapernaum', 'Club Kapernaum'], ['manna', 'Motell Manna']].forEach(([id, n], i) => d('hotel' + i, 36 + i * 72, 268.8, id, n));
   const g = new Geo(), n = new Geo(); for (const [x, z] of [[-114, 58.62], [36, 51.95], [252, 107.06], ...[0, 1, 2, 3].map((i) => [36 + i * 72, 267.4]), [180, -43.86], [-180, 104.2], [108, 104.2], [108, -111.8], [-108, -111.8], [-180, -39.8], [-180, 32.2]]) { g.box(x, 0.15, z, 1.9, 2.6, 0.12, 0xf2ece0); g.box(x, 0.15, z + 0.06, 1.5, 2.35, 0.1, 0x3a2a4a); n.box(x, 2.82, z + 0.08, 1.9, 0.1, 0.1, 0xffc04d); } G.scene.add(g.mesh(new THREE.MeshLambertMaterial({ vertexColors: true })), n.mesh(G.neonMat, false)); dress();
 }
 const place = (x, z, h) => { for (const [i, p] of [G.player, G.duo[1 - G.active]].entries()) { Object.assign(p, { x: x + i * 0.9, z, vx: 0, vz: 0, vy: 0, h, tilt: 0, state: 'idle', grounded: true }); p.y = groundH(p.x, p.z); } G.cam.yaw = h; G.cam.pitch = 0.12; };

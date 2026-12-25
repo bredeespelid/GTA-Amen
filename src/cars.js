@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G, clamp, wrap, damp, rand, pick, lerp } from './util.js';
 import { Batch, Geo, puff, fx, snowy, canvasTex } from './gfx.js';
 import { groundH, collide, hitProps, roadPos, blockPos, WATER, blocked, PLACES } from './world.js';
-import { makePerson, setSin, line, LOOKS } from './people.js';
+import { makePerson, setSin, line, LOOKS, CHASE, heat, chasers } from './people.js';
 import { popup, bubble, toast } from './hud.js';
 import { sfx } from './audio.js';
 
@@ -183,7 +183,7 @@ function pickTurn(c, tgt) {
 }
 function drive(c, dt) {
   const ai = c.ai, P = G.focus, chase = c.driver === 'verge', dP = Math.hypot(P.x - c.x, P.z - c.z); let tx, tz, want;
-  if (chase && dP < 42 && Math.abs(P.z) < 440) { tx = P.x + (P.vx || 0) * 0.25; tz = P.z + (P.vz || 0) * 0.25; want = G.car ? 34 : dP > 15 ? 14 : 0; ai.lost = true; } else {
+  if (chase && dP < 42 && Math.abs(P.z) < 440) { tx = P.x + (P.vx || 0) * 0.25; tz = P.z + (P.vz || 0) * 0.25; want = G.car ? CHASE.drive[heat()] || 24 : dP > 15 ? 14 : 0; ai.lost = true; } else {
     if (ai.lost) { ai.lost = false; join(c); }
     let L = lane(ai), left = (L.ex - c.x) * L.dx + (L.ez - c.z) * L.dz; if (left < 6.5) { pickTurn(c, chase ? P : null); L = lane(ai); left = (L.ex - c.x) * L.dx + (L.ez - c.z) * L.dz; }
     const look = 6 + Math.abs(c.f || 0) * 0.45, t = Math.max(0, left - look); tx = L.ex - L.dx * t; tz = L.ez - L.dz * t;
@@ -200,7 +200,7 @@ function drive(c, dt) {
   }
   if (ai.rev > 0) { ai.rev -= dt; c.thr = 0; c.brk = 1; c.str = ai.rs; } else { const e = want - (c.f || 0); c.thr = clamp(e * 0.35, 0, 1); c.brk = e < -1.5 && c.f > 1 ? clamp(-e * 0.2, 0, 1) : 0; if (want === 0 && c.f < 1.5) { c.vx *= 0.8; c.vz *= 0.8; c.brk = 0; } if (want > 2 && Math.abs(c.f || 0) < 0.8) { c.stuck += dt; if (c.stuck > 1.6) { ai.rev = 1.1; ai.rs = -Math.sign(c.str || 1); c.stuck = 0; ai.tries = (ai.tries || 0) + 1; } } else c.stuck = 0; }
   c.hand = false;
-  if (chase && (!G.car || Math.abs(G.car.f) < 2) && dP < 17 && Math.abs(c.f) < 5 && !ai.out) { ai.out = true; for (const e of [-1, 1]) if (G.people.filter((p) => p.kind === 'verge').length < 2 + G.sin * 1.5) { const p = makePerson('verge', c.x + k * e * 1.8, c.z - s * e * 1.8, { ...LOOKS.verge, skin: pick([0xe3ab82, 0xc98d62, 0x8a5a3c]) }); p.say = rand(0, 1); } c.driver = null; c.ai = null; c.thr = c.brk = 0; c.left = 25; }
+  if (chase && (!G.car || Math.abs(G.car.f) < 2) && dP < 17 && Math.abs(c.f) < 5 && !ai.out) { ai.out = true; for (const e of [-1, 1]) if (chasers() < CHASE.feet[heat()]) { const p = makePerson('verge', c.x + k * e * 1.8, c.z - s * e * 1.8, { ...LOOKS.verge, skin: pick([0xe3ab82, 0xc98d62, 0x8a5a3c]) }); p.say = rand(0, 1); } c.driver = null; c.ai = null; c.thr = c.brk = 0; c.left = 25; G.vT = 9; }
 }
 export function join(c) { // finn nærmeste kjørefelt
   let b = null; for (let d = 0; d < 4; d++) for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const [dx, dz] = DIRS[d]; if (i - dx < 0 || i - dx > 8 || j - dz < 0 || j - dz > 8) continue; const L = lane({ d, i, j }), left = (L.ex - c.x) * dx + (L.ez - c.z) * dz, side = Math.abs((c.x - L.ex) * dz - (c.z - L.ez) * dx); if (left < 8 || left > 80) continue; const w = side + (1 - (dx * Math.sin(c.h) + dz * Math.cos(c.h))) * 7; if (!b || w < b.w) b = { w, d, i, j }; }
@@ -232,7 +232,7 @@ export function updateCars(dt) {
   }
   if (inCity && npc < nT) { const s = onRoad(G.warm ? 26 : 95, 165); if (s) makeCar(traffic(), s.x, s.z, s.h, { driver: 'npc', ai: s.ai, vx: Math.sin(s.h) * 8, vz: Math.cos(s.h) * 8 }); }
   if (parked < (low ? 7 : 12) && Math.random() < (G.warm ? 1 : 0.1)) { const s = pick(PARK), d = Math.hypot(s.x - f.x, s.z - f.z); if (d > (G.warm ? 18 : 75) && d < 170 && !G.cars.some((c) => Math.hypot(c.x - s.x, c.z - s.z) < 7) && !G.parkFree?.(s)) makeCar(traffic(), s.x, s.z, s.h); }
-  const lvl = Math.floor(G.sin); G.vT = (G.vT || 0) - dt; if (lvl > 0 && vg < lvl && G.vT < 0 && f.z > -440) { G.vT = 2.5; const s = onRoad(70, 120); if (s) makeCar('verge', s.x, s.z, s.h, { driver: 'verge', ai: s.ai, vx: Math.sin(s.h) * 12, vz: Math.cos(s.h) * 12 }); }
+  const lvl = CHASE.cars[heat()], full = !G.car && chasers() >= CHASE.feet[heat()]; G.vT = (G.vT || 0) - dt; if (lvl > 0 && vg < lvl && !full && G.vT < 0 && f.z > -440) { G.vT = 5; const s = onRoad(70, 120); if (s) makeCar('verge', s.x, s.z, s.h, { driver: 'verge', ai: s.ai, vx: Math.sin(s.h) * 12, vz: Math.cos(s.h) * 12 }); }
   for (const c of [...G.cars]) {
     if (c.gone || c.rail) continue; if (c.driver === 'npc' || c.driver === 'verge' || c.driver === 'mammon') { if (c.hp <= 0) { c.thr = c.brk = 0; } else drive(c, dt); } else if (c.driver === 'racer') c.brain(c, dt); else if (c.auto && c.driver === 'player') c.auto(c, dt); // makkeren kjører
      else if (!c.driver) { c.thr = 0; c.brk = 0; c.hand = true; if (Math.hypot(c.vx, c.vz) < 0.6) c.vx = c.vz = 0; }
