@@ -65,7 +65,7 @@ function del(id, foran) { let q = lager.get(id); if (!q) { lager.set(id, (q = { 
 const VS = `attribute vec4 aD; varying vec3 vR; varying vec2 vU; flat varying vec3 vD; uniform sampler2D uMorf; uniform float uMw[12]; uniform float uFat; uniform int uHn;`;
 // Fyldig eller slank kropp: huden og klærne flyttes langs normalen, mest rundt magen.
 const FORM = `{ float a=aD.x, y=position.y; if(a>7.5){ float w=a<8.5||a>15.5?.13+.16*exp(-pow((y-1.06)/.17,2.))*(.55+.45*normal.z):a<9.5?.1:a<10.5?.13*smoothstep(.1,.8,y):0.; w*=smoothstep(1.56,1.40,y); transformed+=vec3(normal.x,normal.y*.3,normal.z)*uFat*w; } }`;
-const FS = `varying vec3 vR; varying vec2 vU; flat varying vec3 vD; uniform sampler2D uHa, uHn2, uHt, uKa, uKn, uKm; uniform vec3 uTo[4], uX[12], uHud, uHaar, uHansk, uTights, uB1, uB2; uniform vec4 uTa, uLys; uniform float uStrikk, uKne, uErme, uTi, uHa2, uSkinn;
+const FS = `varying vec3 vR; varying vec2 vU; flat varying vec3 vD; uniform sampler2D uHa, uHn2, uHt, uKa, uKn, uKm; uniform vec3 uTo[4], uX[12], uHud, uHaar, uHansk, uTights, uB1, uB2; uniform vec4 uTa, uLys; uniform float uStrikk, uKne, uSlips, uErme, uTi, uHa2, uSkinn;
   float aSkin=0., aHair=0., aRgh=.8, aRim=.8; vec3 aNm=vec3(0.,0.,1.); 
   float lf(float l, float m, vec3 t){ return pow(clamp(l/m,.02,2.4),mix(1.,.42,smoothstep(.12,.6,dot(t,vec3(.3,.6,.1))))); } // lyse klær får mildere folder enn mørke, som i virkeligheten
   float hs1(vec2 p){ return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5); }
@@ -86,6 +86,7 @@ const MAP = `{ vec2 dx=dFdx(vU), dy=dFdy(vU); float P=vD.x; vec3 c; float al=1.;
     aRgh=mix(.92,.5,n.b*(1.-hud)); vec4 ly=uLys; if(uErme>.5&&P>8.5&&P<9.5){ if(w.x>w.y) ly.y=ly.x; w.y+=w.x; w.x=0.; }
     if(uStrikk>1.5&&vR.y>1.43&&length(vR.xz-vec2(0.,-.055))<.1){ w.y+=w.x; w.x=0.; }
     vec3 t0=uTo[0]; if(uStrikk>.5&&P<9.5){ t0=strikkAA(vR,t0).rgb; }
+    if(uSlips>.5&&P<8.5&&vR.z>.03&&vR.y>1.262&&vR.y<1.515&&abs(vR.x)<min(.017+(1.5-vR.y)*.075,(vR.y-1.262)*.6)) t0=uB1;
     vec3 t2=uTo[2]; if(uKne>.5&&P>9.5&&P<10.5) t2=mix(vec3(.72,.70,.65),t2,smoothstep(.475,.485,vR.y));
     vec3 ut=c; ut=mix(ut,t0*lf(l,ly.x,t0),w.x*uTa.x); ut=mix(ut,uTo[1]*lf(l,ly.y,uTo[1]),w.y*uTa.y); ut=mix(ut,t2*lf(l,ly.z,t2),w.z*uTa.z); ut=mix(ut,uTo[3]*clamp(l/uLys.w,.35,1.12),w.w*uTa.w);
     aSkin=hud; vec3 h=c*uHud*uHansk; if(P>11.5&&uHa2>.5){ h=uHansk*(.6+.8*l); aSkin=0.; aRgh=.95; } if(P>9.5&&P<10.5&&uTi>.5){ h=uTights*clamp(l/.4,.4,1.6); aSkin=0.; aRgh=.8; } ut=min(ut,vec3(.8)); c=mix(ut,h,hud); if(uSkinn>.5) aRgh=mix(aRgh,.38,w.x); if(P<8.5&&vR.y>1.3) aSkin*=1.; }
@@ -171,10 +172,10 @@ let antallNaa = 0;
 export function fjern(p) { const k = p.look; if (k.hode || k.dummy || G.settings.quality === 'low' || avatarer.av) return k; if (p.fk !== k) { p.fk = k; const h = HODER[velgHode(k, p.seed)]; p.fl = !h ? k : { ...k, skin: h.hud, hair: k.hair === null ? null : h.haar, hs: h.hs, beard: h.beard, sleeve: k.sleeve === k.skin && k.sleeve !== undefined ? h.hud : k.sleeve, tights: k.tights === k.skin && k.tights !== undefined ? h.hud : k.tights }; } return p.fl; }
 function kle(a, k, H, K, hid, kid) {
   const X = plaggliste(k, K, kid), key = hid + '|' + kid + '|' + X.key, f = form(H, K, X, key); let u = a.u;
-  if (!u) { u = a.u = {}; for (const n of ['uMorf', 'uHa', 'uHn2', 'uHt', 'uKa', 'uKn', 'uKm', 'uFat', 'uHn', 'uStrikk', 'uKne', 'uErme', 'uTi', 'uHa2', 'uSkinn', 'uHud', 'uHaar', 'uHansk', 'uTights', 'uB1', 'uB2', 'uTa', 'uLys', 'uTo', 'uX']) u[n] = { value: 0 }; u.uMw = { value: new Float32Array(12) }; }
+  if (!u) { u = a.u = {}; for (const n of ['uMorf', 'uHa', 'uHn2', 'uHt', 'uKa', 'uKn', 'uKm', 'uFat', 'uHn', 'uStrikk', 'uKne', 'uSlips', 'uErme', 'uTi', 'uHa2', 'uSkinn', 'uHud', 'uHaar', 'uHansk', 'uTights', 'uB1', 'uB2', 'uTa', 'uLys', 'uTo', 'uX']) u[n] = { value: 0 }; u.uMw = { value: new Float32Array(12) }; }
   const S = (n, v) => (u[n].value = v), v3 = (c) => new THREE.Vector3(c.r, c.g, c.b), rgb = (h) => v3(lin(h)), del3 = (x, y) => new THREE.Vector3(x[0] / y[0], x[1] / y[1], x[2] / y[2]);
   S('uMorf', H.mt); S('uHa', H.a); S('uHt', H.m); S('uKa', K.a); S('uKn', K.nt); S('uKm', K.m); S('uHn2', H.nt); S('uHn', f.nH); S('uFat', clamp((k.wide || 1) - 1 - (H.kvinne && !K.kvinne ? 0.12 : 0), -0.22, 0.35));
-  S('uStrikk', k.band !== undefined && k.jacket === undefined && !k.robe && !k.vest ? (K.kvinne ? 2 : 1) : 0); S('uB1', rgb(k.band ?? 0)); S('uB2', rgb(k.band2 ?? k.band ?? 0)); S('uKne', k.knee ? 1 : 0);
+  S('uStrikk', k.band !== undefined && k.jacket === undefined && !k.robe && !k.vest ? (K.kvinne ? 2 : 1) : 0); S('uB1', rgb(kid === 'mdress' && k.tie !== undefined ? k.tie : k.band ?? 0)); S('uB2', rgb(k.band2 ?? k.band ?? 0)); S('uSlips', kid === 'mdress' && k.tie !== undefined ? 1 : 0); S('uKne', k.knee ? 1 : 0);
   const ytter = k.jacket ?? k.shirt, vest = k.vest, inn = vest ? k.sleeve ?? 0xffffff : (k.robe && !k.ruff) || k.jacket === undefined ? 0xf1f3f6 : k.shirt; S('uErme', vest ? 1 : 0); const dus = (h) => rgb(h).multiplyScalar(0.8); S('uTo', [dus(ytter), rgb(inn), rgb(k.robe ? k.shirt : kid === 'fkjole' || (k.skirt !== undefined && ['fskjort', 'fdrakt', 'fbluse', 'fsommer'].includes(kid)) ? k.skirt ?? k.shirt : k.pants), dus(k.shoes ?? 0x2a2622)]); S('uTa', new THREE.Vector4(1, 1, 1, 1)); S('uLys', new THREE.Vector4(...K.lys));
   S('uHud', new THREE.Vector3(1.07, 0.985, 0.93)); S('uHansk', k.gloves !== undefined ? rgb(k.gloves) : del3(H.hud, K.hud)); S('uHa2', k.gloves !== undefined ? 1 : 0); S('uTi', k.tights !== undefined && k.tights !== k.skin ? 1 : 0); S('uTights', rgb(k.tights ?? 0)); S('uHaar', new THREE.Vector3(...H.haar)); S('uX', X.farger.map((c) => (c === 'haar' ? new THREE.Vector3(...H.haar).multiplyScalar(1.3) : rgb(c)))); while (u.uX.value.length < 12) u.uX.value.push(new THREE.Vector3(1, 1, 1)); S('uSkinn', ytter === 0x1c1a1c ? 1 : 0);
   if (!a.m) {
