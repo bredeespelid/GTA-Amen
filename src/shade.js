@@ -35,7 +35,6 @@ const DN = 512, LAG = { asfalt: [4, 1.5, 1.2, 0], fortau: [3, 1.5, 1.2, 0], sno:
   fliser: [2, 1.5, 1.8, 0], skifer: [2.6, 1.6, 1.8, 0.3], takstein: [3, 1.3, 1.7, 0], stein: [2.2, 1.5, 1.6, 0.8], kvader: [2.6, 1.2, 1.5, 0.8], spiler: [1.5, 1.1, 1.8, 0.3] };
 const DETS = Object.keys(LAG), detail = (() => { const n = 4, d = new Uint8Array(n * n * 4 * DETS.length).fill(128); return makeArray(d, n); })();
 export const lag = (n) => DETS.indexOf(n) + 1; // tallet som legges på hvert punkt (aL). 0: shaderen gjetter tegl eller puss av fargen
-const glArr = (k) => `float[${DETS.length}](${Object.values(LAG).map((v) => v[k].toFixed(3)).join()})`;
 function makeArray(d, n) { const t = new THREE.DataArrayTexture(d, n, n, DETS.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; }
 U.det = { value: detail }; let asked = false;
 export async function loadDetail() {
@@ -56,7 +55,7 @@ export const STIL = [[1.3, 2.0, 0.1, 0.17, 2, 0.68, 0.07, 0.86], [2.1, 1.4, 0.2,
   [-0.1, 1.75, 0.15, 0.1, 2, 0, 0.05, 0.08], [2.3, 1.9, 0.1, 0.26, 2, 0, 0.06, 0.1], [-0.08, -0.75, 0.3, 0.06, 2, 0.24, 0.045, 0.12],
   [-0.02, -0.02, 0, 0.08, 2, 0.66, 0.065, 0.92], [-0.02, -0.02, 0, 0.22, 2, 0, 0.06, 0.05], [-0.04, -0.04, 0, 0.14, 2, 0.78, 0.07, 0.8]];
 export const DOR = [2.0, 2.2, -0.42, 0.14]; // balkongdør med vindu ved siden av
-export const SMUG = 0.6; // underkanten av butikkvinduer i gateplan
+export const KANT = 1.16, SMUG = 0.6; // underkanten av vinduer og butikkvinduer i gateplan, over sokkelen
 
 // Støy som kan gjentas: R og G er skyer i to mønstre, B er helningen til små bølger, A er hvit støy.
 export function makeNoise() {
@@ -106,8 +105,6 @@ const WIN = `
   float glass=0.;
   #if LV>0 && WIN!=3
   // Åpningen er skåret inn i veggen: blikket følges inn til glasset, og treffer enten ruta, karmen eller sidene i smyget.
-  struct Stil { vec2 a, b; vec4 c; };
-  const Stil STIL[${STIL.length}]=Stil[${STIL.length}](${STIL.map((v) => `Stil(vec2(${v.slice(0, 2).map((q) => q.toFixed(3))}),vec2(${v.slice(2, 4).map((q) => q.toFixed(3))}),vec4(${v.slice(4).map((q) => q.toFixed(3))}))`).join()});
   float boxCov(vec2 p, vec2 h, vec2 e){ vec2 c=clamp((min(p+e*.5,h)-max(p-e*.5,-h))/e,0.,1.); return c.x*c.y; }
   float lin(float d, float w, float e){ return clamp((w-abs(d))/e+.5,0.,1.)*min(1.,2.*w/e); }
   void windows(vec2 uv, vec3 wP, vec3 wN, float seed, vec4 F, inout vec3 base, inout vec3 em, inout vec3 nrm){
@@ -117,11 +114,12 @@ const WIN = `
     #else
       vec2 q=uv*4., id=floor(q); float s=h1(id+floor(seed*997.));
     #endif
-    vec2 f=fract(q), cs=F.yz, e=max(fwidth(q)*cs,vec2(1e-4)), hs=.5*vec2(STIL[st].a.x<0.?cs.x+STIL[st].a.x:STIL[st].a.x,STIL[st].a.y<0.?cs.y+STIL[st].a.y:STIL[st].a.y), oc=vec2(0.,STIL[st].b.x); float rd=STIL[st].b.y; vec4 K=STIL[st].c;
+    vec2 f=fract(q), cs=F.yz, e=max(fwidth(q)*cs,vec2(1e-4)), hs=.5*vA.xy, oc=vec2(0.,vA.z); float rd=vA.w; vec4 K=vB;
     bool shop=false, door=false;
     #if WIN!=2
       shop=F.w>7.5&&id.y<.5; float ph=F.w>7.5?F.w-8.:F.w; door=ph<3.5&&id.y>.5&&abs(mod(id.x,4.)-ph)<.5;
       if(shop){ hs=vec2(cs.x*.5-.2,(cs.y-${SMUG.toFixed(2)}-.45)*.5); oc=vec2(0.,(${SMUG.toFixed(2)}-.45)*.5); rd=.16; K=vec4(1.,.8,.07,.05); } else if(door){ hs=vec2(${DOR[0] / 2},${DOR[1] / 2}); oc=vec2(0.,${DOR[2]}); rd=${DOR[3]}; K.x=2.; K.y=0.; }
+      else if(id.y<.5&&st<4){ float b=max(oc.y-hs.y,${KANT.toFixed(2)}-cs.y*.5), t=oc.y+hs.y; hs.y=(t-b)*.5; oc.y=(t+b)*.5; }
     #endif
     vec2 p=(f-.5)*cs-oc; float far=smoothstep(.25,.9,max(fwidth(q.x),fwidth(q.y))), near=1.-smoothstep(.02,.2,max(e.x,e.y)/rd*.3);
     #if WIN==2
@@ -166,7 +164,7 @@ const WIN = `
         warm=mix(warm,vec3(.75,.88,1.),step(.72,k)*.8);
       #endif
       warm=mix(warm,vec3(.45,.62,1.)*(.75+.25*sin(uT*7.+k*40.)*sin(uT*2.3+k*9.)),step(k,.05));
-      vec3 d2=dir/vec3(sz,1.), c=mix(room(rf,d2,1.15/sz.x*.6,mix(vec3(.95,.86,.7),vec3(.75,.85,.8),fract(k*5.)),fract(k*9.)),vec3(.8),far);
+      vec3 d2=dir/vec3(sz,1.), c=far>.98||fr>.98?vec3(.8):mix(room(rf,d2,1.15/sz.x*.6,mix(vec3(.95,.86,.7),vec3(.75,.85,.8),fract(k*5.)),fract(k*9.)),vec3(.8),far);
       float cu=.1+.16*fract(k*13.), cx=abs(u.x-.5)*2.; float cur=(1.-far)*step(1.-cx,cu*2.)*step(.35,fract(k*7.)); vec3 cc=mix(vec3(.8,.3,.25),vec3(.9,.85,.7),fract(k*3.))*(.45+.12*sin(u.x*90.));
       #if WIN==1
         cur=0.; if(fract(k*17.)<.45){ cur=(1.-far)*step(1.-.6*fract(k*29.),u.y); cc=vec3(.62,.61,.57)*(.86+.14*step(.3,fract(g.y*16.))); }
@@ -243,8 +241,8 @@ function patch(s) {
   const def = `#define LV ${L}\n${basic ? '#define BASIC\n' : ''}#define WIN ${o.win === 4 ? 4 : o.win || 0}\n`;
   const det = !!(L && lit && (o.det || o.ground === 1 || o.ground === 2)), lay = det && !o.ground, cut = L && o.win && o.win !== 3; // lay: laget står på punktene. cut: vinduene regnes ut, uten malt tekstur
   const va = !L && (!o.ground || o.ground === 3); // lav: dis per punkt, ikke per piksel
-  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vFW; ${va ? 'varying float vAir; uniform float uDens, uHaze;' : ''} ${lit ? 'varying vec3 vFN;' : ''} ${o.sway && L ? 'uniform float uT, uWind, uSway;' : ''} ${o.win ? 'attribute float aS; flat varying float vS;' : ''} ${lay ? 'attribute float aL; flat varying float vL;' : ''} ${cut ? 'attribute vec4 aF; flat varying vec4 vF;' : ''}`)
-    .replace('#include <fog_vertex>', `#include <fog_vertex>\n vFW=cameraPosition+transpose(mat3(viewMatrix))*mvPosition.xyz; ${va ? '{ float D=length(mvPosition.xyz), q=D*uDens; vAir=1.-1./(1.+q*q*1.3+D*uHaze*.22); }' : ''} ${o.win ? 'vS=aS;' : ''} ${lay ? 'vL=aL;' : ''} ${cut ? 'vF=aF;' : ''}`);
+  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vFW; ${va ? 'varying float vAir; uniform float uDens, uHaze;' : ''} ${lit ? 'varying vec3 vFN;' : ''} ${o.sway && L ? 'uniform float uT, uWind, uSway;' : ''} ${o.win ? 'attribute float aS; flat varying float vS;' : ''} ${lay ? `attribute float aL; flat varying float vL; flat varying vec4 vK; const vec4 LAG[${DETS.length}]=vec4[${DETS.length}](${Object.values(LAG).map((v) => `vec4(${v.map((q) => q.toFixed(3))})`).join()});` : ''} ${cut ? `attribute vec4 aF; flat varying vec4 vF, vA, vB; const vec4 STIL[${STIL.length * 2}]=vec4[${STIL.length * 2}](${STIL.map((v) => `vec4(${v.slice(0, 4).map((q) => q.toFixed(3))}),vec4(${v.slice(4).map((q) => q.toFixed(3))})`).join()});` : ''}`)
+    .replace('#include <fog_vertex>', `#include <fog_vertex>\n vFW=cameraPosition+transpose(mat3(viewMatrix))*mvPosition.xyz; ${va ? '{ float D=length(mvPosition.xyz), q=D*uDens; vAir=1.-1./(1.+q*q*1.3+D*uHaze*.22); }' : ''} ${o.win ? 'vS=aS;' : ''} ${lay ? 'vL=aL-1.; if(vL<-.5){ vL=4.; vec3 k0=vColor.rgb; if(k0.r>.09&&k0.r<.5&&k0.g<k0.r*.42&&k0.b<k0.r*.5) vL=3.; } vK=LAG[int(vL+.5)];' : ''} ${cut ? 'vF=aF; { int st=int(aF.x+.5)*2; vA=STIL[st]; vB=STIL[st+1]; if(vA.x<0.) vA.x+=aF.y; if(vA.y<0.) vA.y+=aF.z; }' : ''}`);
   if (lit) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
     vec3 wn0=objectNormal;
     #ifdef USE_INSTANCING
@@ -255,7 +253,7 @@ function patch(s) {
     #ifdef USE_INSTANCING
       { float ph=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17, a=max(transformed.y-.6,0.); a=a*a*uSway*uWind; transformed.x+=a*(sin(uT*1.3+ph)+.35*sin(uT*3.1+ph*2.+transformed.x)); transformed.z+=a*.7*sin(uT*1.1+ph*1.7); }
     #endif`);
-  let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${def}${va ? 'varying float vAir;' : ''}${HEAD}${o.win ? `flat varying float vS; ${cut ? 'flat varying vec4 vF; float gSh=1.;' : ''} ${ROOM} ${WIN}` : ''}\n vec4 gLM=vec4(0.); float gWet=0., gSnow=0., gRut=0.;${lay ? ' flat varying float vL;' : ''}${det ? '\n vec3 dN=vec3(0.);\n uniform highp sampler2DArray uDet;' : ''}`)
+  let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${def}${va ? 'varying float vAir;' : ''}${HEAD}${o.win ? `flat varying float vS; ${cut ? 'flat varying vec4 vF, vA, vB; float gSh=1.;' : ''} ${ROOM} ${WIN}` : ''}\n vec4 gLM=vec4(0.); float gWet=0., gSnow=0., gRut=0.;${lay ? ' flat varying float vL; flat varying vec4 vK;' : ''}${det ? '\n vec3 dN=vec3(0.);\n uniform highp sampler2DArray uDet;' : ''}`)
     .replace('#include <fog_fragment>', `#ifdef USE_FOG
       if(uOut>.5) gl_FragColor.rgb=${va ? 'mix(gl_FragColor.rgb,uFog,vAir)' : 'air(gl_FragColor.rgb,vFW)'};
     #endif`);
@@ -270,11 +268,11 @@ function patch(s) {
           diffuseColor.rgb=mix(diffuseColor.rgb,sc,gSnow); }` : ''}
         ${det ? `{ // overflaten: laget velges av fargen, og snøen har sitt eget
           vec3 k0=vColor.rgb; ${o.ground ? `vec2 du=wN.y>.5?wP.xz:vec2(wP.x+wP.z,wP.y); vec3 dT=vec3(1.,0.,0.), dB=vec3(0.,0.,1.); float la=0., sz=4.;
-          ${o.ground === 2 ? 'if(k0.g>k0.r*1.12&&k0.g>k0.b*1.12){ la=5.; sz=2.4; } else if(k0.r<k0.b*1.7){ la=1.; sz=3.; }' : ''}` : `bool ax=abs(wN.x)>abs(wN.z), up=abs(wN.y)>.95; float la=vL-1.; if(la<-.5) la=!up&&k0.r>.09&&k0.r<.5&&k0.g<k0.r*.42&&k0.b<k0.r*.5?3.:4.; int li=int(la+.5); const float SZ[${DETS.length}]=${glArr(0)}, BR[${DETS.length}]=${glArr(1)}, NR[${DETS.length}]=${glArr(2)}, SA[${DETS.length}]=${glArr(3)}; float sz=SZ[li];
+          ${o.ground === 2 ? 'if(k0.g>k0.r*1.12&&k0.g>k0.b*1.12){ la=5.; sz=2.4; } else if(k0.r<k0.b*1.7){ la=1.; sz=3.; }' : ''}` : `bool ax=abs(wN.x)>abs(wN.z), up=abs(wN.y)>.95; float la=vL, sz=vK.x;
           // vegger: langs og oppover. Skråtak: langs mønet og opp mot det, så steinen ligger riktig vei.
           vec3 dT=up?vec3(1.,0.,0.):normalize(vec3(wN.z,0.,-wN.x)), dB=up?vec3(0.,0.,-1.):normalize(cross(wN,dT)); vec2 du=up?wP.xz:vec2(ax?-wP.z*sign(wN.x):wP.x*sign(wN.z),-wP.y/max(length(wN.xz),.2)); if(!ax&&!up&&abs(wN.x)>.02) du.x=dot(wP,dT);`}
           vec4 t4=texture(uDet,vec3(du/sz,la)); vec3 t0=t4.rgb-.5, t1=${o.snow ? 'texture(uDet,vec3(wP.xz/3.7+.12*n0.rg,2.)).rgb-.5' : 't0'}; float near=1./(1.+distance(wP,cameraPosition)*.02), sw=min(gSnow*1.3,1.);
-          float br=${o.ground ? 'la==5.?2.2:1.5' : 'BR[li]'}; ${lay ? 'if(SA[li]>0.){ float Y=dot(diffuseColor.rgb,vec3(.3,.55,.15)), sa=(t4.a-.5)*SA[li]; diffuseColor.rgb=mix(diffuseColor.rgb,max(mix(vec3(Y),diffuseColor.rgb,1.+sa),0.),1.-sw); } if(!up){ float gr=texture2D(uNoise,vec2(dot(wP,dT)*.13,wP.y*.021)).r, g2=texture2D(uNoise,du*.031+.7).g; diffuseColor.rgb*=.8+.2*gr+.14*g2; }' : ''} diffuseColor.rgb*=1.+mix(t0.r*br,clamp(t1.r,-.2,.12)*.4,sw)*(.45+.55*near); vec2 nn=mix(t0.gb*${o.ground ? '1.2' : 'NR[li]'},t1.gb*1.3,sw)*near; dN=dT*nn.x+dB*nn.y; }` : ''}
+          float br=${o.ground ? 'la==5.?2.2:1.5' : 'vK.y'}; ${lay ? 'if(vK.w>0.){ float Y=dot(diffuseColor.rgb,vec3(.3,.55,.15)), sa=(t4.a-.5)*vK.w; diffuseColor.rgb=mix(diffuseColor.rgb,max(mix(vec3(Y),diffuseColor.rgb,1.+sa),0.),1.-sw); } if(!up){ float gr=texture2D(uNoise,vec2(dot(wP,dT)*.13,wP.y*.021)).r, g2=texture2D(uNoise,du*.031+.7).g; diffuseColor.rgb*=.8+.2*gr+.14*g2; }' : ''} diffuseColor.rgb*=1.+mix(t0.r*br,clamp(t1.r,-.2,.12)*.4,sw)*(.45+.55*near); vec2 nn=mix(t0.gb*${o.ground ? '1.2' : 'vK.z'},t1.gb*1.3,sw)*near; dN=dT*nn.x+dB*nn.y; }` : ''}
         ${o.ground && (L || o.ground < 3) ? `if(uSnow+uWet>.01){ float pn=${L ? 'texture2D(uNoise,wP.xz*.037+.3).r' : 'n0.r'}, pud=smoothstep(.56,.68,pn${o.ground === 3 ? '-.1' : ''}); gWet=wN.y*max(uWet*(.55+.45*pud),uSnow*gRut*.62); diffuseColor.rgb*=1.-gWet*(.42+.2*pud*uWet); gWet*=1.-gSnow; }` : 'diffuseColor.rgb*=1.-uWet*.12;'}
       }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>

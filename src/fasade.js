@@ -5,16 +5,16 @@
 import * as THREE from 'three';
 import { G } from './util.js';
 import { Geo, fx, quality, canvasTex } from './gfx.js';
-import { STIL, DOR, SMUG, lag } from './shade.js';
+import { STIL, DOR, KANT, SMUG, lag } from './shade.js';
 
 const rnd = (x, z, n = 0) => { const s = Math.sin(x * 12.9898 + z * 78.233 + n * 37.719) * 43758.5453; return s - Math.floor(s); };
-export const list = { hus: [], tre: [], vindu: [], butikk: [], kirke: [], bib: [] }, keep = []; // keep: skilt og dører som skal være synlige
+export const list = { hus: [], tre: [], vindu: [], butikk: [], kirke: [], bib: [], stav: [] }, keep = []; // keep: skilt og dører som skal være synlige
 const L = Object.fromEntries(['asfalt', 'fortau', 'tegl', 'puss', 'morktegl', 'gultegl', 'malttegl', 'grovpuss', 'panel', 'betong', 'fliser', 'skifer', 'takstein', 'stein', 'kvader', 'spiler'].map((n) => [n, lag(n)])); export const LAY = L;
 
 // ---------- Valg av overflate og stil ----------
 // [stil, overflate, farge (null: byens egen), balkonger, butikker i gateplan]
-const APT = [[0, 'puss', null, 1], [0, 'tegl', 0x9a523f, 0], [0, 'puss', null, 0], [1, 'malttegl', null, 1], [0, 'gultegl', 0xc9a068, 1], [2, 'fliser', null, 1], [3, 'morktegl', 0x7a4538, 1], [1, 'grovpuss', null, 1], [2, 'spiler', null, 1], [3, 'grovpuss', null, 1]];
-const OFF = [[4, 'betong', null], [5, 'morktegl', 0x8a5c4c], [6, 'fliser', null], [5, 'kvader', null], [4, 'fliser', null], [6, 'betong', null], [5, 'gultegl', 0xc4a07a]];
+const APT = [[0, 'puss', null, 1], [0, 'tegl', 0xa4705f, 0], [0, 'puss', null, 0], [1, 'malttegl', null, 1], [0, 'gultegl', 0xccb490, 1], [2, 'fliser', null, 1], [3, 'morktegl', 0x82594e, 1], [1, 'grovpuss', null, 1], [2, 'spiler', null, 1], [3, 'grovpuss', null, 1]];
+const OFF = [[4, 'betong', null], [5, 'morktegl', 0x8a5c4c], [6, 'fliser', null], [5, 'kvader', null], [4, 'fliser', null], [6, 'betong', null], [5, 'gultegl', 0xc4ab8c]];
 // Kalles av world.js før huset bygges. Gir [vindusstil og balkonger per side] til shaderen, overflaten og fargen.
 export function velg(t) {
   const T = t.apt ? APT : OFF, r = rnd(t.x, t.z), [st, lay, c, balk] = t.look || T[Math.floor(r * T.length)], ph = balk ? Math.floor(rnd(t.x, t.z, 1) * 4) : 7;
@@ -27,10 +27,11 @@ export const vindu = (...a) => list.vindu.push(a); // x, y, z, side, bredde, hø
 export const butikk = (o) => list.butikk.push(o);
 export const kirke = (o) => list.kirke.push(o);
 export const bib = (o) => list.bib.push(o);
+export const stav = (o) => list.stav.push(o);
 export const skilt = (x, y, z, w, h, r) => { const s = Math.abs(Math.cos(r)) > 0.5; keep.push([x - (s ? w / 2 : 0.9), x + (s ? w / 2 : 0.9), y - h / 2, y + h / 2, z - (s ? 0.9 : w / 2), z + (s ? 0.9 : w / 2)]); };
 
 // ---------- Boksene ----------
-const NEAR = 72, FAR = 144, near = new Map(), far = new Map(), C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3();
+const NEAR = 72, FAR = 216, near = new Map(), far = new Map(), C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3();
 const hits = (x, y, z, a, b, c) => { for (const k of keep) if (x + a > k[0] && x - a < k[1] && y + b > k[2] && y - b < k[3] && z + c > k[4] && z - c < k[5]) return true; return false; };
 // En vegg: F.b(u, y, ut, bredde, høyde, dybde, farge …). u går langs veggen, y er underkanten, ut er avstanden fra veggen til baksiden av boksen.
 // tilt og roll vrir boksen om midten. stor: synes også på avstand (gesimser, balkonger, piper).
@@ -39,7 +40,7 @@ class Vegg {
   at(u, o) { return [this.x + u * this.c + o * this.s, this.z - u * this.s + o * this.c]; }
   b(u, y, o, w, h, d, col, { lay = this.lay, tilt = 0, roll = 0, stor = this.stor, fri = false } = {}) {
     const [x, z] = this.at(u, o + d / 2), side = this.f % 2, e = Math.max(w, tilt || roll ? h : 0) / 2, q = d / 2; if (!fri && hits(x, y + h / 2, z, side ? q : e, h / 2, side ? e : q)) return this;
-    const m = stor ? far : near, K = stor ? FAR : NEAR, k = `${Math.floor(x / K)},${Math.floor(z / K)}`; let l = m.get(k); if (!l) m.set(k, (l = { m: [], c: [], a: [] }));
+    const m = stor ? far : near, K = stor ? FAR : NEAR, k = stor ? `${Math.round(x / K)},${Math.round(z / K)}` : `${Math.floor(x / K)},${Math.floor(z / K)}`; let l = m.get(k); if (!l) m.set(k, (l = { m: [], c: [], a: [] }));
     M.compose(P.set(x, y + h / 2, z), Q.setFromEuler(E.set(tilt, (this.f * Math.PI) / 2, roll)), S.set(w, h, d)); C.set(col); l.m.push(...M.elements); l.c.push(C.r, C.g, C.b); l.a.push(lay); return this;
   }
 }
@@ -49,7 +50,7 @@ const ZINK = 0x7d848a, SVART = 0x24272b;
 
 // ---------- Bygårder, blokker og kontorer ----------
 const NAVN = ['HOSIANNA FRISØR', 'MANNA BAKERI', 'KEBAB & KANAAN', 'LASARUS TREPPER', 'JERIKO MURER', 'SALOMONS RØR', 'TOMAS OPTIKER', 'JONAS FISK', 'BABEL TOLK', 'SAMSON BARBER', 'MARTAS KAFÉ', 'EMMAUS SKO', 'DAVIDS STRENGER', 'MOSES MARIN', 'GOLIAT TRENING', 'NOAHS DYREMAT', 'ELIAS TAXI', 'RUTS GRØNT', 'BETESDA BAD', 'SAKKEUS REGNSKAP', 'AMEN APOTEK', 'PAULUS POST', 'SEBULON SY', 'KORINT KORT'];
-const FARGE = [0x8a1f2a, 0x1f4a35, 0x1f3557, 0xb8862a, 0x3a2a4a, 0x2a2c30, 0x9a3f1c, 0x17616b]; const signs = []; // [x, y, z, side, bredde, høyde, nummer]
+const FARGE = [0x8a1f2a, 0x1f4a35, 0x1f3557, 0xb8862a, 0x6a2f5a, 0x2f6a8a, 0x9a3f1c, 0x17616b]; const signs = []; // [x, y, z, side, bredde, høyde, nummer]
 function hus(t) {
   const { x, z, w, d, h, st, ph, shop, col } = t, r = (n) => rnd(x, z, 10 + n), klassisk = st === 0, trim = klassisk ? mix(col, t.own ? 0xe4d8c0 : 0xffffff, 0.65) : mix(col, 0xc4c6c6, 0.6), base = t.base ?? 0.15, m = Math.max(1, Math.round(h / 3.3)), ch = h / m, bk = [0xe9e6de, 0x5b6168, mix(col, 0xffffff, 0.4)][Math.floor(r(1) * 3)];
   sider(x, z, w, d, (F, B, f) => {
@@ -65,8 +66,8 @@ function hus(t) {
         continue;
       }
       if (st >= 4) { if (st === 5) F.b(u, yc + S0[2] - wh / 2 - 0.05, 0, ww + 0.12, 0.06, 0.09, ZINK); continue; }
-      const y0 = yc + S0[2] - wh / 2, y1 = y0 + wh; F.b(u, y0 - 0.08, 0, ww + 0.22, 0.08, klassisk ? 0.17 : 0.1, klassisk ? trim : ZINK);
-      if (klassisk) { const g = t.own ? 0 : 0.055; if (g) for (const s of [-1, 1]) F.b(u + s * (ww / 2 + 0.09), y0, 0, 0.18, wh, g, trim); F.b(u, y1, 0, ww + 0.36, 0.2, 0.08, trim); if (j === 1 || !t.own) F.b(u, y1 + 0.2, 0, ww + 0.52, 0.08, 0.2, trim); if (j === 1) F.b(u, y1 + 0.28, 0, 0.5, 0.16, 0.12, trim); }
+      const y1 = yc + S0[2] + wh / 2, y0 = j ? y1 - wh : Math.max(y1 - wh, base + KANT); F.b(u, y0 - 0.08, 0, ww + 0.22, 0.08, klassisk ? 0.17 : 0.1, klassisk ? trim : ZINK);
+      if (klassisk) { const g = t.own ? 0 : 0.055; if (g) for (const s of [-1, 1]) F.b(u + s * (ww / 2 + 0.09), y0, 0, 0.18, y1 - y0, g, trim); F.b(u, y1, 0, ww + 0.36, 0.2, 0.08, trim); if (j === 1 || !t.own) F.b(u, y1 + 0.2, 0, ww + 0.52, 0.08, 0.2, trim); if (j === 1) F.b(u, y1 + 0.28, 0, 0.5, 0.16, 0.12, trim); }
       if (st === 3 && !t.own) F.b(u, y1, 0, ww + 0.1, 0.05, 0.07, trim);
     }
     // Bånd, gesims, hjørner og nedløp
@@ -99,7 +100,7 @@ function tak(t, r) {
 }
 
 // ---------- Trehus ----------
-function trehus({ x, z, w, d, axis, h, rh, col, s, fl, brygge }) {
+function trehus({ x, z, w, d, axis, h, rh, col, s, fl, brygge, dor }) {
   const lum = C.set(col).getHSL({}).l, trim = lum > 0.72 ? (rnd(x, z, 3) < 0.5 ? 0xffffff : [0x5f7a68, 0x8a8f92, 0x6a4a3a][Math.floor(rnd(x, z, 4) * 3)]) : 0xf4f1e8, e = axis === 'x', Lg = (e ? w : d) / 2, Sp = (e ? d : w) / 2, k = rh / Sp, ang = Math.atan(k), y0 = h + 0.1;
   sider(x, z, w, d, (F, B, f) => {
     const gavl = (f % 2 === 1) === e;
@@ -112,7 +113,7 @@ function trehus({ x, z, w, d, axis, h, rh, col, s, fl, brygge }) {
   });
   { const K = new Vegg(x, z, e ? 0 : 1); K.b(0, y0 + rh - 0.02, -0.13, Lg * 2 + 1, 0.09, 0.26, 0x4a4643, { stor: true, lay: L.puss }); }
   // Inngangen: omramming, speil i døra, knekter under taket og rekkverk på trappa
-  const F = new Vegg(x, z + (s * d) / 2, s > 0 ? 0 : 2), o = { lay: L.puss }; for (const q of [-1, 1]) { F.b(q * 0.76, 0.35, 0, 0.17, 2.32, 0.18, trim, o); F.b(q * 0.3, 0.5, 0.13, 0.42, 0.75, 0.02, 0xd8d0c0, o); F.b(q * 0.95, 2.3, 0.05, 0.1, 0.1, 0.75, trim, { ...o, tilt: -0.62 }); F.b(q * 1.14, 1.12, 0.1, 0.07, 0.07, 1.32, trim, o); for (let i = 0; i < 6; i++) F.b(q * 1.14, 0.35, 0.16 + i * 0.235, 0.045, 0.8, 0.045, trim, o); F.b(q * 1.14, 0.35, 1.36, 0.1, 0.95, 0.1, trim, o); } F.b(0, 0.02, 1.45, 2.2, 0.2, 0.32, 0xa8aaac, { lay: L.stein }); F.b(-0.48, 1.32, 0.13, 0.05, 0.05, 0.1, 0xc9a04a, o);
+  const F = new Vegg(x, z + (s * d) / 2, s > 0 ? 0 : 2), o = { lay: L.puss, fri: true }; for (const q of [-1, 1]) { F.b(q * 0.76, 0.35, 0, 0.17, 2.32, 0.18, trim, o); F.b(q * 0.3, 0.5, 0.13, 0.42, 0.75, 0.02, mix(dor, 0xffffff, 0.12), o); F.b(q * 0.95, 2.3, 0.05, 0.1, 0.1, 0.75, trim, { ...o, tilt: -0.62 }); F.b(q * 1.14, 1.12, 0.1, 0.07, 0.07, 1.32, trim, o); for (let i = 0; i < 6; i++) F.b(q * 1.14, 0.35, 0.16 + i * 0.235, 0.045, 0.8, 0.045, trim, o); F.b(q * 1.14, 0.35, 1.36, 0.1, 0.95, 0.1, trim, o); } F.b(0, 0.02, 1.45, 2.2, 0.2, 0.32, 0xa8aaac, { lay: L.stein, fri: true }); F.b(-0.48, 1.32, 0.13, 0.05, 0.05, 0.1, 0xc9a04a, o);
 }
 // Belistning rundt vinduene på trehus og stavkirken
 function belist([x, y, z, f, w, h, st, col]) {
@@ -134,6 +135,11 @@ function bibliotek({ x, z: cz, f, S }) {
   const G0 = new Vegg(x, f + 3.8, 0); for (let k = 0; k <= 22; k++) G0.b(-7 + (k * 14) / 22, 7.98, 0, 0.24, 0.22, 0.26, S, { lay: L.puss, fri: true });
   for (const s of [-1, 1]) for (const a of [3, 6.3]) { const K = new Vegg(x + s * a, f + 3.1, 0); K.b(0, 6.02, -0.56, 1.12, 0.12, 1.12, S, { stor: true, fri: true, lay: L.puss }); K.b(0, 0.44, -0.54, 1.08, 0.12, 1.08, S, { fri: true, lay: L.puss }); }
 }
+// Stavkirken: staver i hjørnene og langs veggene, sviller, og portal med utskårne planker rundt døra
+function stavkirke({ x, z, b }) {
+  const D = 0x3a2212, T = 0x55351f, o = { lay: L.spiler, fri: true }; for (const [w, d, y, h, n] of [[13, 19, 0, 3.4, 0], [8, 14, 5.6, 2.9, 0], [4.4, 4.4, 11, 3.3, 0]]) sider(x, z, w, d, (F, B) => { F.b(0, b + y, 0, B + 0.2, 0.24, 0.12, D, o); F.b(0, b + y + h - 0.45, 0, B + 0.2, 0.2, 0.12, D, o); for (const s of [-1, 1]) F.b(s * (B / 2 - 0.05), b + y, 0, 0.34, h - 0.1, 0.16, D, { ...o, stor: true }); });
+  const F = new Vegg(x, z + 9.65, 0), p = { lay: L.puss, fri: true }; for (const s of [-1, 1]) { F.b(s * 1.32, b, 0, 0.3, 3.3, 0.24, T, { ...p, stor: true }); F.b(s * 1.32, b + 3.2, 0, 0.42, 0.16, 0.34, D, p); for (let k = 0; k < 7; k++) F.b(s * 1.32, b + 0.35 + k * 0.4, 0.23, 0.17, 0.17, 0.03, k % 2 ? 0x8a5a36 : D, { ...p, roll: 0.785 }); F.b(s * 0.62, b + 3.42, 0, 1.45, 0.2, 0.26, T, { ...p, roll: -s * 0.5 }); for (const y of [0.6, 2.2]) F.b(s * 0.6, b + y, 0.12, 0.95, 0.09, 0.03, SVART, p); } F.b(0, b, 0.11, 0.04, 2.9, 0.02, D, p); F.b(0.16, b + 1.3, 0.12, 0.05, 0.28, 0.07, SVART, p);
+}
 // Kanten av en bue: punkter fra venstre fot over toppen til høyre fot. spiss: to buer som møtes, ellers en ellipse.
 const bue = (a, y0, ys, top, g, spiss) => { const p = [[-a - g, y0]]; if (spiss) { const R0 = 2 * a + g, T = Math.acos(a / R0); for (let k = 0; k <= 7; k++) { const t = (T * k) / 7; p.push([a - Math.cos(t) * R0, ys + Math.sin(t) * R0]); } for (let k = 6; k >= 0; k--) { const t = (T * k) / 7; p.push([-a + Math.cos(t) * R0, ys + Math.sin(t) * R0]); } } else for (let k = 0; k <= 14; k++) { const t = Math.PI * (1 - k / 14); p.push([Math.cos(t) * (a + g), ys + Math.sin(t) * (top + g)]); } p.push([a + g, y0]); return p; };
 function ring(g, F, u, I, O, o0, o1, col) { const at = (p, o) => { const [x, z] = F.at(u + p[0], o); return [x, p[1], z]; }; for (let i = 0; i < I.length - 1; i++) { g.quad(at(I[i], o1), at(I[i + 1], o1), at(O[i + 1], o1), at(O[i], o1), col); g.quad(at(I[i], o0), at(I[i + 1], o0), at(I[i + 1], o1), at(I[i], o1), col); g.quad(at(O[i], o1), at(O[i + 1], o1), at(O[i + 1], o0), at(O[i], o0), col); } }
@@ -154,11 +160,11 @@ function domkirke(g, { x: cx, z: cz, st }) {
 }
 
 // ---------- Samling ----------
-let built = false, grids = null; const cam = new THREE.Vector3();
-function mesh(m, K, geo, mat, stor) { const out = []; for (const [k, l] of m) { const n = l.a.length, g = geo.clone(), q = new THREE.InstancedMesh(g, mat, n), [a, b] = k.split(',').map(Number); g.setAttribute('aL', new THREE.InstancedBufferAttribute(new Float32Array(l.a), 1)); q.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(l.m), 16); q.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(l.c), 3); q.computeBoundingSphere(); q.receiveShadow = true; q.castShadow = stor; q.matrixAutoUpdate = false; if (stor) q.userData.mirror = 1; G.scene.add(q); out.push({ q, x: (a + 0.5) * K, z: (b + 0.5) * K, stor }); } m.clear(); return out; }
+let built = false; export let grids = null; const cam = new THREE.Vector3();
+function mesh(m, K, geo, mat, stor) { const out = []; for (const [k, l] of m) { const n = l.a.length, g = geo.clone(), q = new THREE.InstancedMesh(g, mat, n), [a, b] = k.split(',').map(Number); g.setAttribute('aL', new THREE.InstancedBufferAttribute(new Float32Array(l.a), 1)); q.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(l.m), 16); q.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(l.c), 3); q.computeBoundingSphere(); q.receiveShadow = true; q.castShadow = stor; q.matrixAutoUpdate = false; G.scene.add(q); out.push({ q, n, x: (a + (stor ? 0 : 0.5)) * K, z: (b + (stor ? 0 : 0.5)) * K, stor }); } m.clear(); return out; }
 function build(kit) {
   built = true; const { doors, tiles, nightMats } = kit, form = new Geo(false, true); for (const d of doors) keep.push([d.x - 1.5, d.x + 1.5, 0, 3.05, d.z - 1.9, d.z + 1.9]);
-  list.hus.forEach(hus); list.tre.forEach((t) => t.w && trehus(t)); list.vindu.forEach(belist); list.butikk.forEach(kjopmann); list.bib.forEach(bibliotek); form.lay = L.puss; for (const v of list.vindu) buevindu(form, v); list.kirke.forEach((k) => domkirke(form, k));
+  list.hus.forEach(hus); list.tre.forEach((t) => t.w && trehus(t)); list.vindu.forEach(belist); list.butikk.forEach(kjopmann); list.bib.forEach(bibliotek); form.lay = L.puss; for (const v of list.vindu) buevindu(form, v); list.stav.forEach(stavkirke); list.kirke.forEach((k) => domkirke(form, k));
   const mat = fx(new THREE.MeshLambertMaterial({ color: 0xffffff }), { snow: 0.95, det: 1 }), full = new THREE.BoxGeometry(1, 1, 1), open = new THREE.BoxGeometry(1, 1, 1), ix = [...open.index.array]; open.setIndex(ix.slice(0, 30)); open.clearGroups(); full.clearGroups(); // siste side vender inn i veggen
   const fm = tiles(form.mesh(fx(new THREE.MeshLambertMaterial({ vertexColors: true }), { snow: 0.95, det: 1 }))); fm.userData.mirror = 1; G.scene.add(fm); grids = [...mesh(near, NEAR, open, mat, false), ...mesh(far, FAR, full, mat, true)]; grids.form = [fm];
   // Skiltene i gateplan ligger på ett ark
@@ -169,5 +175,5 @@ function build(kit) {
 // Kalles hvert bilde. Bygger første gang grafikken er god nok, og viser bare rutene rundt kameraet.
 export function fasader(kit) {
   const Q0 = quality(); if (!built) { if (!Q0.lv) return; build(kit); } const on = Q0.lv > 0 && !G.inside, R = Q0.lv > 1 ? 150 : 105; G.camera.getWorldPosition(cam); for (const m of grids.form) m.visible = on;
-  for (const g of grids) { const d = Math.max(Math.abs(g.x - cam.x), Math.abs(g.z - cam.z)); g.q.visible = on && (g.stor ? d < R * 2.6 : d < R && cam.y < 60); if (!g.stor) g.q.castShadow = Q0.lv > 1 && d < 60; }
+  for (const g of grids) { const d = Math.max(Math.abs(g.x - cam.x), Math.abs(g.z - cam.z)); g.q.visible = on && (g.stor ? d < R * 3.4 : d < R && cam.y < 60); g.q.userData.mirror = g.stor && Q0.lv > 1 ? 1 : 0; g.q.castShadow = g.stor ? d < 170 : Q0.lv > 1 && d < 60; }
 }
