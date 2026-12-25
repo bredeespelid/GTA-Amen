@@ -119,6 +119,8 @@ export function audioLevel() { if (!ctx) return null; if (!audioLevel.a) { audio
 // Brukt av orgelspillet i kirken.
 export const SONGS = { grace: GRACE, saints: SAINTS, glade: GLADE };
 export const songClock = () => (ctx?.state === 'running' ? () => ctx.currentTime : () => performance.now() / 1000);
+// Bilhorn som spiller en strofe. seq: [tone, start, lengde]
+export const hornTune = (seq) => { if (ctx) for (const [m, at, d] of seq) { const t = ctx.currentTime + 0.02 + at; tone(t, m, d, 0.1, { type: 'square', a: 0.012, r: 0.05, out: fx, rev: 0.4 }); tone(t, m - 12, d, 0.12, { type: 'triangle', a: 0.012, r: 0.05, out: fx }); } };
 export const organNote = (m, d) => { if (ctx) organ(ctx.currentTime, m, d, 0.2, fx); };
 export function backing(id, i, delay, d) {
   if (!ctx) return; const t = ctx.currentTime + Math.max(0, delay);

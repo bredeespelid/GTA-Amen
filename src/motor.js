@@ -8,9 +8,10 @@ const KIND = {
   diesel: { fire: even(6), idle: 620, red: 2500, sub: 1.5, res: [60, 120, 240], bright: 0.8, rough: 0.2, gears: 5, rattle: 1 },
   v10: { fire: [0, 0.09, 0.2, 0.29, 0.4, 0.49, 0.6, 0.69, 0.8, 0.89], idle: 1050, red: 5600, sub: 1, res: [85, 190, 420], bright: 1.35, rough: 0.12, gears: 6, pop: 1 },
   v12: { fire: even(12), idle: 780, red: 4600, sub: 1, res: [70, 160, 340], bright: 1.1, rough: 0.12, gears: 6, pop: 0.5 },
+  v8: { fire: [0, 0.1, 0.25, 0.375, 0.5, 0.64, 0.75, 0.875], idle: 680, red: 4300, sub: 1, res: [60, 130, 290], bright: 1.05, rough: 0.26, gears: 5, pop: 0.8 },
   v6: { fire: [0, 0.15, 0.333, 0.483, 0.667, 0.817], idle: 800, red: 5000, sub: 1.5, res: [75, 160, 320], bright: 1.05, rough: 0.16, gears: 6, pop: 0.4 },
 };
-const OF = { valfart: 'rekke5', frelsevogn: 'bokser', bobla: 'bokser', buss: 'diesel', lam: 'v10', kalv: 'v12', verge: 'v6' };
+const OF = { apostel: 'v8', noah: 'diesel', seraf: 'v10', valfart: 'rekke5', frelsevogn: 'bokser', bobla: 'bokser', buss: 'diesel', lam: 'v10', kalv: 'v12', verge: 'v6' };
 const TOP = { 4: [0.26, 0.48, 0.74, 1.06], 5: [0.21, 0.37, 0.56, 0.78, 1.06], 6: [0.18, 0.31, 0.46, 0.63, 0.82, 1.06] };
 const bufs = new Map();
 function loop(ctx, id, K, hard) {

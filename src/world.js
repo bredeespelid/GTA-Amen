@@ -105,6 +105,8 @@ export const PLACES = {
   bonnpris: { x: -180, z: 122, name: 'Bønnpris' },
   remi: { x: 108, z: 122, name: 'REMI 3:16' },
   kana: { x: -108, z: -94, name: 'Kana Vinmonopol' },
+  bil: { x: -180, z: 51, name: 'Damaskus Bil' },
+  klaer: { x: -180, z: -21, name: 'Fikenbladet' },
   nadesen: { x: 108, z: -94, name: 'Nådesen' },
   aldershjem: { x: 252, z: 122, name: 'Metusalem bo- og omsorgssenter' },
   bedehus: { x: -180, z: -165, name: 'Amen-Nation (bedehuset)' },
@@ -283,6 +285,8 @@ export function buildWorld() {
   const wreath = (x, y, z, s) => { for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; solid.box(x + Math.cos(a) * 0.24, y + Math.sin(a) * 0.24 - 0.07, z, 0.15, 0.15, 0.1, k % 2 ? 0x2f6a3a : 0x24552e); } solid.box(x, y - 0.36, z + s * 0.05, 0.2, 0.16, 0.06, 0xc62a35); };
   const kit = { solid, wood, win, neon, snowG, paint, ground, shop, board, snowRoof, shopWin, wreath, glow, halo, window, R: R2, scene, lamps, makeInst, addBoxCollider, roadPos, blockPos, spruce, birch };
 
+  // To blokker er blitt butikker. De bruker opp like mange tilfeldige tall som før, så resten av byen står stille.
+  const RUSED = [22, 25];
   // --- Kvartalene ---
   for (let bi = 0; bi < 8; bi++) for (let bj = 0; bj < 8; bj++) {
     const x = blockPos(bi), z = blockPos(bj), id = bi + ',' + bj;
@@ -329,6 +333,11 @@ export function buildWorld() {
       solid.box(x, 5.6, z + 6, 28, 0.9, 12, 0xd02a2a, { bottom: true }); neon.box(x, 5.52, z + 6, 22, 0.06, 7, 0xfff4dd, { bottom: true }); for (const s of [-10, 10]) { solid.box(x + s, 0.15, z + 6, 0.6, 5.5, 0.6, 0xffffff); addBoxCollider(x + s, z + 6, 0.8, 0.8); solid.box(x + s * 0.4, 0.15, z + 6, 1.1, 1.9, 0.7, 0xf2f2f2); neon.box(x + s * 0.4, 1.3, z + 6.37, 0.7, 0.4, 0.02, 0x7cf5a5); addBoxCollider(x + s * 0.4, z + 6, 1.1, 0.7, 2); }
     } else if (id === '1,5') { lot(0x55585e); store(x, z - 5, 'BØNNPRIS', 'Alltid billig i ånden', '#ffd400', '#c4161c'); } else if (id === '5,5') { lot(0x55585e); store(x, z - 5, 'REMI 3:16', 'Det frelste er ofte det beste', '#123a8c', '#ffffff'); } else if (id === '2,2') { lot(0x55585e); store(x, z - 5, 'KANA VINMONOPOL', 'Du tar med vannet, vi fikser resten', '#5b0f2e', '#f4d9a0'); } else if (id === '5,2') { lot(0x55585e); store(x, z - 5, 'NÅDESEN', 'Pølse, avis og tilgivelse', '#e8edf2', '#1f5f9e'); } else if (id === '7,5') { // Aldershjem
       lot(0x79a35c); for (let f = 0; f < 3; f++) winRow(x, z - 8, 42, 14, 1.6 + f * 3.2, 3); wood.box(x, 0.15, z - 8, 42, 10.4, 14, 0xd9b48a, { uv: [6, 3], noTop: true }); solid.gable(x, 10.5, z - 8, 42, 4, 14, 0x5a3b32, 'x', 0xd9b48a); snowRoof(x, 10.5, z - 8, 42, 4, 14, 'x', 0.5, true); glow(x, z + 4, 14, 0xffc890, 0.7); addBoxCollider(x, z - 8, 42, 14); board(x, 11.3, z - 0.6, 18, 2, 0, signTex('METUSALEM OMSORGSSENTER', 'Aldersgrense 969 år', '#f7f2dd', '#4a3a6a', 1024, 114)); for (let k = 0; k < 6; k++) tree(x - 20 + k * 8, z + 19, 'b');
+    } else if (id === '1,3') { for (let k = 0; k < RUSED[0]; k++) R(); lot(0x55585e); store(x, z - 5, 'FIKENBLADET', 'Klær siden 1. Mosebok', '#1f4a35', '#f7e6c0');
+    } else if (id === '1,4') { // Damaskus Bil, med verkstedport og oppstillingsplass
+      for (let k = 0; k < RUSED[1]; k++) R(); lot(0x55585e); store(x, z - 5, 'DAMASKUS BIL', 'Veien begynner her', '#14161c', '#ff5db1');
+      solid.box(x + 12, 0.15, z - 3.76, 6.4, 4, 0.16, 0xffc04d); solid.box(x + 12, 0.15, z - 3.7, 5.8, 3.7, 0.16, 0x9aa0a8); for (let k = 1; k < 9; k++) solid.box(x + 12, 0.15 + k * 0.41, z - 3.6, 5.8, 0.04, 0.04, 0x6a7078); neon.box(x + 12, 4.3, z - 3.6, 5.6, 0.16, 0.1, 0xff5db1);
+      board(x + 12, 3.0, z - 3.56, 3.2, 0.7, 0, signTex('VERKSTED', '', '#14161c', '#ffc04d', 512, 112)); paint.quad([x + 9.2, 0.182, z + 8], [x + 14.8, 0.182, z + 8], [x + 14.8, 0.182, z - 2.6], [x + 9.2, 0.182, z - 2.6], 0xffc04d); paint.quad([x + 9.4, 0.186, z + 7.8], [x + 14.6, 0.186, z + 7.8], [x + 14.6, 0.186, z - 2.4], [x + 9.4, 0.186, z - 2.4], 0x5e6168);
     } else if (id === '1,1') { // Bedehuset
       lot(0x6f9c55); house(x, z - 6, 16, 26, 'z', 0xf6f3ea, 2); cross(neon, x, 11.6, z + 7.3, 2.4, 0xffe08a); halo(x, 13, z + 7.5, 6, 0xffd98a); glow(x, z + 12, 10, 0xffc890, 0.8); board(x, 5.5, z + 7.2, 9, 1.3, 0, signTex('BEDEHUSET EBENESER', 'Ingen dans etter 21:00', '#ffffff', '#222222', 1024, 148)); board(x, 3.45, z + 7.24, 5.2, 0.95, 0, signTex('AMEN-NATION', '', '#2f3a24', '#ffd166', 512, 94)); for (let k = 0; k < 9; k++) tree(x + (k % 2 ? 19 : -19) + R() * 3, z - 20 + k * 4.6);
     } else if (id === '7,0') { // Himmelspretten

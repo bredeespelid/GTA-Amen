@@ -24,6 +24,8 @@ Oppdrag er frivillige. Still deg i den rosa markøren, trykk E, og velg **Godta*
 
 Gå rett mot en dør for å gå inn, og ut igjen på samme måte. Hver butikk, hvert hotell og hver kirke har sitt eget rom, og trehusene har seks typer hjem med hver sin beboer. Kontor- og leilighetsblokkene er låst. Tom for ammunisjon? **Amen-Nation** på bedehuset selger vafler, amen, «Åndens fulle rustning» og en større døpefont.
 
+**Fikenbladet** (F på kartet, rett nord for bilbutikken) selger klær, hodeplagg og tilbehør til Jonas og Lydia. Klærne blir med inn i filmscenene, og alt dere eier ligger i skapet hjemme. **Damaskus Bil** (D på kartet, vest for Kollektivet) selger ni biler. Kjør inn på det gule feltet for å bygge om en egen bil: lakk, felger, striper, vinge, tak, understellslys, motor, nitrotank, dekk og horn. Egne biler står utenfor Kollektivet, og nøklene henger inne.
+
 ## Musikk
 
 All musikk lages i nettleseren. Til fots følger den stedet: egne låter for dag, natt, jakt, butikker og hjemmet, og orgel i kirkene. I bilen er det fire radiokanaler. Q bytter kanal, også til fots.
@@ -115,6 +117,9 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/motor.js` | Motorlyden, med egen motor for hver biltype |
 | `src/face.js` | Formene til ansikt, skjegg, hår og munn |
 | `src/figure.js` | Tegner og beveger menneskene |
+| `src/body.js` | Formene til kropp, klær, hender og sko |
+| `src/shops.js`, `salon.js` | Klesbutikken, bilbutikken og kjøpspanelet |
+| `src/wardrobe.js`, `garage.js` | Klærne og bilene man eier, og ombygging |
 | `src/audio.js` | Lydeffekter og radio, alt syntetisert |
 | `src/gfx.js` | Himmel, vann, vær, partikler |
 | `src/hud.js`, `src/input.js`, `src/main.js` | Skjermbilde, styring, oppstart |

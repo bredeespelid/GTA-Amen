@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { honk } from './garage.js';
 import { G, clamp, wrap, damp, dampAngle, dist, rand, pick } from './util.js';
 import { I, tap } from './input.js';
 import { groundH, collide, blocked, WATER, PLACES, ISLE } from './world.js';
@@ -47,7 +48,7 @@ function aim(max) { // mykt sikte: nærmeste mål i kameraretningen
   return b || { x: p.x + fx * max, y: p.y + 1.3 - Math.sin(G.cam.pitch - 0.1) * max, z: p.z + fz * max };
 }
 function hallelujah(x, z, h, inCar) {
-  sfx('hallelujah'); G.cool = 1.15; let n = 0; const y = groundH(x, z);
+  if (!(inCar && honk(G.car))) sfx('hallelujah'); G.cool = 1.15; let n = 0; const y = groundH(x, z);
   for (let i = 0; i < 46; i++) { const a = h + rand(-0.75, 0.75), s = rand(7, 15); puff(x, y + 1.6, z, { color: pick([0xffe08a, 0xff9ad5, 0xffffff]), vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: rand(-0.5, 2), spread: 1, life: 0.75, size: 0.32, size1: 0.05, glow: 1.7 }); }
   for (const q of G.people) { if (q.kind === 'duo' || q.car || q.hidden) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < (inCar ? 9 : 12) * (G.save.church.kor ? 1.4 : 1) && (d < 2.5 || Math.abs(wrap(Math.atan2(q.x - x, q.z - z) - h)) < (inCar ? 3.2 : 0.95)) && bless(q)) n++; }
   if (!inCar) for (const c of G.cars) if (c.hp < 100 && Math.hypot(c.x - x, c.z - z) < 7 && c.driver !== 'mammon') { c.hp = 100; c.told = false; popup('Bilen er helbredet!', '#9dffb0'); for (let i = 0; i < 20; i++) puff(c.x, c.y + 1, c.z, { color: 0x9dffb0, vy: 3, spread: 4, life: 1, size: 0.2, glow: 1.5 }); }
@@ -91,7 +92,7 @@ export function drawShots() {
 function nitro(c, dt) {
   const was = c.nitro; G.nitro ??= 1; c.nitro = !!I.nitro && !c.auto && !I.brake && c.hp > 0 && G.nitro > (was ? 0 : 0.12);
   if (!c.nitro) { G.nitro = Math.min(1, G.nitro + dt * (c.skid > 0 || !c.grounded ? 0.3 : 0.085)); return; }
-  G.nitro = Math.max(0, G.nitro - dt / 3.4); flames(c, dt); G.cam.shake = Math.max(G.cam.shake, 0.2); if (!was) { sfx('nitro', c); if (!G.save.seen.nitro) { G.save.seen.nitro = 1; toast('Pinsenitro!', 'Ild fra oven. Drift og hopp fyller tanken fortere.'); } }
+  G.nitro = Math.max(0, G.nitro - dt / (c.tank || 3.4)); flames(c, dt); G.cam.shake = Math.max(G.cam.shake, 0.2); if (!was) { sfx('nitro', c); if (!G.save.seen.nitro) { G.save.seen.nitro = 1; toast('Pinsenitro!', 'Ild fra oven. Drift og hopp fyller tanken fortere.'); } }
 }
 
 // ---------- Oppdatering ----------

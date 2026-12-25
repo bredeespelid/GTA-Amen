@@ -63,7 +63,7 @@ const blips = () => {
   for (const p of G.people) if (p.kind === 'verge' && !p.blessed) L.push([p, '#c58bff', 3.5]); return L;
 };
 const icon = (g, x, y, t, r, bg) => { g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = bg; g.fill(); g.fillStyle = '#fff'; g.font = `${r * 1.35}px "Barlow Condensed"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 1); g.restore(); };
-const FIX = [['church', '✝', '#d8336f'], ['confess', '!', '#8a4bd8'], ['gas', 'N', '#d02a2a'], ['bonnpris', 'B', '#b58a00'], ['remi', 'R', '#123a8c'], ['nadesen', 'K', '#1f5f9e'], ['bedehus', 'A', '#4f7a3a']];
+const FIX = [['church', '✝', '#d8336f'], ['confess', '!', '#8a4bd8'], ['gas', 'N', '#d02a2a'], ['bonnpris', 'B', '#b58a00'], ['remi', 'R', '#123a8c'], ['nadesen', 'K', '#1f5f9e'], ['bedehus', 'A', '#4f7a3a'], ['klaer', 'F', '#1f4a35'], ['bil', 'D', '#14161c']];
 function drawMini() {
   const g = mctx, W = mini.width, H = mini.height, f = G.inside ? { ...G.inside.out, h: G.player.h } : G.focus, sp = G.car ? Math.abs(G.car.f || 0) : 0, z = (G.miniZ = (G.miniZ || 2) + ((2.1 - clamp(sp / 40, 0, 1) * 0.9) - (G.miniZ || 2)) * 0.05), cx = W / 2, cy = H * 0.62, yaw = G.cam.yaw;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#244a68'; g.fillRect(0, 0, W, H); g.translate(cx, cy); g.rotate(yaw + Math.PI); g.scale(z, z); g.translate(-f.x, -f.z); g.drawImage(map, MAP.x0, MAP.z0);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G, clamp, wrap, damp, rand, pick, lerp } from './util.js';
-import { Batch, Geo, puff, fx, snowy } from './gfx.js';
+import { Batch, Geo, puff, fx, snowy, canvasTex } from './gfx.js';
 import { groundH, collide, hitProps, roadPos, blockPos, WATER, blocked, PLACES } from './world.js';
 import { makePerson, setSin, line, LOOKS } from './people.js';
 import { popup, bubble, toast } from './hud.js';
@@ -16,6 +16,9 @@ export const TYPES = {
   buss: { name: 'Menighetsbussen', L: 7.6, W: 2.2, belt: 1.25, H: 2.75, cab: [-3.7, -3.65, 3.35, 3.7], hood: 1.25, cols: [0xf6f3ea], vmax: 27, acc: 6.5, grip: 5, mass: 3.2, r: 0.46, stripe: 0xd8336f, cross: true },
   lam: { name: 'Lam-borghini Agnus', L: 4.5, W: 2.02, belt: 0.7, H: 1.12, cab: [-1.5, -0.55, 0.15, 1.3], hood: 0.56, cols: [0xf7f4ee], vmax: 60, acc: 25, grip: 7.5, mass: 1.3, wing: true, ears: true },
   kalv: { name: 'Gullkalven V12', L: 5, W: 2.05, belt: 1.05, H: 1.72, cab: [-2.2, -1.9, 0.5, 1.25], hood: 1.02, cols: [0xffc52e], vmax: 40, acc: 15, grip: 6.6, mass: 2.4, horns: true, metal: 1, r: 0.42 },
+  apostel: { name: 'Apostel GT 12', L: 4.9, W: 1.96, belt: 0.9, H: 1.32, cab: [-1.95, -1.05, 0.1, 0.8], hood: 0.86, cols: [0xb01822], vmax: 53, acc: 21, grip: 6, mass: 1.6, r: 0.39, scoop: true },
+  noah: { name: 'Noah 4x4 Flomsikker', L: 5.3, W: 2.14, belt: 1.34, H: 2.12, cab: [-0.75, -0.55, 0.95, 1.4], hood: 1.3, cols: [0x2f6e4a], vmax: 38, acc: 14, grip: 6.4, mass: 2.6, r: 0.56, bed: true },
+  seraf: { name: 'Seraf 777', L: 4.6, W: 2.08, belt: 0.68, H: 1.08, cab: [-1.75, -0.45, 0.4, 1.5], hood: 0.5, cols: [0x7ae0ff], vmax: 70, acc: 31, grip: 8.6, mass: 1.3, r: 0.37, wing: true, fins: true },
   verge: { name: 'Kirkevergens tjenestebil', L: 4.8, W: 1.86, belt: 0.92, H: 1.48, cab: [-2.1, -1.8, 0.4, 1.1], hood: 0.88, cols: [0x15161c], vmax: 41, acc: 14, grip: 6.2, mass: 1.5, stripe: 0xf6f3ea, siren: true },
 };
 const models = {}, paintMats = new Map(); let wheels, hubs, glassMat, lightMat, trimMat;
@@ -59,10 +62,14 @@ function model(T) {
   if (T.wing) { for (const s of [-1, 1]) t.box(s * 0.7, 0.75, -h + 0.25, 0.06, 0.35, 0.2, 0x1c1d20); t.box(0, 1.08, -h + 0.2, W, 0.05, 0.42, 0x1c1d20); }
   if (T.ears) for (const s of [-1, 1]) { t.box(s * 0.62, T.H - 0.04, 0.0, 0.42, 0.1, 0.2, 0xf7f4ee); t.box(s * 0.64, T.H + 0.06, 0.0, 0.3, 0.02, 0.12, 0xffa8c0); }
   if (T.horns) for (const s of [-1, 1]) { t.cyl(s * 0.6, T.hood, h - 0.7, 0.12, 0.08, 0.3, 8, 0xf6f1e0); t.cyl(s * 0.68, T.hood + 0.28, h - 0.62, 0.08, 0, 0.42, 8, 0xf6f1e0); }
+  if (T.scoop) { t.box(0, T.hood + 0.02, 1.45, 0.62, 0.13, 0.75, 0x16171a); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) t.cyl(s * (W / 2 - 0.02), 0.3, 0.35 - i * 0.22, 0.05, 0.05, 0.12, 8, 0xb8bcc2); t.box(0, b + 0.05, -h + 0.16, W - 0.2, 0.09, 0.24, 0x16171a); }
+  if (T.bed) { t.box(0, b + 0.055, -1.75, W - 0.34, 0.03, 1.72, 0x15161a); for (const s of [-1, 1]) t.box(s * (W / 2 - 0.12), b + 0.05, -1.75, 0.1, 0.09, 1.8, 0x2a2c30); t.box(0, T.H + 0.06, -0.5, W - 0.5, 0.08, 0.12, 0x2a2c30); for (let i = -2; i < 3; i++) l.box(i * 0.3, T.H + 0.13, -0.5, 0.2, 0.15, 0.1, 0xfff2cc); t.box(0, 0.62, H + 0.08, W - 0.5, 0.5, 0.08, 0x2a2c30); for (const s of [-1, 1]) t.box(s * (W / 2 + 0.05), 0.42, 0.1, 0.16, 0.07, 1.9, 0x2a2c30); }
+  if (T.fins) for (const s of [-1, 1]) { l.box(s * (W / 2 + 0.065), 0.42, 0, 0.02, 0.04, 1.6, 0xff9ad5); t.box(s * (W / 2 - 0.1), 0.3, h - 0.25, 0.3, 0.05, 0.5, 0x101114); }
   if (T.siren) t.box(0, T.H, -0.1, 1.1, 0.06, 0.28, 0x1c1d20);
   return { paint: mergeGeometries(paint.map((g) => { const q = g.index ? g.toNonIndexed() : g; return q; })), glass: gl, trim: t.build(), light: l.build() };
 }
-function paintMat(T, c) { const k = T.id + c; if (!paintMats.has(k)) paintMats.set(k, fx(new THREE.MeshStandardMaterial({ color: c, roughness: T.metal ? 0.18 : 0.3, metalness: T.metal ? 1 : 0.25 }), { snow: 0.8, rim: 1 })); return paintMats.get(k); }
+const FIN = { blank: [0.3, 0.25], metallic: [0.27, 0.78], matt: [0.85, 0.05], krom: [0.06, 1], perle: [0.16, 0.5] };
+function paintMat(T, c, fin) { const k = T.id + c + (fin || ''), [ro, me] = FIN[fin] || [T.metal ? 0.18 : 0.3, T.metal ? 1 : 0.25]; if (!paintMats.has(k)) paintMats.set(k, fx(new THREE.MeshStandardMaterial({ color: c, roughness: ro, metalness: me }), { snow: 0.8, rim: 1 })); return paintMats.get(k); }
 
 export function makeCar(type, x, z, h, o = {}) {
   const T = TYPES[type], m = models[type], g = new THREE.Group(), color = o.color ?? pick(T.cols);
@@ -70,8 +77,36 @@ export function makeCar(type, x, z, h, o = {}) {
   add(m.paint, paintMat(T, color), true); add(m.glass, glassMat, true); add(m.trim, trimMat, false); add(m.light, lightMat, false);
   const c = { T, type, g, color, x, z, y: groundH(x, z), h, vx: 0, vz: 0, vy: 0, yaw: 0, steer: 0, spin: 0, hp: 100, driver: null, ai: null, pitch: 0, roll: 0, grounded: true, air: 0, stuck: 0, thr: 0, brk: 0, str: 0, hand: false, ...o };
   if (T.siren) { c.sir = [0xb06cff, 0xffffff].map((k, i) => { const q = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.24), new THREE.MeshBasicMaterial({ color: k })); q.position.set(i ? 0.3 : -0.3, T.H + 0.14, -0.1); g.add(q); return q; }); }
-  g.rotation.order = 'YXZ'; g.userData.mirror = 1; G.scene.add(g); G.cars.push(c); sync(c); return c;
+  if (o.mod) setMod(c, o.mod); g.rotation.order = 'YXZ'; g.userData.mirror = 1; G.scene.add(g); G.cars.push(c); sync(c); return c;
 }
+// ---------- Ombygde biler ----------
+// mod: { paint, fin, rim, stripe, wing, roof, glow, motor, tank, grip }. Delene bygges etter målene til bilen.
+const extras = new Map(), glowMats = new Map(); let glowTex = null;
+export const MOTOR = [1, 1.12, 1.25, 1.4], TANK = [3.4, 4.8, 6.6], GRIP = [0, 1.1, 2.4];
+function extra(T, m) {
+  const key = [T.id, m.stripe || 0, m.wing || 0, m.roof || ''].join(); if (extras.has(key)) return extras.get(key);
+  const t = new Geo(), l = new Geo(), h = T.L / 2, b = T.belt, W = T.W, [c0, c1, c2, c3] = T.cab, H = T.H;
+  if (m.stripe) { // to striper som følger profilen over panser, tak og bakluke
+    const P = T.round ? [[-h - 0.02, 0.85, c0, b + 0.05, -h, 0.4], [c3, b, 0, 0, 0, 0], [h - 0.35, b, h, 0.45, 0, 0]] : null, run = (L) => { for (let i = 0; i < L.length - 1; i++) { const [z0, y0] = L[i], [z1, y1] = L[i + 1]; for (const s of [-1, 1]) t.quad([s * 0.2 - 0.09, y0, z0], [s * 0.2 + 0.09, y0, z0], [s * 0.2 + 0.09, y1, z1], [s * 0.2 - 0.09, y1, z1], m.stripe); } }, o = 0.07;
+    if (P) { const Q = []; for (let i = 0; i <= 8; i++) { const a = i / 8, u = 1 - a, x0 = h - 0.35, z = u * u * c3 + 2 * u * a * (x0) + a * a * h, y = u * u * b + 2 * u * a * b + a * a * 0.45; Q.unshift([z + o * a * 0.9, y + o * (1 - a * 0.4)]); } run(Q); } else { run([[h + 0.075, T.hood - 0.2], [h - 0.33, T.hood + o], [c3 + 0.05, b + o]]); run([[c0 - 0.02, b + o], [-h + 0.1, b + o], [-h - 0.07, b - 0.12]]); }
+    run([[c2 - 0.05, H + 0.05], [c1 + 0.05, H + 0.05]]);
+  }
+  const back = -h + 0.22, dk = 0x1a1b1f; if (m.wing === 1) { t.box(0, b + 0.05, back - 0.05, W - 0.14, 0.1, 0.26, dk); t.box(0, b + 0.14, back - 0.14, W - 0.14, 0.05, 0.1, dk); } if (m.wing === 2) { for (const s of [-1, 1]) { t.box(s * W * 0.32, b, back, 0.06, 0.5, 0.22, dk); t.box(s * (W / 2 + 0.02), b + 0.4, back - 0.02, 0.04, 0.26, 0.52, dk); } t.box(0, b + 0.48, back - 0.02, W, 0.05, 0.44, dk); }
+  if (m.wing === 3) for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const z = c0 * 0.4 - i * 0.2, x = s * (W / 2 + 0.05), y = b - 0.15, L2 = 0.95 - i * 0.09; t.quad([x, y, z], [x, y, z - 0.2], [x + s * L2 * 0.62, y + L2 * 0.8, z - 0.42 - i * 0.06], [x + s * L2 * 0.72, y + L2 * 0.9, z - 0.2 - i * 0.05], i % 2 ? 0xffffff : 0xe8ecf6); t.quad([x + s * L2 * 0.72, y + L2 * 0.9, z - 0.2 - i * 0.05], [x + s * L2 * 0.62, y + L2 * 0.8, z - 0.42 - i * 0.06], [x, y, z - 0.2], [x, y, z], 0xf4f6fb); }
+  const zr = (c1 + c2) / 2; if (m.roof === 'kors') { l.box(0, H, zr, 0.1, 0.8, 0.1, 0xffe08a); l.box(0, H + 0.46, zr, 0.5, 0.1, 0.1, 0xffe08a); } if (m.roof === 'boks') { t.box(0, H + 0.09, zr, 0.8, 0.28, Math.min(1.7, c2 - c1 + 0.5), 0x24262b); for (const s of [-0.4, 0.4]) t.box(0, H + 0.02, zr + s, W - 0.4, 0.06, 0.07, 0x9a9da2); } if (m.roof === 'lys') { t.box(0, H + 0.03, c2 - 0.15, W * 0.62, 0.07, 0.1, 0x1a1b1f); for (let i = -2; i < 3; i++) l.box(i * W * 0.12, H + 0.09, c2 - 0.12, W * 0.1, 0.14, 0.09, 0xfff2cc); }
+  if (m.roof === 'glorie') for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.2832; l.box(Math.sin(a) * 0.36, H + 0.42, zr + Math.cos(a) * 0.36, 0.11, 0.05, 0.11, 0xffe08a); }
+  const r = [t.i.length ? t.build() : null, l.i.length ? l.build() : null]; extras.set(key, r); return r;
+}
+export function setMod(c, m) {
+  const T = c.T, g = c.g; c.mod = m; for (const o of c.xtra || []) g.remove(o); c.xtra = []; const add = (geo, mat, s) => { const q = new THREE.Mesh(geo, mat); q.castShadow = q.receiveShadow = s; g.add(q); c.xtra.push(q); };
+  c.color = m.paint ?? c.color; g.children[0].material = paintMat(T, c.color, m.fin); const [t, l] = extra(T, m); if (t) add(t, trimMat, true); if (l) add(l, lightMat, false);
+  if (m.glow) { glowTex ||= canvasTex(64, 64, (x) => { const q = x.createRadialGradient(32, 32, 6, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.55, 'rgba(255,255,255,.55)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); }); if (!glowMats.has(m.glow)) glowMats.set(m.glow, new THREE.MeshBasicMaterial({ map: glowTex, color: new THREE.Color(m.glow).multiplyScalar(1.5), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); add(new THREE.PlaneGeometry(T.W + 2, T.L + 1.8).rotateX(-Math.PI / 2).translate(0, 0.07, 0), glowMats.get(m.glow), false); }
+  c.boost = MOTOR[m.motor || 0]; c.tank = TANK[m.tank || 0]; c.grip = GRIP[m.grip || 0]; c.rimC = m.rim ? new THREE.Color(m.rim) : null; return c;
+}
+// Biler som bare stilles ut (bilsalongen). De tegnes, men er ikke med i trafikken.
+export const show = [];
+export function showCar(type, x, y, z, h, mod) { const c = makeCar(type, x, z, h, { mod, color: mod?.paint }); G.cars.pop(); c.y = y; sync(c); show.push(c); return c; }
+export function unshow(c) { const i = show.indexOf(c); if (i >= 0) show.splice(i, 1); removeCar(c); }
 // Pinsenitro: ild fra eksosrørene
 export function flames(c, dt) {
   const s = Math.sin(c.h), k = Math.cos(c.h); c.fl = (c.fl || 0) + dt * 190; while (c.fl > 1) { c.fl--; const e = Math.random() < 0.5 ? 1 : -1, w = c.T.W * 0.3 * e, j = Math.random(), b = c.T.L / 2 + 0.1 + j * 0.75, blue = j < 0.45, back = 4 + Math.random() * 5; puff(c.x - s * b + k * w, c.y + 0.34, c.z - k * b - s * w, { vx: c.vx - s * back, vy: c.vy + 0.3, vz: c.vz - k * back, spread: 0.7, color: blue ? 0x58a8ff : 0xff8a2a, glow: blue ? 3.2 : 2.6, alpha: 0.85, life: blue ? 0.07 : 0.13, size: 0.36 - j * 0.2, size1: 0.05 }); }
@@ -86,10 +121,10 @@ function physics(c, dt) {
   if (c.grounded) {
     const slow = c.y < -0.35 ? 0.45 : 1; // sand og vannkant
     if (thr > 0) f += T.acc * thr * (f < 0 ? 2 : Math.max(0, 1 - f / (T.vmax * slow * (c.boost || 1)))) * dt * (c.boost || 1);
-    if (c.nitro && !dead) { const top = Math.min(72, T.vmax * slow * (c.boost || 1) * 1.38); if (f < top) f += (13 + T.acc * 0.5) * Math.min(1, (1 - f / top) * 3) * dt; }
+    if (c.nitro && !dead) { const top = Math.min(80, T.vmax * slow * (c.boost || 1) * 1.38); if (f < top) f += (13 + T.acc * 0.5) * Math.min(1, (1 - f / top) * 3) * dt; }
     if (c.brk > 0) f = f > 0.5 ? Math.max(0, f - 24 * c.brk * dt) : f - T.acc * 0.6 * c.brk * Math.max(0, 1 + f / 9) * dt;
     if (c.hand) f *= Math.exp(-0.9 * dt); f *= Math.exp(-(0.06 + (thr || c.brk ? 0 : 0.35)) * dt); if (!thr && !c.brk && Math.abs(f) < 0.25) f = 0;
-    l *= Math.exp(-(c.hand ? 1.5 : T.grip) * dt); f += Math.sin(c.pitch) * 9 * dt;
+    l *= Math.exp(-(c.hand ? 1.5 : T.grip + (c.grip || 0)) * dt); f += Math.sin(c.pitch) * 9 * dt;
     const maxS = lerp(0.62, 0.1, clamp(Math.abs(f) / 36, 0, 1)); c.steer = damp(c.steer, c.str * maxS, 9, dt);
     const yaw = -(f / (T.wb * 2)) * Math.tan(c.steer) * (c.hand ? 1.55 : 1); c.yaw = damp(c.yaw, clamp(yaw, -2.6, 2.6), 10, dt);
     if ((Math.abs(l) > 4.5 || (c.hand && Math.abs(f) > 6)) && c.driver) { c.skid = 0.15; if (Math.random() < dt * 40) puff(c.x - s * T.wb, c.y + 0.15, c.z - k * T.wb, { color: G.weather === 'snow' ? 0xf4f8ff : 0xb8b8bc, alpha: 0.45, spread: 1.4, vy: 0.6, life: 0.8, size: 0.5, size1: 1.5 }); }
@@ -212,9 +247,9 @@ export function splash(x, z) { sfx('splash', { x, z }); for (let i = 0; i < 60; 
 
 const M = new THREE.Matrix4(), W = new THREE.Matrix4(), S = new THREE.Matrix4(), E = new THREE.Euler(), white = new THREE.Color(0xffffff);
 export function renderCars() {
-  for (const c of G.cars) {
+  for (const c of show.length ? [...G.cars, ...show] : G.cars) {
     sync(c); if (c.rail) continue; c.g.updateMatrixWorld(); const T = c.T;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { E.set(c.spin, sz > 0 ? -c.steer : 0, 0, 'YXZ'); W.makeRotationFromEuler(E); W.setPosition(sx * (T.W / 2 - 0.13), T.r, sz * T.wb); M.multiplyMatrices(c.g.matrixWorld, W); M.multiply(S.makeScale(1, T.r, T.r)); wheels.add(M, white); hubs.add(M, white); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { E.set(c.spin, sz > 0 ? -c.steer : 0, 0, 'YXZ'); W.makeRotationFromEuler(E); W.setPosition(sx * (T.W / 2 - 0.13), T.r, sz * T.wb); M.multiplyMatrices(c.g.matrixWorld, W); M.multiply(S.makeScale(1, T.r, T.r)); wheels.add(M, white); hubs.add(M, c.rimC || white); }
   }
   wheels.flush(); hubs.flush();
   lightMat.color.setScalar(0.75 + (G.night || 0) * 2.6);

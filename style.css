@@ -117,3 +117,13 @@ body:not(.playing) #phone,.busy #phone,.telling #phone{display:none}.touch #phon
 @media (max-width:480px){#pause .tabs{gap:4px}#pause .tabs button{padding:9px 9px;font-size:17px}}
 @media (max-height:520px){#owhy{font-size:17px}}
 #odate{display:block;font-weight:700;font-size:19px;color:var(--gull)}
+
+#salon{touch-action:none;cursor:grab}#salbox{position:absolute;right:0;top:0;bottom:0;width:min(430px,46vw);background:rgba(27,16,44,.94);display:flex;flex-direction:column;gap:12px;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) 18px;cursor:default}
+#salbox header{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 12px}#salbox h2{font:400 32px/1.1 Anton,sans-serif}#salkr{font:400 24px/1 Anton,sans-serif;color:#a9f0b0;grid-area:1/2}#salsub{grid-column:1/-1;color:#cdbfe0}
+#saltabs{display:flex;flex-wrap:wrap;gap:6px}#saltabs button{font-size:17px;padding:6px 12px;min-height:38px}#saltabs .sel{background:#fff;color:#241637}
+#salitems{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;touch-action:pan-y;padding:3px}#salitems button{display:grid;grid-template-columns:38px 1fr auto;gap:0 12px;align-items:center;text-align:left;padding:8px 12px;font-size:19px;flex-shrink:0;min-height:56px}#salitems button:disabled{opacity:.45}
+#salitems i{font-style:normal;grid-row:1/3;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:24px}#salitems i.metallic,#salitems i.krom,#salitems i.perle{background-image:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,0) 42%,rgba(0,0,0,.35))}#salitems small{grid-area:2/2;font-weight:500;font-size:15px;line-height:1.15;color:#cdbfe0}#salitems b{grid-area:1/2;line-height:1.15}#salitems em{font-style:normal;grid-area:1/3/3/4;color:#a9f0b0;font-size:17px}
+#salitems .on{background:rgba(169,240,176,.2)}#salitems .want{background:rgba(255,93,177,.36);box-shadow:inset 0 0 0 2px var(--rosa)}#salbox footer{display:flex;gap:8px}#salbuy{flex:1}#salbuy:disabled{background:#5a4a6a;color:#cdbfe0}#salclose{margin-left:auto}
+.salon #hud,.salon #pad,.salon #phone{display:none!important}
+@media (max-height:480px){#salbox{gap:7px;padding-top:10px;padding-bottom:10px}#salbox h2{font-size:24px}#salsub{display:none}#salitems button{min-height:46px;padding:4px 10px}#salbox button{font-size:16px}}
+@media (orientation:portrait){#salbox{left:0;top:auto;width:100%;height:52%}}

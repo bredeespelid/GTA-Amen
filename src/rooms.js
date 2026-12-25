@@ -5,6 +5,8 @@ import { randomLook, LOOKS, addPoints, drawBox, drawBall } from './people.js';
 import { bubble, popup, toast } from './hud.js';
 import { sfx, organNote } from './audio.js';
 import { ART } from './roomkit.js';
+import { openWardrobe } from './wardrobe.js';
+import { carMenu } from './garage.js';
 import { members, organMenu, boxMenu, boxTitle } from './church.js';
 
 // Alle rommene i byen. Hvert rom har mål, farger, build(k) som møblerer med byggesettet i roomkit.js,
@@ -23,12 +25,10 @@ const sleep = (kr, sub, poor) => () => { if (G.save.kr < kr) { say(poor); sfx('f
 const visit = (first, more) => () => { if (once('gave')) { G.save.waffles += 3; sfx('coin'); say(first); popup('+3 vafler', '#ffc04d'); } else say(more); };
 const till = (k, x, z, stock) => k.menu(x, z, () => G.inside.name, () => G.goods(typeof stock === 'function' ? stock() : stock), 1.6);
 const waffles = (n) => () => { G.save.waffles += n; }, heal = () => { G.hp = 100; }, amen = () => { G.save.booms += 1; };
-const OUTFITS = [[0x1f3557, 0xd8336f], [0x8a1f2a, 0x2f6e4a], [0xf2efe6, 0x4a3a7a], [0x2f6e4a, 0xffc04d], [0x222228, 0xf2efe6]];
-export const dress = () => G.duo.forEach((p, i) => (p.look.shirt = OUTFITS[G.save.outfit || 0][i]));
 
 // Folk som hører til inne: uten lue, votter og sekk
-const indoor = (o = {}) => ({ ...randomLook(), lue: 0, gloves: undefined, scarf: 0, bag: 0, jacket: undefined, robe: false, ruff: false, ...o });
-const staff = (shirt, o = {}) => indoor({ shirt, sleeve: undefined, vest: false, band: undefined, band2: undefined, skirt: 0, pants: 0x24262e, ...o });
+export const indoor = (o = {}) => ({ ...randomLook(), lue: 0, gloves: undefined, scarf: 0, bag: 0, jacket: undefined, robe: false, ruff: false, ...o });
+export const staff = (shirt, o = {}) => indoor({ shirt, sleeve: undefined, vest: false, band: undefined, band2: undefined, skirt: 0, pants: 0x24262e, ...o });
 const SK = [0xe3ab82, 0xd99e72, 0xeabb96, 0x8a5a3c, 0xc98d62], HR = [0xe8cf8a, 0x3a2618, 0x7a4a26, 0x1c1614, 0xb8622e], va = (a) => a[(G.inside.variant || 0) % a.length];
 
 // ---------- Butikkene ----------
@@ -199,7 +199,7 @@ export const ROOMS = {
       const { at, on } = k; k.rug(0, -1.6, 4.6, 3.2, 0x8a2a44, 0xffc04d); k.tv(0, 0, 0.95, 2.2, 0x7a6aff); on(0).solid(0, 0.3, 3, 0.5, 0.55, 0x5b3a22).box(-1.1, 0.55, 0.3, 0.4, 0.09, 0.3, 0x222226).cyl(1.1, 0.55, 0.3, 0.08, 0.1, 0.2, 0xd8336f).ball(1.1, 0.88, 0.3, 0.13, 0x5a9a5a); at(0, -2.6).solid(0, 0, 1.5, 0.8, 0.45, 0x7a4c2c).cyl(0.4, 0.45, 0, 0.14, 0.16, 0.03, 0xffffff, 12).cyl(0.4, 0.48, 0, 0.12, 0.12, 0.05, 0xd89a3a, 5).box(-0.35, 0.45, 0.1, 0.3, 0.06, 0.22, 0x7a1f2a); k.sofa(-2.3, -2.4, 1, 0x3f5f7d, 2.2); k.sofa(2.3, -2.4, 3, 0x3f5f7d, 2.2);
       k.bed(-5.6, -4.4, 0, 0x1f3557); k.bed(5.6, -4.4, 0, 0xd8336f); k.pic(0, -5.6, 1.5, 0.9, 1.1, ART.plakat('VALFART|1987', '#1f3557', '#ffd23f', '#d84a4a'), 0x222222, 140); k.pic(0, 5.6, 1.5, 0.9, 1.1, ART.plakat('HALLELUJA-|KLUBBEN', '#d8336f', '#fff', '#ffc04d'), 0x222222, 140); k.pic(0, -3, 1.5, 1.2, 0.9, ART.fjord, 0xc9a04a, 120); k.pic(0, 3, 1.5, 1.2, 0.9, ART.sau, 0xc9a04a, 120); k.window(1, -1, { cur: 0xffc04d }); k.window(3, -1, { cur: 0xffc04d });
       on(1, 2.6).solid(0, 0.35, 2.4, 0.65, 2.2, 0x8a5a36).box(0, 0.1, 0.68, 0.02, 2, 0.02, 0x4a2f1c).box(-0.12, 1, 0.7, 0.04, 0.25, 0.04, 0xd9b45a).box(0.12, 1, 0.7, 0.04, 0.25, 0.04, 0xd9b45a).box(0.65, 0.42, 0.68, 0.8, 1.5, 0.02, 0xb8ccd8).box(0.8, 1.3, 0.695, 0.3, 0.5, 0.005, 0xe8f2f6); k.kitchen(3, 2.6, 3, 0xd8c8a8, 0x4a5058).box(0.7, 0.92, 0.32, 0.4, 0.09, 0.36, 0x222222).cyl(0.7, 1.01, 0.32, 0.16, 0.16, 0.03, 0xd89a3a, 5); k.lamp(-4, -5.2, 0xff9ad0); k.pendant(0, -2.4, 0xd8336f, 2.4, 0.4); for (let i = 0; i < 24; i++) on(0).bulb(-5.8 + i * 0.5, 3.05 - Math.abs(Math.sin(i * 0.52)) * 0.16, 0.08, 0.035, 0.03, 0.07, [0xffd166, 0xff7ab0, 0x7cd8ff][i % 3], 6); k.plant(6.2, 5.2, 1.1); k.plant(-6.2, 5.2, 1.3);
-      k.menu(4.2, -4, 'Sov', () => [{ label: 'Til i morgen', sub: 'kl. 8', fn: () => nap(8) }, { label: 'Til i kveld', sub: 'kl. 21', fn: () => nap(21) }], 1.5); k.point(-5.2, 2.6, 'Bytt klær', () => { G.save.outfit = ((G.save.outfit || 0) + 1) % OUTFITS.length; dress(); sfx('door'); popup('Kirkefint!', '#ffe08a'); writeSave(); }, 1.6); k.point(5.2, 2.6, 'Stek vafler', () => { if (G.save.waffles >= 15) { popup('Kjøleskapet sier stopp ved 15', '#ffc04d'); return; } G.save.waffles = 15; sfx('coin'); popup('Nystekte vafler: 15', '#ffc04d'); }, 1.6);
+      k.menu(4.2, -4, 'Sov', () => [{ label: 'Til i morgen', sub: 'kl. 8', fn: () => nap(8) }, { label: 'Til i kveld', sub: 'kl. 21', fn: () => nap(21) }], 1.5); k.point(-5.2, 2.6, 'Bytt klær', () => openWardrobe(true), 1.6); k.menu(-2.6, 4.6, 'Bilnøklene', () => carMenu(false), 1.3); k.point(5.2, 2.6, 'Stek vafler', () => { if (G.save.waffles >= 15) { popup('Kjøleskapet sier stopp ved 15', '#ffc04d'); return; } G.save.waffles = 15; sfx('coin'); popup('Nystekte vafler: 15', '#ffc04d'); }, 1.6);
     } },
 
   lounge: { W: 18, D: 13, H: 3.6, music: 'heis', light: 9, seed: 13, start: 3.6, wall: { c: 0xd8c8a0, low: 0x7a9a86, sill: 1, trim: 0x8a6a4a, rail: 0xa87c50 }, floor: { tile: 1.1, c: 0x9aa48c, c2: 0x8e987f }, ceil: 0xd8d4c4,
