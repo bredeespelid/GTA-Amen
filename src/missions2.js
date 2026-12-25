@@ -17,7 +17,7 @@ import { MISSIONS, Fail, say, mark, unmark, go, wait, npc, car, key, setTime, se
 
 const J = 'Jonas', L = 'Lydia', B = 'Biskop Bodil', M = 'Magnus', N = 'Noa';
 const bodilPos = { x: -34, z: -13.6 }, NOA = { name: N, skin: 0xc98d62, hair: 0xe9e4da, beard: 0xe9e4da, shirt: 0x7a5a36, jacket: 0x2d5a4a, pants: 0x4a3a2a, lue: 0x1f3557, wide: 1.12 };
-export const ROBE = { shirt: 0xf6f3ea, robe: true, pants: 0xf6f3ea, stole: 0x8fd8e8, jacket: undefined, skirt: undefined, vest: false, apron: undefined, silver: false, ruff: false, lue: undefined, scarf: undefined, bag: undefined, band: undefined, sleeve: undefined };
+export const ROBE = { shirt: 0xf6f3ea, robe: true, gloves: undefined, pants: 0xf6f3ea, stole: 0x8fd8e8, jacket: undefined, skirt: undefined, vest: false, apron: undefined, silver: false, ruff: false, lue: undefined, scarf: undefined, bag: undefined, band: undefined, sleeve: undefined };
 const fireKey = () => (G.touch ? 'Hold «Velsign»' : 'Hold venstre museknapp');
 
 // ---------- Ting som bygges av enkle former og ryddes bort når oppdraget er over ----------
