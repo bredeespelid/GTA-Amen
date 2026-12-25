@@ -57,14 +57,17 @@ class Form:
     def uv(s, navn, v):
         px, py, w, h = KART[navn]; hl, H = s.L / 2 + .1, s.H + .08; x, y, z = np.abs(v[:, 0]), v[:, 1], v[:, 2]
         a, b = dict(side=((z + hl) / 2 / hl, 1 - y / H), topp=((z + hl) / 2 / hl, x / (s.W / 2 + .1)), foran=(x / (s.W / 2 + .1), 1 - y / H), bak=(x / (s.W / 2 + .1), 1 - y / H))[navn]; return np.stack([(px + np.clip(a * w, .6, w - .6)) / 1536, (py + np.clip(b * h, .6, h - .6)) / 1024], 1)
-    def mesh(s, glans=(1, 0, .05, .25)):
+    def mesh(s, A, inne, glans=(1, 0, .05, .25)):
         v, f, _, _ = marching_cubes(s.F, 0, spacing=(s.d,) * 3); G = np.gradient(s.F, s.d); n = np.stack([map_coordinates(g, (v / s.d).T, order=1) for g in G], 1); n[v[:, 0] < 1e-4, 0] = .03; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; v = v + (s.x[0], s.y[0], s.z[0]); t = v[f]; g = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); m = n[f].mean(1)
         if ((g * m).sum(1)).mean() < 0: f = f[:, ::-1]
         t = v[f]; N = n[f]; m = N.mean(1); c = t.mean(1); lomme = np.zeros(len(f), bool)
         for z in (s.hjul['f'], s.hjul['b']): q = np.hypot(c[:, 1] - s.hjul['r'], c[:, 2] - z) < s.hjul['r'] + .066; ned = (m[:, 1] * (s.hjul['r'] - c[:, 1]) + m[:, 2] * (z - c[:, 2])) > .02; lomme |= (np.abs(c[:, 2] - z) < s.hjul['r'] + .066) & (c[:, 1] < s.hjul['r'] * 2 + .07) & (c[:, 0] < s.W / 2 - .03) & (ned | q) & (m[:, 0] < .97)
-        bunn = (m[:, 1] < -.75) & (c[:, 1] < .5) & ~lomme; ax = np.argmax(np.abs(m) * (1, 1, 1.0), 1); Q = []
+        bunn = (m[:, 1] < -.75) & (c[:, 1] < .5) & ~lomme; ax = np.argmax(np.abs(m) * (1, 1, 1.0), 1); Q = []; B = np.asarray(A).astype(float); glass = np.zeros(len(f), bool)
         for navn, valg in (('side', ax == 0), ('topp', ax == 1), ('foran', (ax == 2) & (m[:, 2] > 0)), ('bak', (ax == 2) & (m[:, 2] <= 0))):
-            q = valg & ~lomme & ~bunn; w = t[q].reshape(-1, 3); Q.append(dict(del_(w, N[q].reshape(-1, 3), (1, 1, 1), glans, 'paint'), uv=s.uv(navn, w)))
+            q = valg & ~lomme & ~bunn; u = s.uv(navn, c); k = B[np.minimum((u[:, 1] * 1024).astype(int), 1023), np.minimum((u[:, 0] * 1536).astype(int), 1535)]; g = q & (np.abs(k[:, :3] - RUTE).max(1) < 1.5) & (k[:, 3] < 3) & (c[:, 1] < s.H - .07); q &= ~g; glass |= g
+            w = t[q].reshape(-1, 3); Q.append(dict(del_(w, N[q].reshape(-1, 3), (1, 1, 1), glans, 'paint'), uv=s.uv(navn, w)))
+        Q.append(dict(del_(t[glass].reshape(-1, 3), N[glass].reshape(-1, 3), (.02, .028, .03), (0, 0, .04, .4), 'glass'))); Q[-1]['c'][:, 3] = .5
+        q = ~glass & ~lomme & ~bunn & (c[:, 1] > inne[0]) & (c[:, 2] > inne[1] - .2) & (c[:, 2] < inne[2]); i, j = t[q] - N[q] * .03, -N[q]; Q.append(del_(i[:, ::-1].reshape(-1, 3), j[:, ::-1].reshape(-1, 3), (.10, .095, .09), (0, 0, .9, 0), 'int', 0)) # innsiden av karosseriet
         q = lomme | bunn; Q.append(del_(t[q].reshape(-1, 3), N[q].reshape(-1, 3), *GUMMI, s=0)); return Q
 def male(x): # start: lakk overalt. Fire kanaler, der alfa er lakk
     C = np.empty(x.shape + (4,)); C[:] = (232, 232, 232, 255); return C
@@ -73,9 +76,14 @@ fuge = lambda C, d, b=.0045: C.__setitem__(np.abs(d) < b, (46, 46, 46, 255))
 def boks2(a, b, c, r, e=.03): return smax(np.abs(a - c[0]) - r[0], np.abs(b - c[1]) - r[1], e)
 RUTE, LIST, KROMF = (9, 11, 14), (14, 14, 15), (205, 208, 212)
 
-def ferdig(form, mal, deler, skilt, tekst, skilt_y, n=16000):
+def interiør(y, z0, z1, rader, bredde, tak): # golv, dashbord, ratt og seter. y er setehøyden
+    M = ((.045, .043, .042), (0, 0, .85, 0)); S = ((.11, .085, .065), (0, 0, .75, 0)); D = [kule((0, y - .16, (z0 + z1) / 2), (bredde, .03, (z1 - z0) / 2), *M, e=.2, m=(8, 6), rolle='int', s=0), kule((0, y + .16, z1 - .02), (bredde, .13, .16), *M, e=.4, m=(16, 8), rolle='int', s=0)]
+    for z in rader: D += [kule((.38, y - .06, z), (.23, .08, .24), *S, e=.4, m=(14, 8), rolle='int', s=0), kule((.38, y + .22, z - .24), (.22, .30, .07), *S, e=.4, m=(14, 8), rot=rotx(-.15), rolle='int', s=0), kule((.38, min(y + .60, tak), z - .31), (.12, .08, .045), *S, e=.6, m=(10, 6), rolle='int', s=0)]
+    return D
+def ratt(y, z): a = np.linspace(0, 2 * np.pi, 21); P = np.stack([np.cos(a) * .18, np.sin(a) * .18, 0 * a], 1) @ rotx(-.45).T + (.38, y, z); M = ((.02, .02, .022), (0, 0, .5, 0)); return [rør(P, .014, *M, m=6, rolle='int', s=0), kule((.38, y, z + .01), (.16, .028, .012), *M, e=.6, m=(8, 6), rolle='int', s=0), rør([(.38, y, z), (.38, y - .14, z + .25)], .02, *M, m=6, rolle='int', s=0)]
+def ferdig(form, mal, deler, skilt, tekst, skilt_y, inne, n=21000):
     A = Image.new('RGBA', (1536, 1024), (0, 0, 0, 255)); A.paste((255, 255, 255, 255), (1024, 448, 1536, 1024)); A.paste(skilt(tekst), (1024, 960)); A.paste((255, 255, 255, 255), (1334, 960, 1398, 1024)); form.bilde(mal, A); hvit = (1366 / 1536, 992 / 1024)
-    Q = form.mesh() + deler; Q = Q + [_vend(q) for q in Q]
+    Q = form.mesh(A, inne) + deler + interiør(inne[3], inne[1], inne[2], inne[4], inne[5], form.H - .2); Q = Q + [_vend(q) for q in Q] + ratt(inne[3] + .36, inne[2] - .26)
     for q in Q: q.setdefault('uv', np.tile(hvit, (len(q['v']), 1)))
     for e, y in ((1, skilt_y[0]), (-1, skilt_y[1])):
         z = float(np.max(form.dybde('foran' if e > 0 else 'bak', [0, 0, .24, .24], [y - .05, y + .05, y, y]) * e)) * e + e * (.012 if len(skilt_y) < 3 else skilt_y[2]); w, h = .26, .0555; i = [0, 1, 2, 0, 2, 3]; v = np.array([[-w * e, y - h, z], [w * e, y - h, z], [w * e, y + h, z], [-w * e, y + h, z]])[i]; u = np.array([[0, 64], [300, 64], [300, 0], [0, 0]])[i] + (1024, 960)
@@ -100,7 +108,7 @@ def testament(skilt):
             fuge(C, np.where((y > .3) & (y < b), np.where(y > .72, z + 1.18 + .5 * (y - .72), np.hypot(y - .36, z + 1.45) - .45), 9)); fuge(C, np.where((z < 1.04) & (z > -1.0), y - .3, 9))
             legg(C, np.maximum(np.abs(y - .235) - .035, np.abs(z) - 1.02), LIST); fuge(C, np.where((z > 1.9) & (y < .68), z - 1.98 + .3 * (y - .5), 9)); legg(C, np.where(z > 1, np.hypot(y - .7, z - 1.16) - .0, 9), LIST); fuge(C, np.where((z < -1.9) & (y < .9), z + 2.02, 9)); legg(C, np.abs(np.hypot((z + 1.62) / 1.2, y - .78) - .07) - .0035, (46, 46, 46), 1)
         if k in ('topp', 'foran'):
-            t = z > 0; d = smax(smax(.92 - y, y - 1.34, .03), x - .73 + .52 * np.maximum(y - .88, 0), .08); legg(C, np.where(t & (z < 1.45), d - .02, 9), LIST); legg(C, np.where(t & (z < 1.45), d, 9), RUTE); g = smax(np.abs(z + .32) - .52, x - .56, .1); legg(C, np.where(y > 1.25, g, 9), RUTE)
+            t = z > 0; d = smax(smax(.92 - y, y - 1.34, .03), x - .73 + .52 * np.maximum(y - .88, 0), .08); legg(C, np.where(t & (z < 1.45), d - .02, 9), LIST); legg(C, np.where(t & (z < 1.45), d, 9), RUTE); g = smax(np.abs(z + .32) - .52, x - .56, .1); legg(C, np.where(y > 1.25, g, 9), (16, 18, 22))
             fuge(C, np.where((z > 1.2) & (z < 2.13) & (y < .95), x - (.74 - .1 * (z - 1.2)), 9)); fuge(C, np.where((x < .66) & (y < .8), z - 2.13 + .12 * x * x, 9))
         if k == 'foran':
             legg(C, smax(np.abs(y - .3) - .05, x - .62, .05), LIST); legg(C, smax(np.abs(y - .37 + .1 * (x - .72)) - .09, np.abs(x - .74) - .035, .03), LIST); fuge(C, np.where(x < .7, y - .47, 9), .003)
@@ -114,7 +122,7 @@ def testament(skilt):
     D += [rør([ba(x, .85 - .02 * x) for x in np.linspace(0, .72, 16)], .014, *BAK, flat=.8), rør([ba(x, .82 - .02 * x, 0) for x in np.linspace(.46, .72, 8)], .018, *BAK, flat=.6)]
     sx = lambda y, z: F.dybde('side', y, z)[0]; D += [kule((sx(.8, z) + .001, .80, z), (.008, .012, .085), (.5, .5, .5), (1, 0, .3, .2), e=.4) for z in (.02, -1.0)] # håndtak
     D += [kule((1.0, .985, .82), (.1, .058, .05), (.8, .8, .8), (1, 0, .3, .2), e=.6, m=(18, 10)), kule((1.0, .985, .775), (.085, .045, .012), *KROM, e=.5), kule((.89, .95, .84), (.07, .018, .03), *SVART, e=.6)]
-    return ferdig(F, mal, D, skilt, 'EL 33316', (.42, .7))
+    return ferdig(F, mal, D, skilt, 'EL 33316', (.42, .7), (.55, -1.9, 1.05, .42, (.1, -.8), .72))
 
 # ---------- Salig Boble: liten, rund og med løse skjermer ----------
 def bobla(skilt):
@@ -147,7 +155,7 @@ def bobla(skilt):
         xs = np.linspace(0, .78, 16); D += [rør([(x, y, z0 + e * (.035 - .16 * x ** 3)) for x in xs], .038, *KROM, flat=.45), kule((.78, y, z0 + e * -.05), (.02, .037, .035), *KROM), kule((.3, y + .01, z0 + e * .045), (.024, .075, .025), *KROM, e=.7), kule((.34, y, z0 - e * .12), (.02, .02, .12), *SVART)]
     D += [kule((X(.84, -.27) + .018, .84, -.27), (.012, .012, .065), *KROM, e=.6), kule((.83, 1.04, .74), (.028, .06, .07), *KROM), rør([(.66, .96, .76), (.74, .98, .75), (.81, 1.03, .745)], .009, *KROM, m=6)]
     D += [kule((.17, .30, -1.93), (.025, .025, .09), *KROM), rør([(.12, 1.0, .885), (.3, 1.13, .74)], .006, *SVART, m=5), kule((.0, .93, 1.0), (.0001, .0001, .0001), *SVART, m=(3, 2))]
-    return ferdig(F, mal, D, skilt, 'BO 1974', (.44, .76, .02))
+    return ferdig(F, mal, D, skilt, 'BO 1974', (.44, .76, .02), (.6, -1.1, .66, .5, (-.1, -.75), .55))
 
 # ---------- Frelsevogn: folkevognbuss i to farger ----------
 def frelsevogn(skilt):
@@ -183,7 +191,7 @@ def frelsevogn(skilt):
     D += [rør([(.12, 1.18, Z(.12, 1.18) + .012), (.42, 1.33, Z(.42, 1.33) + .012)], .006, *SVART, m=5)]
     for z in (.95, -.05, -1.05): D += [rør([(x, 2.045 + .01 * (1 - x), z) for x in np.linspace(0, .62, 4)], .014, *KROM, m=6), rør([(.62, 2.05, z), (.68, 1.99, z), (.70, 1.9, z)], .012, *KROM, m=6)] # takstativ
     D += [rør([(x, 2.065, z) for z in np.linspace(-1.15, 1.05, 4)], .012, *KROM, m=6) for x in (.15, .4, .62)]
-    return ferdig(F, mal, D, skilt, 'FV 3160', (.62, .66, .02))
+    return ferdig(F, mal, D, skilt, 'FV 3160', (.62, .66, .02), (.75, -2.0, 1.9, .86, (1.1, .1, -.9), .76))
 
 # ---------- Vår egen front og hekk på de åpne modellene ----------
 def stråle(tri, e): # hvor langt ut flaten går i (x, y), forover (e=1) eller bakover (e=-1)

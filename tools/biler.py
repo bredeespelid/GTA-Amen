@@ -167,7 +167,8 @@ def hent(t):
     return Q, A, hjul, S.get('n', 22000)
 
 def vev(Q): # slår sammen like hjørner
-    a = np.hstack([np.vstack([q[k] for q in Q]) for k in ('v', 'n', 'uv', 'c', 'k', 's')]); key = np.round(a * np.array([2000] * 3 + [40] * 3 + [2048] * 2 + [255] * 4 + [60] * 4 + [1])).astype(np.int32)
+    a = np.hstack([np.vstack([q[k] for q in Q]) for k in ('v', 'n', 'uv', 'c', 'k', 's')]) + 0.; # + 0. gjør -0 til 0, ellers sprekker bilen på midten
+    key = np.round(a * np.array([2000] * 3 + [40] * 3 + [2048] * 2 + [255] * 4 + [60] * 4 + [1])).astype(np.int32)
     _, i, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); return a[i], inv.ravel().astype(np.uint32)
 def kutt(a, ix, mål, feil=.02):
     d = np.zeros(len(ix), np.uint32); tri = a[ix].reshape(-1, 3, a.shape[1]); 
