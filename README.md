@@ -142,4 +142,4 @@ Et nytt oppdrag er en generatorfunksjon i `MISSIONS`, der `yield*` venter på at
 
 Dette er en parodi. Den er ikke tilknyttet, godkjent av eller laget med materiale fra Rockstar Games, Take-Two eller noe kirkesamfunn. Alle modeller, teksturer og lyder lages av koden. Melodiene (Amazing Grace, When the Saints, Glade jul) er falt i det fri.
 
-[Three.js](https://threejs.org) er MIT-lisensiert. Skriftene Anton og Barlow Condensed har SIL Open Font License. De myke skyggene på høy grafikk er laget med [N8AO](https://github.com/N8python/n8ao) (CC0). Lisensene ligger i `vendor/`. Instrumentene er fra [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (CC0), se `musikk/`.
+[Three.js](https://threejs.org) er MIT-lisensiert. Skriftene Anton og Barlow Condensed har SIL Open Font License. De myke skyggene på høy grafikk er laget med [N8AO](https://github.com/N8python/n8ao) (CC0). Lisensene ligger i `vendor/`. Instrumentene er fra [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (CC0), se `musikk/`. Asfalt, fortau, snø, tegl, puss og gress er fra [Poly Haven](https://polyhaven.com) (CC0), se `tekstur/`.

@@ -183,7 +183,7 @@ function facade(kind) {
       }
     }
   };
-  return fx(new THREE.MeshLambertMaterial({ vertexColors: true, map: canvasTex(S, S, draw(false), true), emissiveMap: canvasTex(S, S, draw(true), true), emissive: 0xffffff }), { win: office ? 1 : 4 });
+  return fx(new THREE.MeshLambertMaterial({ vertexColors: true, map: canvasTex(S, S, draw(false), true), emissiveMap: canvasTex(S, S, draw(true), true), emissive: 0xffffff }), { win: office ? 1 : 4, det: 1 });
 }
 const nightMats = [];
 const flat = (o = {}) => snowy(new THREE.MeshLambertMaterial({ vertexColors: true, ...o }), 0.95);
@@ -427,7 +427,7 @@ export function buildWorld() {
   const winMat = fx(new THREE.MeshLambertMaterial({ map: canvasTex(256, 96, winDraw(false)), emissiveMap: canvasTex(256, 96, winDraw(true)), emissive: 0xffffff }), { win: 2 });
   const white = canvasTex(4, 4, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 4, 4); }, true), shopMat = fx(new THREE.MeshLambertMaterial({ map: white, emissiveMap: white, emissive: 0xffffff }), { win: 3 });
   const put = (m, mirror) => { m = tiles(m); if (mirror) m.userData.mirror = mirror; m.matrixAutoUpdate = false; scene.add(m); return m; }, L = (o) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
-  put(road.mesh(fx(L(), { snow: 0.9, ground: 1 }), false)); put(ground.mesh(fx(L(), { snow: 0.97, ground: 2 }), false)); put(solid.mesh(flat()), 1); put(wood.mesh(flat({ map: clad })), 1); put(office.mesh(facade('office')), 1); put(apt.mesh(facade('apt')), 1); put(win.mesh(winMat, false), 1); put(shop.mesh(shopMat, false), 1);
+  put(road.mesh(fx(L(), { snow: 0.9, ground: 1 }), false)); put(ground.mesh(fx(L(), { snow: 0.97, ground: 2 }), false)); put(solid.mesh(fx(flat(), { det: 1 })), 1); put(wood.mesh(flat({ map: clad })), 1); put(office.mesh(facade('office')), 1); put(apt.mesh(facade('apt')), 1); put(win.mesh(winMat, false), 1); put(shop.mesh(shopMat, false), 1);
   put(paint.mesh(fx(L({ polygonOffset: true, polygonOffsetFactor: -2 }), { snow: 0.94, ground: 1 }), false)); G.snowCap = put(snowG.mesh(L(), false), 1); G.snowCap.matrixAutoUpdate = true; G.snowCap.traverse((o) => { if (o.material) o.material.color.setRGB(0.74, 0.8, 0.9); });
   G.neonMat = new THREE.MeshBasicMaterial({ vertexColors: true }); put(neon.mesh(G.neonMat, false), 1);
 

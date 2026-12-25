@@ -28,6 +28,7 @@ import { initFx, updateFx, fxQuality } from './fx.js';
 import { initActivities, updateActivities, side } from './activities.js';
 import { initOrgan, updateOrgan, organ, chart, press, HYMNS } from './organ.js';
 import { updateMissions, missionInfo, abortMission, unlocks, MISSIONS, startMission, initOffer, checkpoint } from './missions.js';
+import { loadDetail } from './shade.js';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), canvas = $('game');
 let composer, plain, ao = null, aoLoad = null, bloom, head, flash, slow = 0, frames = 0, fpsT = 0;
@@ -39,7 +40,7 @@ function applyQuality() {
   const Q = quality(), r = G.renderer; r.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); r.setSize(innerWidth, innerHeight); composer.setPixelRatio(r.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
   if (!Q.mirror || (level !== null && level !== Q)) freeMirror(); skyQuality(Q); fxQuality(Q, r.domElement.height); G.sun.shadow.needsUpdate = true;
   // Nye shadere trengs bare når lv endres. De byttes noen få om gangen (swap), så spillet ikke hakker.
-  if (level && level.lv !== Q.lv) { const set = new Set(); G.scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (!m.isShaderMaterial) set.add(m); }); swap = [...set]; } level = Q; bloom.enabled = Q.bloom; shade(Q);
+  if (level && level.lv !== Q.lv) { const set = new Set(); G.scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (!m.isShaderMaterial) set.add(m); }); swap = [...set]; } level = Q; bloom.enabled = Q.bloom; shade(Q); loadDetail();
 }
 // Myke skygger i kroker og under ting (N8AO). Hentes bare på høy og ultra, og tar over for det vanlige tegnepasset.
 function shade(Q) {
