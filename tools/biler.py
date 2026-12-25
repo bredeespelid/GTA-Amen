@@ -195,7 +195,7 @@ def lag(t):
     print(t); Q, A, hjul, mål = KODE[t]() if t in KODE else hent(t); ut = [q for q in Q if q['role'] != 'glass']; gl = [q for q in Q if q['role'] == 'glass']
     # høydeprofil midt på og ute på siden, til striper, vinger og pynt
     al = [q for q in Q if q['role'] in ('paint', 'mirk', 'glass', *(['trim'] if t == 'buss' else []))]; tri = np.vstack([q['v'] for q in al]).reshape(-1, 3, 3); g = np.random.default_rng(1).random((24, 3)); g = -np.log(g); g /= g.sum(1, keepdims=True); pk = np.einsum('kc,tcx->tkx', g, tri).reshape(-1, 3); h = T[t][0] / 2; st = np.linspace(-h, h, 41)
-    def prof(lo, hi): r = [pk[(np.abs(pk[:, 2] - z) < .09) & (np.abs(pk[:, 0]) >= lo) & (np.abs(pk[:, 0]) < hi)][:, 1] for z in st]; return [round(float(x.max()), 3) if len(x) else 0 for x in r]
+    def prof(lo, hi): r = [pk[(np.abs(pk[:, 2] - z) < .09) & (np.abs(pk[:, 0]) >= lo) & (np.abs(pk[:, 0]) < hi)][:, 1] for z in st]; r = np.array([x.max() if len(x) else 0 for x in r]); v = lambda f, r: np.array([f(r[max(0, i - 3):i + 4]) for i in range(41)]); return [round(float(x), 3) for x in np.maximum(r, v(np.min, v(np.max, r)))] # hull i takstriper tettes
     meta = dict(hjul=hjul, topp=prof(0, .25), side=prof(.45, .7)); lys = np.vstack([q['v'][q['k'][:, 1] > .5] for q in Q] + [np.zeros((0, 3))]); lys = lys[lys[:, 2] > h * .7]; meta['lampe'] = round(float(np.median(lys[:, 1])), 3) if len(lys) else None
     a, i = vev(ut); a, i = kutt(a, i, mål); b, k = vev(gl) if gl else (None, None); D = [('kropp', *orden(a, i))]
     if gl: b, k = kutt(b, k, 1400); D.append(('glass', *orden(b, k)))
@@ -204,7 +204,12 @@ def lag(t):
     F = [q for q in Q if q['role'] != 'int']
     for q in F:
         if q['role'] == 'glass': q['c'] = np.tile([*np.sqrt(COL['mirk']), 1], (len(q['v']), 1)); q['k'] = np.tile(ROLE['mirk'], (len(q['v']), 1)).astype(float)
-    c, l = vev(F); c, l = kutt(c, l, 2600, .2); c, l = (c, l) if len(l) < 10500 else grov(c, l, 3000); g2 = skriv([('kropp', *orden(c, l))], meta)
+    # karosseri, lister og lykter forenkles hver for seg, ellers er lyktene og skiltet det første som forsvinner
+    def enkel(R, mål):
+        if not R: return None
+        c, l = vev(R); c, l = kutt(c, l, mål, .2); return (c, l) if len(l) < mål * 4 else grov(c, l, mål)
+    lykt = lambda q: q['k'][:, 1].max() > .02; hud = lambda q: q['role'] in ('paint', 'mirk', 'glass') and not lykt(q); G = [g for g in (enkel([q for q in F if hud(q)], 1500), enkel([q for q in F if not hud(q) and not lykt(q)], 700), enkel([q for q in F if lykt(q)], 450)) if g]
+    c = np.vstack([g[0] for g in G]); l = np.concatenate([g[1] + sum(len(h[0]) for h in G[:i]) for i, g in enumerate(G)]).astype(np.uint32); g2 = skriv([('kropp', *orden(c, l))], meta)
     def webp(A, q): f = io.BytesIO(); A.save(f, 'webp', quality=q, alpha_quality=80, method=6, exact=True); return f.getvalue()
     b1 = webp(A, 84); l3 = (A.width // 3, A.height // 3); b2 = webp(Image.merge('RGBA', [k.resize(l3, Image.LANCZOS) for k in A.split()]) if A.width > 600 else A, 78) # kanal for kanal, ellers forsvinner fargen der det ikke er lakk
     print(f'   nær {len(i) // 3}+{len(k) // 3 if gl else 0} trekanter {len(g1) // 1024} kB, fjern {len(l) // 3} trekanter {len(g2) // 1024} kB, bilde {len(b1) // 1024}+{len(b2) // 1024} kB', meta['lampe']); return g1, b1, g2, b2

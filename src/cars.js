@@ -36,7 +36,7 @@ export function initCars() {
   const hg = hub.build(), h2 = hg.clone().rotateY(Math.PI);
   hubs = new Batch(mergeGeometries([hg, h2]), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 260, false);
   for (const k in TYPES) { const T = TYPES[k]; T.id = k; T.r ??= 0.36; T.wb = T.L * 0.29; models[k] = model(T); }
-  initHjul();
+  initHjul(); initFolk();
 }
 const extrude = (pts, w, bev, arcs) => {
   const s = new THREE.Shape(); s.moveTo(...pts[0]); pts.slice(1).forEach((p) => (p.length === 4 ? s.quadraticCurveTo(...p) : s.lineTo(...p)));
@@ -82,7 +82,7 @@ export function makeCar(type, x, z, h, o = {}) {
   const add = (geo, mat, s) => { const q = new THREE.Mesh(geo, mat); q.castShadow = s; q.receiveShadow = s; g.add(q); };
   add(m.paint, paintMat(T, color), true); add(m.glass, glassMat, true); add(m.trim, trimMat, false); add(m.light, lightMat, false);
   const c = { T, type, g, color, x, z, y: groundH(x, z), h, vx: 0, vz: 0, vy: 0, yaw: 0, steer: 0, spin: 0, hp: 100, driver: null, ai: null, pitch: 0, roll: 0, grounded: true, air: 0, stuck: 0, thr: 0, brk: 0, str: 0, hand: false, ...o };
-  if (T.siren) { c.sir = [0xb06cff, 0xffffff].map((k, i) => { const q = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.24), new THREE.MeshBasicMaterial({ color: k })); q.position.set(i ? 0.3 : -0.3, T.H + 0.14, -0.1); g.add(q); return q; }); }
+  if (T.siren) { c.sir = [0xb06cff, 0xffffff].map((k, i) => { const q = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.13, 0.24, 3, 0.05), new THREE.MeshBasicMaterial({ color: k })); q.position.set(i ? 0.3 : -0.3, T.H + 0.14, -0.1); g.add(q); return q; }); }
   c.enkel = g.children.slice(0, 4); if (o.mod) setMod(c, o.mod); g.rotation.order = 'YXZ'; g.userData.mirror = 1; G.scene.add(g); G.cars.push(c); sync(c); return c;
 }
 // ---------- Ombygde biler ----------
@@ -142,6 +142,18 @@ function modeller(c, ute) { // ute: bilen står utstilt
   const T = c.T, lett = modell(c.type, 0, pynt(T)); if (!lett) return; const hi = quality().lv > 0, k = Math.tan((G.camera.fov / 2) * 0.01745) / 0.6; cp.set(c.x, c.y, c.z); const d = cp.distanceTo(G.camera.position) * k, vil = hi && (ute || d < (c.nær ? 30 : 25)), full = hi && (ute || d < 40) ? modell(c.type, 1, pynt(T)) : null, nær = vil && !!full;
   if (!c.kar) { for (const q of c.enkel) c.g.remove(q); const ny = (m, s) => { const q = new THREE.Mesh(lett.kropp, m); q.castShadow = s; q.receiveShadow = true; c.g.add(q); return q; }; c.kar = ny(null, true); c.rute = ny(rute(), false); c.rute.visible = false; c.nær = null; c.lk = null; if (c.sir) c.sir.forEach((q) => (q.position.y = høyde(T, -0.1) + 0.12)); if (c.mod) setMod(c, c.mod); }
   if (c.nær !== nær || c.lk !== hi) { c.nær = nær; c.lk = hi; const m = nær ? full : lett; c.kar.geometry = m.kropp; c.kar.material = lakkMat(m.map, c.color, c.mod?.fin, c.mod?.stripe, T.metal); c.rute.visible = nær && !!full.glass; if (c.rute.visible) c.rute.geometry = full.glass; }
+}
+// Folk i bilene, sett gjennom rutene: overkropp og armer, hode og hender, og hår. Ett tegnekall for hver del, for alle biler.
+let sitte; const SKJORTE = [0x6a3a3a, 0x3a5a7a, 0x4a6a4a, 0xb8a888, 0x33363e, 0x8a5a86], HUD = [0xeabb96, 0xd9a077, 0x9a6844, 0xe3ab82], HÅR = [0x2a1a14, 0x6a4426, 0xb8803a, 0x9a9690, 0x17120f], farge = new THREE.Color();
+function initFolk() {
+  const slå = (L) => mergeGeometries(L.map((g) => { g.deleteAttribute('uv'); return g; })), arm = (s) => [new THREE.CapsuleGeometry(0.055, 0.2, 3, 8).rotateX(0.55).translate(s * 0.23, 0.36, 0.06), new THREE.CapsuleGeometry(0.045, 0.2, 3, 8).rotateX(1.25).rotateY(-s * 0.35).translate(s * 0.2, 0.27, 0.26)];
+  const del = [[new THREE.CapsuleGeometry(0.17, 0.26, 4, 12).scale(1.12, 1, 0.72).rotateX(-0.12).translate(0, 0.3, 0), ...arm(1), ...arm(-1)], [new THREE.SphereGeometry(0.105, 14, 10).scale(0.9, 1.18, 1).translate(0, 0.72, 0.02), new THREE.CylinderGeometry(0.052, 0.06, 0.12, 8).translate(0, 0.59, -0.01), new THREE.SphereGeometry(0.045, 8, 6).translate(0.15, 0.32, 0.38), new THREE.SphereGeometry(0.045, 8, 6).translate(-0.15, 0.32, 0.38)], [new THREE.SphereGeometry(0.115, 14, 8, 0, 6.2832, 0, 1.75).scale(0.95, 1.15, 1.02).rotateX(-0.45).translate(0, 0.745, -0.005)]];
+  sitte = del.map((L) => new Batch(slå(L), new THREE.MeshLambertMaterial({ color: 0xffffff }), 48, false));
+}
+function folk(c) {
+  if (!c.driver || !c.rute.visible) return; const T = c.T, S0 = T.mål.side; T.tak ??= (() => { let i = 40; while (i > 0 && S0[i] < T.H - 0.13) i--; return (i / 40 - 0.5) * T.L; })();
+  const duo = c.driver === 'player' && G.duo?.length ? [G.player, ...G.duo.filter((q) => q !== G.player && q.car === c)] : [null]; c.frø ??= Math.floor(Math.random() * 1e4); const y = T.H - 0.98, z = T.tak - (T.L > 6 ? 0.75 : 0.42);
+  duo.forEach((p, i) => { const l = p?.look || (c.driver === 'verge' ? LOOKS.verge : null), f = c.frø; W.makeTranslation(i ? -0.38 : T.L > 6 ? 0.62 : 0.38, y, z); M.multiplyMatrices(c.g.matrixWorld, W); [l?.jacket ?? l?.shirt ?? SKJORTE[f % 6], l?.skin ?? HUD[f % 4], l?.hat ?? l?.hair ?? HÅR[f % 5]].forEach((k, j) => sitte[j].add(M, farge.set(k))); });
 }
 export function removeCar(c) { c.gone = true; G.scene.remove(c.g); if (c.sir) c.sir.forEach((s) => { s.geometry.dispose(); s.material.dispose(); }); const i = G.cars.indexOf(c); if (i >= 0) G.cars.splice(i, 1); }
 function sync(c) { c.g.position.set(c.x, c.y, c.z); c.g.rotation.set(c.pitch, c.h, c.roll); }
@@ -281,10 +293,10 @@ const M = new THREE.Matrix4(), W = new THREE.Matrix4(), S = new THREE.Matrix4(),
 export function renderCars() {
   for (const c of show.length ? [...G.cars, ...show] : G.cars) {
     sync(c); if (c.rail) continue; modeller(c, !!show.length && show.includes(c)); c.g.updateMatrixWorld(); const T = c.T;
-    if (c.nær) { const h = T.mål.hjul, F = felg(c.type), w = F[2] * h.r; for (const sx of [-1, 1]) for (const f of [1, 0]) { E.set(c.spin * (T.r / h.r), f ? -c.steer : 0, 0, 'YXZ'); W.makeRotationFromEuler(E); W.setPosition(sx * (Math.min(h.x, T.W / 2 + 0.02) - w), h.r, f ? h.f : h.b); M.multiplyMatrices(c.g.matrixWorld, W); if (sx < 0) M.multiply(snu); M.multiply(S.makeScale(h.r, h.r, h.r)); F[0].add(M, white); F[1].add(M, c.rimC || white); } continue; }
+    if (c.nær) { folk(c); const h = T.mål.hjul, F = felg(c.type), w = F[2] * h.r; for (const sx of [-1, 1]) for (const f of [1, 0]) { E.set(c.spin * (T.r / h.r), f ? -c.steer : 0, 0, 'YXZ'); W.makeRotationFromEuler(E); W.setPosition(sx * (Math.min(h.x, T.W / 2 + 0.02) - w), h.r, f ? h.f : h.b); M.multiplyMatrices(c.g.matrixWorld, W); if (sx < 0) M.multiply(snu); M.multiply(S.makeScale(h.r, h.r, h.r)); F[0].add(M, white); F[1].add(M, c.rimC || white); } continue; }
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { E.set(c.spin, sz > 0 ? -c.steer : 0, 0, 'YXZ'); W.makeRotationFromEuler(E); const h = c.kar && T.mål.hjul, r = h ? h.r : T.r; W.setPosition(sx * (T.W / 2 - 0.13), r, h ? (sz > 0 ? h.f : h.b) : sz * T.wb); M.multiplyMatrices(c.g.matrixWorld, W); M.multiply(S.makeScale(1, r, r)); wheels.add(M, white); hubs.add(M, c.rimC || white); }
   }
-  wheels.flush(); hubs.flush(); flushHjul(); lysU.value = 0.12 + (G.night || 0) * 2.6;
+  wheels.flush(); hubs.flush(); flushHjul(); sitte.forEach((b) => b.flush()); lysU.value = G.inside ? 0.45 : 0.12 + (G.night || 0) * 2.6;
   lightMat.color.setScalar(0.75 + (G.night || 0) * 2.6);
 }
 export function nearestCar(p, r) { let b = null, bd = r; for (const c of G.cars) { if (c.rail) continue; const s = Math.sin(c.h), k = Math.cos(c.h), dx = p.x - c.x, dz = p.z - c.z, f = Math.max(0, Math.abs(dx * s + dz * k) - c.T.L / 2), l = Math.max(0, Math.abs(dx * k - dz * s) - c.T.W / 2), d = Math.hypot(f, l); if (d < bd && Math.abs(c.y - p.y) < 2) { bd = d; b = c; } } return b; }

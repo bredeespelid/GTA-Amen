@@ -36,8 +36,13 @@ export const bilerKlare = () => [...lager].filter(([, f]) => f.klar).map(([k]) =
 // aC er fargen (roten av den) og gjennomsiktighet, aK er lakk, lys, ruhet og metall, aU er 0 inne i bilen. Alfa i bildet sier hvor det er lakk.
 // Himmelen speiles over byens silhuett. Under den er det mørk asfalt, og det er skillet mellom dem som får lakken til å se blank ut.
 const HIMMEL = `#include <lights_fragment_maps>
+  if(uOut<.5){ reflectedLight.directDiffuse*=.4; reflectedLight.directSpecular*=.4; // lampene inne står tett på bilen
+  #ifdef USE_CLEARCOAT
+    clearcoatSpecularDirect*=.4;
+  #endif
+  }
   #ifdef USE_ENVMAP
-  { vec3 rW=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix); float by=uOut>.5?.03+.2*pow(texture2D(uNoise,vec2(atan(rW.z,rW.x)*.32,.37)).r,2.):0., m=mix(uOut>.5?mix(.16,.42,metalnessFactor):.4,1.,smoothstep(by-.05-material.roughness*.5,by+.03+material.roughness*.5,rW.y)); radiance*=m;
+  { vec3 rW=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix); float by=uOut>.5?.03+.2*pow(texture2D(uNoise,vec2(atan(rW.z,rW.x)*.32,.37)).r,2.):0., m=mix(uOut>.5?mix(.16,.42,metalnessFactor):.12,uOut>.5?1.:.36,smoothstep(by-.05-material.roughness*.5,by+.03+material.roughness*.5,rW.y)); radiance*=m;
   #ifdef USE_CLEARCOAT
     clearcoatRadiance*=m*2.2;
   #endif
@@ -53,7 +58,7 @@ function lakk(m, U, glass) {
         float bP=vK.x*diffuseColor.a; vec3 lk=uPaint; ${glass ? '' : 'float ax=abs(vO.x); lk=mix(lk,uStripe.rgb,uStripe.a*smoothstep(.108,.112,ax)*smoothstep(.292,.288,ax));'} diffuseColor.rgb*=mix(vC.rgb*vC.rgb,lk,bP); diffuseColor.a=${glass ? 'vC.a' : '1.'};`)
       .replace('uSnow*uSnA*s', 'uSnow*uSnA*s*vU')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(vK.z,uFin.x,bP),.9,gSnow);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mix(vK.w,uFin.y,bP)*(1.-gSnow);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(vK.y*uLys);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(vK.y*uLys*(abs(vK.y-.9)<.03?2.4:1.));')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n #ifdef USE_CLEARCOAT\n material.clearcoat*=bP*(1.-gSnow);\n #endif').replace('#include <lights_fragment_maps>', HIMMEL);
     if (glass) f = f.replace('#include <opaque_fragment>', '{ float fr=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.); diffuseColor.a=clamp(max(diffuseColor.a+fr*.45,gSnow)+dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(.3)),0.,1.); }\n#include <opaque_fragment>');
     s.fragmentShader = f;
