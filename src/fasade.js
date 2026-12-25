@@ -17,10 +17,11 @@ const APT = [[0, 'puss', null, 1], [0, 'tegl', 0xa4705f, 0], [0, 'puss', null, 0
 const OFF = [[4, 'betong', null], [5, 'morktegl', 0x8a5c4c], [6, 'fliser', null], [5, 'kvader', null], [4, 'fliser', null], [6, 'betong', null], [5, 'gultegl', 0xc4ab8c]];
 // Kalles av world.js før huset bygges. Gir [vindusstil og balkonger per side] til shaderen, overflaten og fargen.
 export function velg(t) {
-  const T = t.apt ? APT : OFF, r = rnd(t.x, t.z), [st, lay, c, balk] = t.look || T[Math.floor(r * T.length)], ph = balk ? Math.floor(rnd(t.x, t.z, 1) * 4) : 7;
-  const shop = [0, 1, 2, 3].map((f) => !!t.gate?.includes(f) && st !== 6 && rnd(t.x, t.z, 5) < 0.75); // face: 0 +z, 1 +x, 2 −z, 3 −x
-  Object.assign(t, { st, ph, shop, lay: L[lay], col: c ?? t.col, own: c !== null }); list.hus.push(t);
-  return { lay: L[lay], col: t.col, win: [st, ...[0, 2, 1, 3].map((f) => ph + (shop[f] ? 8 : 0))] };
+  const T = t.apt ? APT : OFF, r = rnd(t.x, t.z), [st, lay, c, balk] = t.look || T[Math.floor(r * T.length)], ph = t.ph ?? (balk ? Math.floor(rnd(t.x, t.z, 1) * 4) : 7), hjem = t.x > -121 && t.x < -120 && t.z > 48 && t.z < 49; // Kollektivet er bolig, ikke butikk
+ 
+  const shop = [0, 1, 2, 3].map((f) => !!!hjem && t.gate?.includes(f) && st !== 6 && rnd(t.x, t.z, 5) < 0.75); // face: 0 +z, 1 +x, 2 −z, 3 −x
+  Object.assign(t, { st, ph, shop, lay: L[lay], col: c ?? t.col, own: c !== null, dor: hjem ? false : t.dor }); list.hus.push(t);
+  return { lay: L[lay], col: t.col, win: [st, ...[0, 2, 1, 3].map((f) => (!t.balk || t.balk.includes(f) ? ph : 7) + (shop[f] ? 8 : 0))] };
 }
 export const tre = (t) => { list.tre.push(t); return L[t.lay || (rnd(t.x, t.z, 2) < 0.55 ? 'panel' : 'spiler')]; };
 export const vindu = (...a) => list.vindu.push(a); // x, y, z, side, bredde, høyde, stil, veggfarge
@@ -58,7 +59,7 @@ function hus(t) {
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
       const u = -B / 2 + (i + 0.5) * cw, yc = base + (j + 0.5) * ch;
       if (j === 0 && (shop[f] || i === inn)) continue;
-      if (j > 0 && i % 4 === ph) { // balkong
+      if (j > 0 && i % 4 === ph && (!t.balk || t.balk.includes(f))) { // balkong
         const y = base + j * ch - 0.06, W = Math.min(cw - 0.35, 2.75), D = klassisk ? 0.95 : 1.25; F.b(u, y, 0, W, 0.16, D, klassisk ? trim : 0xb4b6b6, { lay: L.grovpuss, stor: true }); const o = { lay: L.puss, stor: true };
         if (klassisk) { F.b(u, y + 1.12, D - 0.07, W, 0.06, 0.06, SVART, o); for (const s of [-1, 1]) { F.b(u + s * (W / 2 - 0.03), y + 1.12, 0, 0.06, 0.06, D, SVART, o); F.b(u + s * W * 0.32, y - 0.3, 0, 0.14, 0.32, 0.5, trim); for (let k = 0; k < 4; k++) F.b(u + s * (W / 2 - 0.03), y + 0.16, 0.12 + k * 0.23, 0.025, 0.98, 0.025, SVART); } for (let k = 0; k < 13; k++) F.b(u - W / 2 + 0.05 + (k * (W - 0.1)) / 12, y + 0.16, D - 0.055, 0.025, 0.98, 0.025, SVART); } else {
           F.b(u, y + 0.1, D - 0.05, W, 0.92, 0.05, bk, { lay: st === 2 ? L.puss : L.spiler, stor: true }); F.b(u, y + 1.07, D - 0.07, W + 0.02, 0.05, 0.08, 0x8a9096, o); for (const s of [-1, 1]) { F.b(u + s * (W / 2 - 0.025), y + 0.1, 0, 0.05, 0.92, D - 0.05, bk, { lay: st === 2 ? L.puss : L.spiler, stor: true }); F.b(u + s * (W / 2 - 0.03), y + 1.07, 0, 0.06, 0.05, D, 0x8a9096, o); } }
@@ -79,7 +80,7 @@ function hus(t) {
       const u = -B / 2 + (i + 0.5) * cw; F.b(u - cw / 2, base, 0, 0.4, ch - 0.12, 0.14, mix(col, 0x1c1c20, 0.72)); if (i === n - 1) F.b(B / 2, base, 0, 0.4, ch - 0.12, 0.14, mix(col, 0x1c1c20, 0.72));
       const k = Math.floor(i / 2), last = i % 2 || i === n - 1, two = i % 2 ? 2 : 1, c = FARGE[Math.floor(rnd(x + k, z + f, 20) * 8)]; F.b(u, base + SMUG - 0.06, 0, cw - 0.4, 0.07, 0.16, 0x3a3e44); F.b(u, base + 0.05, 0, cw - 0.4, SMUG - 0.1, 0.06, c, { lay: L.fliser });
       if (last) { const uc = u - (two - 1) * cw * 0.5, W = two * cw - 0.45, id = Math.floor(rnd(x + k * 3, z + f * 5, 21) * NAVN.length), [sx, sz] = F.at(uc, 0.19); F.b(uc, base + ch - 0.62, 0, W, 0.58, 0.17, 0x26282c); if (!hits(sx, base + ch - 0.4, sz, 1.6, 0.3, 1.6)) signs.push([sx, base + ch - 0.56, sz, f, Math.min(W - 0.16, 4.2), 0.46, id]);
-        if (rnd(x + k, z + f, 22) < 0.7) for (let q = 0, N = Math.round(W / 0.55); q < N; q++) { const a = uc - W / 2 + ((q + 0.5) * W) / N, cc = q % 2 ? 0xf0eadc : FARGE[id % 8]; F.b(a, base + ch - 0.98, 0.02, W / N, 0.035, 1.2, cc, { tilt: 0.42, stor: true }); F.b(a, base + ch - 1.42, 1.1, W / N, 0.2, 0.025, cc); } }
+        { const [ax, az] = F.at(uc, 0.7), sd = f % 2; if (rnd(x + k, z + f, 22) < 0.7 && !hits(ax, base + ch - 1, az, sd ? 0.7 : W / 2, 0.5, sd ? W / 2 : 0.7)) for (let q = 0, N = Math.round(W / 0.55); q < N; q++) { const a = uc - W / 2 + ((q + 0.5) * W) / N, cc = q % 2 ? 0xf0eadc : FARGE[id % 8]; F.b(a, base + ch - 0.98, 0.02, W / N, 0.035, 1.2, cc, { tilt: 0.42, stor: true }); F.b(a, base + ch - 1.42, 1.1, W / N, 0.2, 0.025, cc); } } }
     }
     if (inn >= 0) inngang(F, -B / 2 + (inn + 0.5) * cw, base, st, trim, col, r);
   });
