@@ -16,7 +16,7 @@ Du er **Jonas** og **Lydia** i fjordbyen **Nådevik**. Eiendomshaien Magnus Mamm
 | Taxioppdrag | Pilegrimstaxi |
 | Bilverksted | Håndspåleggelse, eller Sirkel Nåde |
 
-Innhold: 12 oppdrag, 8 bilmodeller, 4 våpen, 4 radiokanaler, 24 gullsalmebøker, hopp, butikker, døgnrytme med nordlys, sol, regn og snø. Spillet lagres i nettleseren.
+Innhold: 12 oppdrag, 8 bilmodeller, 4 nådegaver, 4 radiokanaler, 24 gullsalmebøker, hopp, butikker, døgnrytme med nordlys, sol, regn og snø. Spillet lagres i nettleseren.
 
 ## Bibelhistorier
 
@@ -24,7 +24,7 @@ Sju sideoppdrag lar deg gå inn i boka og spille fortellingen selv: David og Gol
 
 ## Oppdrag og bygninger
 
-Oppdrag er frivillige. Still deg i den rosa markøren, trykk E, og velg **Godta** eller **Avslå**. Fullførte oppdrag kan spilles om igjen for halv belønning. Mislykkes et oppdrag, kan du prøve igjen fra siste sjekkpunkt.
+Du kan gjøre hva du vil fra første stund. Oppdrag er frivillige, og ingen rute tvinges på deg. Still deg i den rosa markøren, trykk E, og velg **Godta** eller **Avslå**. Fullførte oppdrag kan spilles om igjen for halv belønning. Mislykkes et oppdrag, kan du prøve igjen fra siste sjekkpunkt.
 
 Trykk på kartet (M) for å merke et sted du vil til. Merket og ruta er grønne, oppdragene er rosa. Makkeren kan også kjøre deg dit.
 
@@ -72,7 +72,7 @@ Slås på fra forsiden eller i innstillingene. Folk hopper alltid unna biler, du
 |---|---|
 | WASD / piler | Gå eller kjør |
 | Mus, venstre knapp | Se, velsign |
-| 1–4 / musehjul | Bytt våpen |
+| 1–4 / musehjul | Bytt nådegave |
 | F | Inn og ut av bil |
 | Mellomrom | Hopp / håndbrekk |
 | Shift | Spring, eller nitro i bil (også N) |
@@ -110,7 +110,7 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/world.js` | Byen, terreng, kollisjon, kart |
 | `src/cars.js` | Bilmodeller, kjørefysikk, trafikk |
 | `src/people.js` | Figurer, fotgjengere, kirkeverger, velsignelse |
-| `src/player.js` | Spiller, våpen, kamera, synd |
+| `src/player.js` | Spiller, nådegaver, kamera, synd |
 | `src/missions.js` | Oppdrag, dialog, taxi, samleobjekter |
 | `src/activities.js`, `side.js`, `waffles.js`, `race.js`, `fishing.js` | Sideaktivitetene |
 | `src/story.js`, `cutscene.js`, `scenes.js` | Historien: meldinger, filmmotor og scener |

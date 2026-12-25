@@ -41,7 +41,7 @@ function drawPrompt() {
   }
   if (want.title) { const h = document.createElement('p'); h.textContent = want.title; e.append(h); } want.list.forEach((o, i) => button(o.label, o.sub, i + 1, () => { chosen = o.label; }, o.off));
 }
-// Talltastene velger blant knappene, og bytter ikke våpen så lenge de er framme.
+// Talltastene velger blant knappene, og bytter ikke nådegave så lenge de er framme.
 addEventListener('keydown', (e) => { const n = /^Digit([1-9])$/.exec(e.code); if (!n || G.mode !== 'play' || !want?.list) return; e.stopImmediatePropagation(); const o = want.list[n[1] - 1]; if (o && !e.repeat) chosen = o.label; }, true);
 
 const v = new THREE.Vector3(), set = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
@@ -106,7 +106,7 @@ export function initBigMap(cv) {
 function tapMap(cv, e) {
   const r = cv.getBoundingClientRect(), s = view.s, x = e.clientX - r.left, y = e.clientY - r.top, W = r.width, H = r.height, at = (p) => [W / 2 + (p.x - view.x) * s, H / 2 + (p.z - view.z) * s], p = G.save.pin;
   if (p) { const [a, b] = at(p); if (Math.abs(x - a) < 16 && y < b + 10 && y > b - 36) { setPin(null); drawBigMap(cv); return; } }
-  let hit = null, m = 18; for (const q of [...PLACED(), ...SIDE]) { const [a, b] = at(q), d = Math.hypot(a - x, b - y); if (d < m) { m = d; hit = q; } } if (!hit) { const l = cv.labels?.find(({ b }) => x > b[0] && x < b[2] && y > b[1] && y < b[3]); if (l) hit = [...PLACED(), ...SIDE].find((q) => q.name === l.name); }
+  let hit = null, m = 18; for (const q of [...PLACED(), ...SIDE, ...G.markers.filter((k) => k.name)]) { const [a, b] = at(q), d = Math.hypot(a - x, b - y); if (d < m) { m = d; hit = q; } } if (!hit) { const l = cv.labels?.find(({ b }) => x > b[0] && x < b[2] && y > b[1] && y < b[3]); if (l) hit = [...PLACED(), ...SIDE].find((q) => q.name === l.name); }
   const ok = setPin(hit || { x: (x - W / 2) / s + view.x, z: (y - H / 2) / s + view.z }); drawBigMap(cv); if (!ok) $('pinhint').textContent = 'Der er det bare vann. Velg et sted på land.';
 }
 const PLACED = () => Object.values(PLACES).filter((p) => p.name);
@@ -127,6 +127,7 @@ export function drawBigMap(cv, reset) {
       used.push(b); cv.labels.push({ name: p.name, b }); g.strokeText(p.name, cx, cy); g.fillText(p.name, cx, cy); break;
     }
   }
+  for (const m of G.markers) if (m.name && m !== T) { g.beginPath(); g.arc(...at(m), 8, 0, 7); g.fillStyle = '#ff5db1'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
   if (T) { g.beginPath(); g.arc(...at(T), 8, 0, 7); g.fillStyle = '#ff5db1'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
   if (pin) pinShape(g, ...at(pin), 11);
   g.translate(...at(me())); g.rotate(Math.PI - G.focus.h); g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 6); g.lineTo(-10, 11); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke();

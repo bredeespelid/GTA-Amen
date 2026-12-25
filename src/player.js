@@ -38,7 +38,7 @@ export function leaveCar(force) {
   if (!force && Math.abs(c.f) > 11) { p.state = 'fall'; p.timer = 1.1; p.vx = c.vx * 0.7; p.vz = c.vz * 0.7; p.vy = 2; G.hurt(Math.abs(c.f)); }
 }
 
-// ---------- Våpen ----------
+// ---------- Nådegaver ----------
 function shoot(type, x, y, z, tx, ty, tz, sp, from) { const dx = tx - x, dy = ty - y, dz = tz - z, d = Math.hypot(dx, dy, dz) || 1, t = d / sp, g = type === 'boom' ? 0 : 9; shots.push({ type, x, y, z, vx: (dx / d) * sp, vy: (dy / d) * sp + (g * t) / 2, vz: (dz / d) * sp, g, life: 3, from, r: 0 }); }
 function aim(max) { // mykt sikte: nærmeste mål i kameraretningen
   const p = G.player, y = G.cam.yaw, fx = Math.sin(y), fz = Math.cos(y); let b = null, bw = 1e9;

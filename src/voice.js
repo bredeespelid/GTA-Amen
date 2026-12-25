@@ -16,6 +16,8 @@ async function fill(from) {
 function load(id) { if (!clips.has(id)) { const b = bus(); if (!b) return null; clips.set(id, file(id).then((a) => { if (!a) throw new Error(id); return b.ctx.decodeAudioData(a.slice(0)); }).catch(() => { clips.delete(id); return null; })); } return clips.get(id); }
 // Scenen som spilles og de to neste ligger ferdig pakket ut. Resten ligger som små filer.
 export function preload(scene) { const names = Object.keys(scenes), at = names.indexOf(scene), L = at < 0 ? [] : names.slice(at, at + 3).flatMap((n) => scenes[n]); for (const id of clips.keys()) if (!L.includes(id)) clips.delete(id); if (on()) for (const id of L) load(id); fill(scene); }
+// Samtaler ute i byen hentes først når de kan bli aktuelle. L: [hvem, replikk]
+export const warmUp = (L) => { if (on()) for (const [w, t] of L) { const id = voiceId(w, t); if (secs[id]) file(id); } };
 export const readyVoices = () => { if (!G.cut) preload(G.save.seen.opening ? FIRST[G.save.mission] : 'opening'); };
 export function speak(who, text) {
   const id = voiceId(who, text), dur = secs[id], p = dur && on() ? load(id) : null; if (!p) return null; let src = null, gain = null, done = false; const V = { dur, ended: false, failed: false, stop() { if (done) return; done = true; if (G.voice === V) G.voice = null; if (src) { const t = gain.context.currentTime; gain.gain.setTargetAtTime(0, t, 0.03); src.stop(t + 0.2); } } }, t0 = performance.now();

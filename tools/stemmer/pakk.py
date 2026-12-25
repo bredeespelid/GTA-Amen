@@ -6,7 +6,8 @@ def enc(l):
     if not os.path.exists(o) or os.path.getmtime(o)<os.path.getmtime(f"takes/{l['id']}.wav"): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f"takes/{l['id']}.wav",'-af',f"{T},areverse,{T},areverse,loudnorm=I=-17:TP=-2:LRA=7",'-ar','24000','-ac','1','-b:a','40k',o],check=True)
     d=subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',o],capture_output=True,text=True).stdout; return l['id'],round(float(d),2)
 secs=dict(P(4).map(enc,ok)); sc={}
-for l in ok: sc.setdefault(l['scene'],[]).append(l['id'])
+for l in ok:
+    if l['scene']!='prat': sc.setdefault(l['scene'],[]).append(l['id']) # samtalene hentes når de trengs
 json.dump({'scenes':sc,'secs':secs},open(G+'/index.json','w'),separators=(',',':')); keep={i+'.mp3' for i in secs}|{'index.json'}
 for f in os.listdir(G):
     if f not in keep: os.remove(f'{G}/{f}')

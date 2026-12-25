@@ -1,6 +1,6 @@
 // Historien: datoer, grunner, telefonmeldinger, «Historien så langt» og åpningen. Fasit: docs/HISTORIE.md
 import { G, writeSave } from './util.js';
-import { objective, toast } from './hud.js';
+import { objective, toast, setPin } from './hud.js';
 import { sfx } from './audio.js';
 import { makeCar, removeCar } from './cars.js';
 import { groundH } from './world.js';
@@ -11,7 +11,7 @@ import { SCENES } from './scenes.js';
 import { missionInfo } from './missions.js';
 
 const $ = (id) => document.getElementById(id), B = 'Biskop Bodil', L = 'Lydia', M = 'Magnus';
-const HOME = 'Gå til den rosa markøren ved Kollektivet', KIRK = 'Møt Bodil foran Allmennkirken';
+const HOME = 'Den rosa markøren står ved Kollektivet', KIRK = 'Bodil er foran Allmennkirken';
 // Én dag per oppdrag. why står på oppdragskortet, recap og msgs i «Historien», goal er målet fram til oppdraget begynner.
 export const DAYS = [
   { ch: 'Kapittel 1: Hjem', date: '1. des', hour: 23.75, bond: 8, goal: `Bodil venter i kirken. ${HOME}`, why: 'Kirken skal rives på julaften, og Bodil har ringt sju ganger.', recap: 'Jonas kom hjem etter sju år. Kirken rives på julaften, og kjøperen heter Mammon. Jonas ble med «til søndag».', msgs: [[B, 'Kirkekaffe på fredag. Vi mangler bare syltetøy. Alt syltetøy.']] },
@@ -28,9 +28,10 @@ export const DAYS = [
   { date: '24. des', hour: 19.5, bond: 20, goal: `Det er julaften. ${KIRK}`, why: 'Klokka fem kommer banken. Klokka fem går bussen.', recap: 'Jonas lot bussen gå. Treenigheten spilte sammen igjen, og kirken ble reddet med en bukseknapp. Han sa det han skulle ha sagt for sju år siden.', msgs: [[L, 'Øving torsdag. Vi er tre. Ta med kake.']] },
 ];
 const DONE = 'Byen er din. Gå i fred, eller bare gå en tur', INTRO = 'Sju års stillhet, og så en nattbuss. Lydia ventet på panseret til Valfarten.';
-let queue = [], wait = 0, show = 0, hint = '';
+let queue = [], wait = 0, show = 0, hintT = 0, hint = '';
 
 export function initStory() {
+  $('sway').onclick = () => { const m = G.markers.find((q) => q.name); if (m) setPin(m); G.resume(); };
   $('sagain').onclick = () => { G.resume(); startCut(SCENES.opening); };
   $('phone').onpointerdown = (e) => { e.preventDefault(); e.stopPropagation(); show = 0.01; };
   G.storyDone = finished; G.storyStart = begun;
@@ -40,24 +41,24 @@ function handover() {
   const [a, b] = [G.player, G.duo[1 - G.active]]; for (const [p, x] of [[a, -125.5], [b, -123.6]]) Object.assign(p, { x, z: 66.2, y: groundH(x, 66.2), vx: 0, vy: 0, vz: 0, h: 0, state: 'idle', car: null });
   G.cam.yaw = 0; G.cam.pitch = 0.12; for (const c of [...G.cars]) if (!c.keep && c.driver !== 'player' && Math.hypot(c.x + 126, c.z - 68) < 8) removeCar(c);
   if (!G.cars.some((c) => c.ours)) { const c = makeCar('valfart', -126, 68, Math.PI / 2, { color: 0x7a2f2a, keep: { x: -126, z: 68 } }); c.ours = true; }
-  G.hour = 23.75; G.lastHour = 23; G.save.seen.opening = 1; writeSave(); push([[B, 'Er dere hjemme? Kom til kirken. Begge to. Nå.']], 1.5);
+  G.hour = 23.75; G.lastHour = 23; G.save.seen.opening = 1; writeSave(); toast('Nådevik er åpen', 'Gjør hva du vil: kjør rundt, fisk, stek vafler, eller ta et oppdrag', 7000); push([[B, 'Er dere hjemme? Stikk innom kirken når det passer. Jeg har noe å fortelle.']], 1.5);
 }
-export function startStory() { queue = []; show = 0; hint = ''; readyVoices(); if (!G.save.seen.opening) startCut(SCENES.opening, handover); else { const d = DAYS[G.save.mission]; toast('Nådevik', d ? `${d.date}. ${d.goal}.` : DONE, 6500); } }
+export function startStory() { queue = []; show = 0; hint = ''; readyVoices(); if (!G.save.seen.opening) startCut(SCENES.opening, handover); else { toast('Nådevik', 'Byen er din. Trykk på kartet for å se alt du kan finne på', 6500); } }
 function push(list, delay = 4.5) { queue.push(...list); wait = delay; }
 function begun(i) { queue = []; show = 0; $('phone').classList.remove('on'); G.date = DAYS[i].date; }
 function finished(i, replay) { if (replay) return; const d = DAYS[i]; addBond(d.bond); push(d.msgs); }
 
 export function updateStory(dt) {
   const run = missionInfo().active, busy = !!run || G.talking || G.mission != null || !!G.hold || G.over; document.body.classList.toggle('telling', busy);
-  if (!busy) { const d = DAYS[G.save.mission], t = d ? `Neste: ${d.goal}` : ''; if (hint !== t || (t && !$('objective').textContent)) { hint = t; objective(t); } } else hint = null;
+  if (!busy) { const d = DAYS[G.save.mission], t = d ? `Når du vil: ${d.goal}` : ''; if (hint !== t) { hint = t; hintT = 14; objective(t); } else if (hintT > 0 && (hintT -= dt) <= 0) objective(''); } else hint = null; // et tips som går bort av seg selv
   if (show > 0) { if ((show -= dt) <= 0) { $('phone').classList.remove('on'); wait = 0.8; } return; }
   if (busy || !queue.length || (wait -= dt) > 0) return;
   const [who, text] = queue.shift(); $('pfrom').textContent = `Melding fra ${who}`; $('ptext').textContent = text; $('phone').classList.add('on'); sfx('ui'); show = 6 + text.length * 0.07;
 }
 
 export function pauseStory() {
-  const n = G.save.mission, d = DAYS[n], act = missionInfo(); $('sgoal').textContent = act.active && !act.side ? `Nå: ${$('objective').textContent || act.active.name}` : d ? `Neste: ${d.goal}.` : `${DONE}.`; $('sagain').hidden = !!act.active;
+  const n = G.save.mission, d = DAYS[n], act = missionInfo(); $('sgoal').textContent = act.active && !act.side ? `Nå: ${$('objective').textContent || act.active.name}` : d ? `Når du vil: ${d.goal}.` : `${DONE}.`; $('sway').hidden = !!act.active || !d; $('sagain').hidden = !!act.active;
   const box = $('slist'); box.textContent = ''; const el = (t, x, to = box) => { const e = document.createElement(t); e.textContent = x; to.append(e); return e; };
   const row = (date, text, msgs = []) => { const r = el('div', ''); el('time', date, r); const s = el('span', text, r); for (const [w, t] of msgs) { const m = el('q', '', s); el('em', `${w}: `, m); m.append(t); } };
-  DAYS.forEach((q, i) => { if (i > n) return; if (q.ch && (i < n || i === 0 || n === i)) el('h3', q.ch); if (!i) row(q.date, INTRO, [[B, 'Er dere hjemme? Kom til kirken. Begge to. Nå.']]); if (i < n) row(q.date, q.recap, q.msgs); else row(q.date, q.why); });
+  DAYS.forEach((q, i) => { if (i > n) return; if (q.ch && (i < n || i === 0 || n === i)) el('h3', q.ch); if (!i) row(q.date, INTRO, [[B, 'Er dere hjemme? Stikk innom kirken når det passer. Jeg har noe å fortelle.']]); if (i < n) row(q.date, q.recap, q.msgs); else row(q.date, q.why); });
 }

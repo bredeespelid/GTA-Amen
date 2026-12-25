@@ -8,7 +8,8 @@ def lagre(i,r):
     with open('takes/lås','w') as f:
         fcntl.flock(f,fcntl.LOCK_EX); X=json.load(open(D)); X[i]=r; json.dump(X,open(D+'.tmp','w'),ensure_ascii=False); os.replace(D+'.tmp',D); return X
 LL=json.load(open('linjer.json'))
-for l in (LL[::-1] if 'bak' in sys.argv else LL):
+A=[a for a in sys.argv[1:] if '/' in a]; k0,n0=map(int,A[0].split('/')) if A else (0,1)
+for l in LL[k0::n0]:
     R=json.load(open(D))
     if l['id'] not in R or R[l['id']]['p']>=.9 or R[l['id']].get('r2'): continue
     best=(None,'',R[l['id']]['p']); t0=time.time(); n=len(norm(l['text']))

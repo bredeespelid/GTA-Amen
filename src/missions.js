@@ -162,7 +162,7 @@ export function updateMissions(dt) {
   } else {
     failWhy = null; const n = next(), spot = n?.at || PLACES.church;
     if (failed && !G.over && G.mode === 'play' && (failed.t -= dt) <= 0) { openRetry(); return; }
-    if (!idle) { idle = mark(spot, { r: 2.8, color: '#ff5db1' }); if (!n) G.target = null; objective(''); }
+    if (!idle) { idle = mark(spot, { r: 2.8, quiet: true, name: n ? `Oppdrag: ${n.name}` : 'Oppdrag på nytt' }); objective(''); } // ingen rute: spilleren velger selv når
     if (idle && (!G.markers.includes(idle) || idle.x !== spot.x)) { unmark(idle); idle = null; } else if (dist(G.player, idle) < idle.r && !G.car && !G.over && !failed) offer = true;
     if (G.car && !failed && tap('taxi')) { idle = null; begin(taxi(), -1); return; }
   }

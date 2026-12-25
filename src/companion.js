@@ -10,6 +10,7 @@ import { rooms } from './interior.js';
 import { TALKS, SMALL, findTalk, fits } from './talks.js';
 import { REMARKS } from './remarks.js';
 import { MOMENTS, initMoments, shotAt, heaven } from './moments.js';
+import { speak, warmUp } from './voice.js';
 import { chauffeur, release, DRIVES } from './chauffeur.js';
 
 // Samspillet mellom Jonas og Lydia. Fasit: docs/HISTORIE.md
@@ -50,7 +51,7 @@ const ctx = () => { const f = G.focus; return { by: voice(), bond: G.save.bond |
 // ---------- Kjøring av samtaler og øyeblikk ----------
 function begin(gen, { still = true } = {}) { if (C.run) finish(); C.menu = null; C.run = gen; C.cancel = false; C.push = 0; C.freeStick = false; C.held = still && !G.car; if (C.held) { G.hold = hold; document.body.classList.add('samtale'); } C.rest = null; if (pal().pose === 'sit' && !pal().car) pal().pose = null; }
 function finish() {
-  const o = G.player, p = pal(); C.run = null; if (G.hold === hold) G.hold = null; if (C.talk) { if ($('dialog').querySelector('span').textContent === C.line) dialog(); G.talking = false; C.talk = false; } G.duet = false;
+  const o = G.player, p = pal(); C.run = null; if (G.hold === hold) G.hold = null; if (C.talk) { if ($('dialog').querySelector('span').textContent === C.line) dialog(); G.talking = false; C.talk = false; } hush(); G.duet = false;
   for (const q of [o, p]) { q.grip = null; q.close = false; q.actT = 0; q.gaze = null; if (q.pose === 'sit' && !q.car) { q.pose = null; q.y = groundH(q.x, q.z); q.grounded = true; } if (q.vy > 0) q.vy = 0; }
   C.me = C.spot = C.each = C.shotKey = C.shot = null; C.held = false; C.film = 0; document.body.classList.remove('samtale', 'film', 'svar'); if (G.view === viewer) { C.blend = 1; if (G.over || foreign() || !idle()) G.view = null; } C.stand = 0; C.faced = true; C.still = 0; C.goal = null;
 }
@@ -84,10 +85,12 @@ function over(who, other) {
 const pan = (r, y, v, up = 1.2, fov = 46) => { const o = G.player, u = C.spot, mx = (o.x + u.x) / 2, mz = (o.z + u.z) / 2, c = G.camera.position, w = Math.atan2(u.x - o.x, u.z - o.z), ok = (a) => !blocked(mx + Math.sin(a) * r, mz + Math.cos(a) * r, o.y + 1.3) && !blocked(mx + Math.sin(a) * r * 0.6, mz + Math.cos(a) * r * 0.6, o.y + 1.3); let [a0, b0] = [w + 1.45, w - 1.6].sort((a, b) => Math.cos(b - Math.atan2(c.x - mx, c.z - mz)) - Math.cos(a - Math.atan2(c.x - mx, c.z - mz))); if (!ok(a0) && ok(b0)) a0 = b0; const p = pal(); return (t) => { const x = (o.x + p.x) / 2, z = (o.z + p.z) / 2, a = a0 + t * v; return { p: [x + Math.sin(a) * r, o.y + y, z + Math.cos(a) * r], l: [x, o.y + up, z], fov }; }; };
 
 // ---------- Samtaler ----------
+const hush = () => { C.voice?.stop(); C.voice = null; }, short = (name) => name[0].toLowerCase(), utter = (p, text) => { hush(); C.voice = speak(short(p.name), text); if (C.voice) p.talk = G.t + C.voice.dur; };
+const lines = (T) => [...T.t, ...T.a.flatMap((a) => a[1])].map((t) => [short(t), t.slice(3)]);
 const who = (t) => (t[0] === 'L' ? 'Lydia' : 'Jonas'), of = (n) => G.duo.find((p) => p.name === n);
 function* say(name, text) {
-  const p = of(name), q = G.duo.find((r) => r !== p); G.talking = C.talk = true; C.line = text; dialog(name, text, true); let t = 0, blip = 0; if (C.held && !C.film) film(over(p, q)); const quiet = /^…/.test(text) && text.length < 4; yield;
-  while (!(t > 0.35 && (tap('next') || (G.car && t > 1.5 + text.length * 0.055)))) { t += G.dt; blip -= G.dt; if (!quiet && blip < 0 && t < text.length * 0.03) { sfx('talk'); blip = 0.09; } if (!quiet && t < text.length * 0.05 && !p.pose && !p.grip) p.talk = G.t + 0.1; if (q.actT <= 0 && Math.random() < G.dt * 0.25 && !q.pose && !q.grip) { q.act = 'nod'; q.actT = 1.1; } yield; }
+  const p = of(name), q = G.duo.find((r) => r !== p); G.talking = C.talk = true; C.line = text; dialog(name, text, true); let t = 0, blip = 0, gap = 0; if (C.held && !C.film) film(over(p, q)); const quiet = /^…/.test(text) && text.length < 4; hush(); const V = quiet ? null : (C.voice = speak(short(name), text)); yield;
+  while (!(t > 0.35 && (tap('next') || (V && !V.failed ? V.ended && (gap += G.dt) > 0.45 : G.car && t > 1.5 + text.length * 0.055)))) { t += G.dt; blip -= G.dt; if (!quiet && (!V || V.failed) && blip < 0 && t < text.length * 0.03) { sfx('talk'); blip = 0.09; } if (!quiet && (V && !V.failed ? !V.ended : t < text.length * 0.05) && !p.pose && !p.grip) p.talk = G.t + 0.1; if (q.actT <= 0 && Math.random() < G.dt * 0.25 && !q.pose && !q.grip) { q.act = 'nod'; q.actT = 1.1; } yield; }
 }
 function* ask(list) { // svarene er knapper. Replikken fra makkeren blir stående.
   let a = null; if (C.held) film(over(pal(), G.player)); dialog(pal().name, C.line, false); document.body.classList.add('svar'); yield; while (!a) { choose(list.map((q) => ({ label: q[0], fn: () => { a = q; } })), '', true); yield; } document.body.classList.remove('svar'); return a;
@@ -102,7 +105,8 @@ function* talk(T) {
   for (const t of T.t) yield* say(who(t), t.slice(3)); const a = yield* ask(T.a); for (const t of a[1]) yield* say(who(t), t.slice(3));
   G.save.talks[T.id] = 1; C.lastTalk = T.id; C.talkT = 120; if (a[2]) warm(a[2]); writeSave();
 }
-function chat() { const T = findTalk(ctx(), G.save.talks); if (T) begin(talk(T)); else { const l = SMALL[voice()][stage()].filter((t) => t !== C.small); C.small = pick(l); bubble(pal(), C.small); pal().gaze = G.player; C.gazeT = 3; C.menu = null; C.faced = true; } }
+const upcoming = () => { const c = ctx(); if (!C.next || G.save.talks[C.next.id] || !fits(C.next, c)) C.next = findTalk(c, G.save.talks); return C.next; };
+function chat() { const T = upcoming(); C.next = null; if (T) begin(talk(T)); else { const l = SMALL[voice()][stage()].filter((t) => t !== C.small); C.small = pick(l); bubble(pal(), C.small); utter(pal(), C.small); pal().gaze = G.player; C.gazeT = 3; C.menu = null; C.faced = true; } }
 
 // ---------- Små ting man gjør sammen ----------
 const notes = (p, n = 1) => { for (let i = 0; i < n; i++) puff(p.x, p.y + 1.7, p.z, { color: pick([0xffe08a, 0xff9ad5, 0x9fe8ff]), vy: 1.1, spread: 1, life: 1.3, size: 0.13, size1: 0.03, glow: 1.6 }); };
@@ -149,7 +153,7 @@ function updateDrive(dt) {
   if (I.gas || I.brake || Math.abs(I.x) > 0.35 || I.hand) { stopDrive('overta'); return; } if (tap('swap')) { stopDrive(); return; }
   if (a.A.done) { const stop = a.A.stop; stopDrive('framme'); if (!stop) { popup(`Framme: ${a.name}`, '#9dffb0'); warm(1, 'tur'); } return; } if (a.t > 12) remark('tur');
 }
-const goals = () => { const t = G.target, L = DRIVES(), q = G.save.pin; return [...(q && dist(q, G.focus) > 40 ? [{ id: 'merke', name: q.name || 'merket på kartet', x: q.x, z: q.z }] : []), ...(t && dist(t, G.focus) > 60 ? [{ id: 'mål', name: 'neste oppdrag', x: t.x, z: t.z }] : []), ...L]; };
+const goals = () => { const t = G.target || G.markers.find((m) => m.name), L = DRIVES(), q = G.save.pin; return [...(q && dist(q, G.focus) > 40 ? [{ id: 'merke', name: q.name || 'merket på kartet', x: q.x, z: q.z }] : []), ...(t && dist(t, G.focus) > 60 ? [{ id: 'mål', name: 'neste oppdrag', x: t.x, z: t.z }] : []), ...L]; };
 
 // ---------- Knappene ----------
 function options() {
@@ -165,7 +169,7 @@ function options() {
   if (s >= 1 && !quarrel && (glad || s < 2)) L.push(five); if (s >= 2 && !quarrel) L.push(hug); if (s >= 1) L.push(...song()); if (s === 2 && !glad) L.push(five); return [...out, ...L.slice(0, 3 - out.length), wait];
 }
 const song = () => [{ label: 'Syng sammen', sub: C.songT > 0 ? `om ${Math.ceil(C.songT / 5) * 5} s` : '', off: C.songT > 0, fn: () => begin(sang(), { still: true }) }];
-function open(why) { C.menu = { t: 0, why, x: G.focus.x, z: G.focus.z }; C.sub = null; C.moveT = 0; }
+function open(why) { const T = upcoming(); warmUp([...(T ? lines(T) : SMALL[voice()][stage()].map((t) => [short(pal().name), t])), ...(atMoment()?.lines(G.save.mission).map((l) => [short(l[1]), l[2]]) || [])]); C.menu = { t: 0, why, x: G.focus.x, z: G.focus.z }; C.sub = null; C.moveT = 0; }
 // Et kort trykk på makkeren (eller bilen) på skjermen. Lytteren ligger på vinduet, for styrespaken bruker samme flate.
 let press = null, hit = null;
 const at = (p, y) => { const v = G.camera.position.clone().set(p.x, p.y + y, p.z).project(G.camera); return v.z < 1 ? [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight] : null; };
@@ -183,7 +187,7 @@ function near(dt) { // om det er naturlig å vise knapper nå
 }
 
 // ---------- Kommentarer ----------
-function remark(key, now) { const R = REMARKS[key]; if (!R) return false; const m = G.save.mission; if (R.m && (m < R.m[0] || m > R.m[1])) return false; if (!now && (C.quiet > 0 || C.cd[key] > G.t || G.talking || C.run || (!idle() && !R.work))) return false; if (dist(pal(), G.player) > 26 && !pal().car) return false; const L = R[voice()]; let t = pick(L); if (L.length > 1) while (t === C.said) t = pick(L); C.said = t; C.cd[key] = G.t + R.cd; C.quiet = idle() ? 11 : 24; bubble(pal(), t); C.lastRemark = key; return true; }
+function remark(key, now) { const R = REMARKS[key]; if (!R) return false; const m = G.save.mission; if (R.m && (m < R.m[0] || m > R.m[1])) return false; if (!now && (C.quiet > 0 || C.cd[key] > G.t || G.talking || C.run || (!idle() && !R.work))) return false; if (dist(pal(), G.player) > 26 && !pal().car) return false; const L = R[voice()]; let t = pick(L); if (L.length > 1) while (t === C.said) t = pick(L); C.said = t; C.cd[key] = G.t + R.cd; C.quiet = idle() ? 11 : 24; bubble(pal(), t); if (!G.voice && !G.talking && !G.cut) utter(pal(), t); C.lastRemark = key; return true; }
 const mark = (e) => { C.log[e] = G.t; };
 function watch(dt) {
   const w = C.was, s = G.save, c = G.car, o = G.player, p = pal(); C.quiet -= dt; const big = $('big').className; if (G.over) { w.over = /dopt/.test(big) ? 'dåp' : /busted/.test(big) ? 'skriftemål' : 'kaffe'; } else if (w.over) { C.quiet = 0; C.pend = [w.over, 1.4]; w.over = null; }

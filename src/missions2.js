@@ -219,7 +219,7 @@ function* concert() {
   if (first) { yield* go(SHOOT, 'Gå til skyteplassen sør på Torget', { r: 3, foot: true }); G.weapon = 3; } let up = !first; const m = mark(TOP, { r: 0, color: '#ffd23f' });
   while (!up) {
     const p = G.player, near = dist(p, TOP), a = Math.abs(wrap(Math.atan2(TOP.x - p.x, TOP.z - p.z) - G.cam.yaw)); if (G.save.booms < 1) G.save.booms = 1; G.target = m;
-    objective(near > 50 ? 'Gå tilbake til treet på Torget' : G.weapon !== 3 ? `Velg ${G.kind ? 'konfettikanonen' : 'Amen-bazookaen'}: ${G.touch ? '«Våpen»' : 'tast 4'}` : `Sikt mot treet og skyt stjerna til topps. ${G.touch ? 'Trykk «Velsign»' : 'Venstre museknapp'}`);
+    objective(near > 50 ? 'Gå tilbake til treet på Torget' : G.weapon !== 3 ? `Velg ${G.kind ? 'konfettikanonen' : 'Amen-bazookaen'}: ${G.touch ? '«Gave»' : 'tast 4'}` : `Sikt mot treet og skyt stjerna til topps. ${G.touch ? 'Trykk «Velsign»' : 'Venstre museknapp'}`);
     for (const s of [...shots]) { if (s.type !== 'boom') continue; if (!s.seen) { s.seen = true; s.star = a < 0.5 && near < 50; if (!s.star) popup('Bom! Prøv igjen, stjerna er tålmodig.', '#ff9f9f'); } if (!s.star) continue; const dx = TOP.x - s.x, dy = TOP.y + 1 - s.y, dz = TOP.z - s.z, d = Math.hypot(dx, dy, dz) || 1; s.vx = (dx / d) * 22; s.vy = (dy / d) * 22; s.vz = (dz / d) * 22; s.life = 1; star.visible = true; star.position.set(s.x, s.y, s.z); star.rotation.z += G.dt * 9; if (d < 3) { shots.splice(shots.indexOf(s), 1); up = true; } }
     yield;
   }
