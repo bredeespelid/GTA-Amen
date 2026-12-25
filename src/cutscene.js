@@ -63,8 +63,8 @@ class Scene {
   // Fester en ting til en hånd ('R' eller 'L') eller til kroppen (null). off og rot er i hånda sine egne akser.
   hold2(g, k, hand, off = [0, 0, 0], rot = [0, 0, 0]) { g.held = k ? { k, hand, off, rot } : null; }
   handM(p, side, out = m1) {
-    // Den realistiske figuren har egne armer. Da brukes håndleddet slik det sist ble tegnet, med de samme aksene som under.
-    const av = p.av; if (av?.m && av.sett >= G.t - 0.2) { const n = side === 'R' ? 0 : 1, b = BEIN.arm[n] + 3, L = av.f.L[b]; out.fromArray(av.m.skeleton.boneMatrices, b * 16); v.set(L[0], L[1], L[2]).applyMatrix4(out); out.multiply(m2.makeRotationFromQuaternion(q1.copy(av.f.stell[n].hand).invert())).setPosition(v); return out.premultiply(av.m.matrix); }
+    // Den realistiske figuren har egne armer. Da brukes håndflaten slik den sist ble tegnet, med de samme aksene som under.
+    const av = p.av; if (av?.m && av.sett >= G.t - 0.2) { const n = side === 'R' ? 0 : 1, b = BEIN.arm[n] + 3, L = av.f.L[b]; out.fromArray(av.m.skeleton.boneMatrices, b * 16); v.set(L[0], L[1], L[2]).applyMatrix4(out); out.multiply(m2.makeRotationFromQuaternion(q1.copy(av.f.stell[n].hand).invert())).setPosition(v).multiply(m2.makeTranslation(0, -0.07, 0)); return out.premultiply(av.m.matrix); }
     const s = p.look.size || 1, w = p.look.wide || 1, i = side === 'R' ? 1 : 0, j = p.j || [], u = i ? 1 : -1; out.makeRotationY(p.h); out.scale(v.set(s, s, s)); out.setPosition(p.x, p.y, p.z); const mul = (x, y, z, rx, ry, rz) => { m2.makeRotationFromEuler(e1.set(rx, ry, rz)); m2.setPosition(x, y, z); out.multiply(m2); };
     mul(0, p.pose === 'sit' ? 0.47 : 0.89, 0, j[10] || 0, j[11] || 0, 0); mul(u * 0.208 * (0.4 + w * 0.6), 0.5, 0, j[4 + i] || 0, 0, u * (j[8 + i] || 0)); mul(0, -0.29, 0, j[6 + i] || 0, 0, 0); mul(0, -0.31, 0, 0, 0, 0); return out;
   }
@@ -100,8 +100,10 @@ class Scene {
     let T = Math.tan((s.fov || 40) * Math.PI / 360); const up = s.up ?? (s.see?.length ? (tall ? 0.24 : 0.16) : 0.04);
     if (s.see?.length) { const V = m1.copy(c.matrixWorld).invert(); for (const q of s.see) { if (!this.a[q]) continue; v.fromArray(this.head(q)).applyMatrix4(V); const z = Math.max(0.2, -v.z), r = 0.2, top = this.a[q].look.mitra ? 0.43 : r; T = Math.max(T, (Math.abs(v.x) + r) / z / (wide * 0.9), (v.y + top) / z / (0.76 - up), (r - v.y) / z / (0.34 + up)); } } else if (wide < 1.7) T *= Math.sqrt(1.7 / wide);
     T = Math.min(T, 1.2); c.fov = Math.atan(T) * 360 / Math.PI; c.setViewOffset(innerWidth, innerHeight, 0, (up * innerHeight) / 2, innerWidth, innerHeight);
-    if (!G.inside) { const L = here.lamp, near = s.see?.length && s.key !== 0; L.color.set(s.warm ?? 0xffd6ae); L.intensity = 0; if (near) { const h = this.head(s.see.at(-1)), flom = 1 - 0.5 * clamp((12 - Math.hypot(h[0] + 36, h[2] + 14)) / 5, 0, 1), // flomlyset foran kirken gir det meste selv
- dx = p[0] - h[0], dz = p[2] - h[2], d = Math.hypot(dx, dz) || 1, r = clamp(d, 2.1, 2.6); L.position.set(h[0] + (dx / d) * r + (dz / d) * 1.1, h[1] + 0.8, h[2] + (dz / d) * r - (dx / d) * 1.1); L.intensity = (s.key ?? 1) * this.keyI * (0.35 + G.night * 2.6) * flom; } }
+    // Inne flyttes taklampa mot kameraet, så ansiktene ikke står med ryggen til lyset.
+    if (G.inside) { const L = here.lamp, [q0, , i0] = this.old.lamp; if (s.see?.length) { const h = this.head(s.see.at(-1)), dx = p[0] - h[0], dz = p[2] - h[2], d = Math.hypot(dx, dz) || 1, r = Math.max(3.2, d); L.position.set(h[0] + (dx / d) * r + (dz / d) * 1.8, h[1] + 1.7, h[2] + (dz / d) * r - (dx / d) * 1.8); L.intensity = i0 * 0.5; } else { L.position.copy(q0); L.intensity = i0; } }
+    if (!G.inside) { const L = here.lamp, near = s.see?.length && s.key !== 0; L.color.set(s.warm ?? 0xffd6ae); L.intensity = 0; if (near) { const h = this.head(s.see.at(-1)), flom = 1 - 0.65 * clamp((12 - Math.hypot(h[0] + 36, h[2] + 14)) / 5, 0, 1), // flomlyset foran kirken gir det meste selv
+ dx = p[0] - h[0], dz = p[2] - h[2], d = Math.hypot(dx, dz) || 1, r = clamp(d, 2.1, 2.6); L.position.set(h[0] + (dx / d) * r + (dz / d) * 1.1, h[1] + 0.8, h[2] + (dz / d) * r - (dx / d) * 1.1); L.intensity = (s.key ?? 1) * this.keyI * (0.35 + G.night * 4) * flom; } }
   }
   // ---------- Tid og replikker ----------
   *hold(s) { let t = 0; yield; while (t < s && !(t > 0.35 && tap('next'))) { t += G.dt; yield; } }
