@@ -36,9 +36,9 @@ export const bilerKlare = () => [...lager].filter(([, f]) => f.klar).map(([k]) =
 // aC er fargen (roten av den) og gjennomsiktighet, aK er lakk, lys, ruhet og metall, aU er 0 inne i bilen. Alfa i bildet sier hvor det er lakk.
 // Himmelen speiles over byens silhuett. Under den er det mørk asfalt, og det er skillet mellom dem som får lakken til å se blank ut.
 const HIMMEL = `#include <lights_fragment_maps>
-  if(uOut<.5){ reflectedLight.directDiffuse*=.4; reflectedLight.directSpecular*=.4; // lampene inne står tett på bilen
+  if(uOut<.5){ reflectedLight.directDiffuse*=.4; reflectedLight.directSpecular*=.12; // lampene inne står tett på bilen
   #ifdef USE_CLEARCOAT
-    clearcoatSpecularDirect*=.4;
+    clearcoatSpecularDirect*=.12;
   #endif
   }
   #ifdef USE_ENVMAP
