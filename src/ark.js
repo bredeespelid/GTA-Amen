@@ -6,7 +6,7 @@ import { ROOMS, once } from './rooms.js';
 
 const NOA = { name: 'Noa', skin: 0xc98d62, hair: 0xe9e4da, beard: 0xe9e4da, shirt: 0x7a5a36, jacket: 0x2d5a4a, pants: 0x4a3a2a, wide: 1.12 };
 // Et dyr på fire bein. o vender dit dyret ser, l er lengden, h beinlengden og r tykkelsen.
-function beast(o, { c, c2 = c, l = 0.8, h = 0.5, r = 0.32, leg = 0.07, neck = 0.2, lean = 0.2, head = 0.17, snout = c2, ear = 0.1, spots }) {
+export function beast(o, { c, c2 = c, l = 0.8, h = 0.5, r = 0.32, leg = 0.07, neck = 0.2, lean = 0.2, head = 0.17, snout = c2, ear = 0.1, spots }) {
   const y = h + r * 0.8, n = 5; for (let i = 0; i < n; i++) { const t = i / (n - 1) - 0.5; o.ball(0, y + (t > 0 ? t * 0.1 : 0), t * l, r * (1 - Math.abs(t) * 0.22), c, 0.95); }
   for (const s of [-1, 1]) for (const e of [-1, 1]) o.cyl(s * r * 0.55, 0, e * l * 0.42, leg * 0.8, leg, h + r * 0.4, c, 8).cyl(s * r * 0.55, 0, e * l * 0.42, leg * 1.05, leg, 0.08, 0x2a221c, 8);
   const m = Math.max(2, Math.round(neck / 0.16)), b0 = l / 2 + r * 0.35; for (let i = 0; i <= m; i++) { const t = i / m; o.ball(0, y + r * 0.45 + neck * t, b0 + lean * t, Math.max(leg * 1.5, r * (0.62 - t * 0.3)), c, 1.1); }
@@ -15,7 +15,7 @@ function beast(o, { c, c2 = c, l = 0.8, h = 0.5, r = 0.32, leg = 0.07, neck = 0.
   if (spots) for (let i = 0; i < 14; i++) { const a = (i * 2.4) % 6.28, t = ((i * 0.37) % 1) - 0.5; o.ball(Math.cos(a) * r * 0.86, y + Math.sin(a) * r * 0.8, t * l, r * 0.24, spots); }
   o.cyl(0, y - r * 0.4, -l / 2 - r * 0.85, 0.025, 0.02, r * 0.9, c2, 5).shadow(0, 0, r * 1.6, l + r); return { y, hy, hb };
 }
-const kinds = {
+export const kinds = {
   giraffe: (o) => { const a = beast(o, { c: 0xe0b060, l: 1.05, h: 1.35, r: 0.4, leg: 0.085, neck: 1.75, lean: 0.55, head: 0.19, snout: 0xf0d8a8, spots: 0x8a5426 }); for (let i = 0; i < 6; i++) o.ball(i % 2 ? 0.1 : -0.1, a.y + 0.45 + i * 0.27, 0.78 + i * 0.075, 0.085, 0x8a5426); for (const s of [-1, 1]) o.cyl(s * 0.08, a.hy + 0.13, a.hb - 0.05, 0.02, 0.02, 0.16, 0x8a5426, 6).ball(s * 0.08, a.hy + 0.31, a.hb - 0.05, 0.04, 0x3a2414); },
   elefant: (o) => { const c = 0x8c9198, a = beast(o, { c, l: 1.0, h: 0.75, r: 0.66, leg: 0.19, neck: 0.18, lean: 0.12, head: 0.42, ear: 0.02 }); for (const s of [-1, 1]) { o.box(s * 0.56, a.hy - 0.42, a.hb - 0.15, 0.07, 0.72, 0.55, 0x9aa0a8).box(s * 0.57, a.hy - 0.34, a.hb - 0.13, 0.08, 0.54, 0.4, 0xc79a9a); for (let i = 0; i < 4; i++) o.ball(s * 0.2, a.hy - 0.3 - i * 0.015, a.hb + 0.45 + i * 0.09, 0.05 - i * 0.007, 0xf6f0e0); } for (let i = 0; i < 12; i++) o.ball(0, a.hy - 0.15 - i * 0.1, a.hb + 0.5 + Math.sin(i * 0.26) * 0.14, 0.15 - i * 0.007, c); },
   sau: (o) => { const a = beast(o, { c: 0xf0ece0, c2: 0x3a322e, l: 0.55, h: 0.36, r: 0.33, leg: 0.05, neck: 0.12, lean: 0.12, head: 0.14, ear: 0.07 }); for (let i = 0; i < 16; i++) { const t = i * 2.4; o.ball(Math.cos(t) * 0.24, a.y + 0.1 + (i % 3) * 0.08, Math.sin(t) * 0.36, 0.13, i % 2 ? 0xf6f2e8 : 0xe6e0d2); } },

@@ -127,3 +127,7 @@ body:not(.playing) #phone,.busy #phone,.telling #phone{display:none}.touch #phon
 .salon #hud,.salon #pad,.salon #phone{display:none!important}
 @media (max-height:480px){#salbox{gap:7px;padding-top:10px;padding-bottom:10px}#salbox h2{font-size:24px}#salsub{display:none}#salitems button{min-height:46px;padding:4px 10px}#salbox button{font-size:16px}}
 @media (orientation:portrait){#salbox{left:0;top:auto;width:100%;height:52%}}
+
+#meter{position:absolute;left:50%;bottom:210px;transform:translateX(-50%);width:min(440px,70vw);height:26px;background:rgba(18,12,30,.86);border-radius:5px;pointer-events:none}#meter[hidden]{display:none}#meter i{position:absolute;top:0;bottom:0;background:#5fd66f;border-radius:4px}#meter b{position:absolute;top:-6px;bottom:-6px;width:6px;margin-left:-3px;background:#fff;border-radius:3px}
+.tabs{flex-wrap:wrap}.bible #clock,.bible #radar,.bible #weapon,.bible #cross,.bible .car{display:none!important}
+#blist{display:grid;gap:8px}#blist>div{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.08);border-radius:4px;padding:10px 14px}#blist span{flex:1}#blist b{display:block;font-size:20px}#blist small{font-size:17px;line-height:1.3;opacity:.9}#blist button{margin:0;white-space:nowrap}

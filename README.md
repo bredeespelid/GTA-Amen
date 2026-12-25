@@ -18,6 +18,10 @@ Du er **Jonas** og **Lydia** i fjordbyen **Nådevik**. Eiendomshaien Magnus Mamm
 
 Innhold: 12 oppdrag, 8 bilmodeller, 4 våpen, 4 radiokanaler, 24 gullsalmebøker, hopp, butikker, døgnrytme med nordlys, sol, regn og snø. Spillet lagres i nettleseren.
 
+## Bibelhistorier
+
+Sju sideoppdrag lar deg gå inn i boka og spille fortellingen selv: David og Goliat, den barmhjertige samaritan, fem brød og to fisk, Jeriko, Daniel, Moses og den bortkomne sønnen. Se etter 📖 i byen, eller åpne fanen **Bibelen** i pausemenyen. Hver historie slutter med et spørsmål, hvor den står, og hva spillet har diktet til.
+
 ## Oppdrag og bygninger
 
 Oppdrag er frivillige. Still deg i den rosa markøren, trykk E, og velg **Godta** eller **Avslå**. Fullførte oppdrag kan spilles om igjen for halv belønning. Mislykkes et oppdrag, kan du prøve igjen fra siste sjekkpunkt.
@@ -120,6 +124,7 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/face.js` | Formene til ansikt, skjegg, hår og munn |
 | `src/figure.js` | Tegner og beveger menneskene |
 | `src/body.js` | Formene til kropp, klær, hender og sko |
+| `src/bible.js` | Bibelhistoriene og scenen de spilles på |
 | `src/ark.js` | Rommet inne i Arken |
 | `src/shops.js`, `salon.js` | Klesbutikken, bilbutikken og kjøpspanelet |
 | `src/wardrobe.js`, `garage.js` | Klærne og bilene man eier, og ombygging |

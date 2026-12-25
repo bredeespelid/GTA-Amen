@@ -100,7 +100,7 @@ export function updatePlayer(dt) {
   const p = G.player, cam = G.cam; G.safe -= dt; if (G.hurtT > 0) G.hurtT -= dt; else if (G.hp < 60) G.hp = Math.min(60, G.hp + dt * 4);
   if (G.over) { const o = G.over; o.t += dt; if (o.t > 1.15) { G.over = null; bigOff(); o.fn(); } return; }
   for (let i = 0; i < 4; i++) if (tap('w' + i)) G.weapon = i; if (tap('wnext')) G.weapon = (G.weapon + 1) % 4; if (tap('wprev')) G.weapon = (G.weapon + 3) % 4;
-  if (tap('swap')) { const b = G.duo[1 - G.active]; if (b.car === p.car && b.state !== 'fall' && p.state !== 'fall') { G.active = 1 - G.active; const n = G.player; if (n.car) { n.pose = 'sit'; } n.state = 'idle'; toast(n.name, n.name === 'Jonas' ? 'Lovsangsleder med førerkort klasse B' : 'Dirigent, dåpsansvarlig, best bak rattet', 2200); sfx('ui'); } }
+  if (tap('swap') && !G.inside?.story) { const b = G.duo[1 - G.active]; if (b.car === p.car && b.state !== 'fall' && p.state !== 'fall') { G.active = 1 - G.active; const n = G.player; if (n.car) { n.pose = 'sit'; } n.state = 'idle'; toast(n.name, n.name === 'Jonas' ? 'Lovsangsleder med førerkort klasse B' : 'Dirigent, dåpsansvarlig, best bak rattet', 2200); sfx('ui'); } }
   const c = G.car;
   if (c) {
     if (tap('enter')) { if (c.auto && Math.abs(c.f) > 3) c.route.stop = true; else leaveCar(); return; } if (tap('radio')) { G.radio = G.radio + 1 >= STATIONS.length ? -1 : G.radio + 1; setStation(G.radio); toast(G.radio < 0 ? 'Radio av' : STATIONS[G.radio].name, G.radio < 0 ? 'Stille bønn' : STATIONS[G.radio].sub, 2200); }

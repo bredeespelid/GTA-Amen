@@ -17,19 +17,19 @@ import { MISSIONS, Fail, say, mark, unmark, go, wait, npc, car, key, setTime, se
 
 const J = 'Jonas', L = 'Lydia', B = 'Biskop Bodil', M = 'Magnus', N = 'Noa';
 const bodilPos = { x: -34, z: -13.6 }, NOA = { name: N, skin: 0xc98d62, hair: 0xe9e4da, beard: 0xe9e4da, shirt: 0x7a5a36, jacket: 0x2d5a4a, pants: 0x4a3a2a, lue: 0x1f3557, wide: 1.12 };
-const ROBE = { shirt: 0xf6f3ea, robe: true, pants: 0xf6f3ea, stole: 0x8fd8e8, jacket: undefined, skirt: undefined, vest: false, apron: undefined, silver: false, ruff: false, lue: undefined, scarf: undefined, bag: undefined, band: undefined, sleeve: undefined };
+export const ROBE = { shirt: 0xf6f3ea, robe: true, pants: 0xf6f3ea, stole: 0x8fd8e8, jacket: undefined, skirt: undefined, vest: false, apron: undefined, silver: false, ruff: false, lue: undefined, scarf: undefined, bag: undefined, band: undefined, sleeve: undefined };
 const fireKey = () => (G.touch ? 'Hold «Velsign»' : 'Hold venstre museknapp');
 
 // ---------- Ting som bygges av enkle former og ryddes bort når oppdraget er over ----------
 const SHAPE = { ball: new THREE.SphereGeometry(0.5, 14, 10), box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 14), cone: new THREE.ConeGeometry(0.5, 1, 14) }, mats = new Map();
 const matOf = (c, glow) => { const k = c + (glow ? 'g' : ''); if (!mats.has(k)) mats.set(k, glow ? new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.8) }) : new THREE.MeshLambertMaterial({ color: c })); return mats.get(k); };
-const part = (g, s, c, x, y, z, sx, sy, sz, o = {}) => { const m = new THREE.Mesh(SHAPE[s], matOf(c, o.glow)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); m.castShadow = !o.glow; g.add(m); return m; };
-function thing(build) { const g = new THREE.Group(); g.rotation.order = 'YXZ'; build(g); G.scene.add(g); onEnd(() => G.scene.remove(g)); return g; }
+export const part = (g, s, c, x, y, z, sx, sy, sz, o = {}) => { const m = new THREE.Mesh(SHAPE[s], matOf(c, o.glow)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); m.castShadow = !o.glow; g.add(m); return m; };
+export function thing(build) { const g = new THREE.Group(); g.rotation.order = 'YXZ'; build(g); G.scene.add(g); onEnd(() => G.scene.remove(g)); return g; }
 const starShape = (g, s = 1) => { for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; part(g, 'cone', 0xffd23f, Math.sin(a) * 0.62 * s, Math.cos(a) * 0.62 * s, 0, 0.62 * s, 1.1 * s, 0.3 * s, { rz: -a, glow: true }); } part(g, 'ball', 0xffe89a, 0, 0, 0, 0.8 * s, 0.8 * s, 0.42 * s, { glow: true }); };
 // Kjører fn hvert bilde ved siden av noe annet, også under samtaler.
-function* along(gen, fn) { while (true) { fn(); const r = gen.next(); if (r.done) return r.value; yield; } }
+export function* along(gen, fn) { while (true) { fn(); const r = gen.next(); if (r.done) return r.value; yield; } }
 const spraying = (q) => { if (!G.spraying) return false; const p = G.player, d = dist(q, p); return d < 14 && Math.abs(wrap(Math.atan2(q.x - p.x, q.z - p.z) - G.cam.yaw)) < 0.2 + 0.7 / Math.max(d, 1); };
-const confetti = (x, y, z, n = 60) => { for (let i = 0; i < n; i++) puff(x, y, z, { color: pick([0xff5db1, 0xffc04d, 0x4fd8c4, 0xa98bff, 0x7cf57c]), vy: rand(2, 9), spread: 11, g: 6, life: 1.8, size: 0.24, size1: 0.16 }); };
+export const confetti = (x, y, z, n = 60) => { for (let i = 0; i < n; i++) puff(x, y, z, { color: pick([0xff5db1, 0xffc04d, 0x4fd8c4, 0xa98bff, 0x7cf57c]), vy: rand(2, 9), spread: 11, g: 6, life: 1.8, size: 0.24, size1: 0.16 }); };
 
 // ---------- 7: Dåp på Solstranda ----------
 function* baptism() {
