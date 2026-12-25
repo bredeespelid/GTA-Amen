@@ -133,7 +133,7 @@ export function holdAudio(on) { if (ctx) on ? ctx.suspend() : ctx.resume(); }
 let st = -1, cur = null, stepI = 0, next = 0, gain;
 function track(T, vol) { // bytter låt med en myk overgang
   if (cur === T) return; cur = T; if (!ctx) return; if (gain) { const g = gain; g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => g.disconnect(), 1400); gain = null; }
-  if (!T) return; gain = ctx.createGain(); gain.gain.value = 0; gain.gain.setTargetAtTime(vol, ctx.currentTime, 0.25); gain.connect(music); stepI = 0; next = ctx.currentTime + 0.1;
+  if (!T) return; gain = ctx.createGain(); gain.gain.value = 0; gain.gain.setTargetAtTime(vol, ctx.currentTime, G.cut ? 0.08 : 0.25); gain.connect(music); stepI = 0; next = ctx.currentTime + (G.cut ? 0.03 : 0.1);
 }
 export function setStation(i) { st = i; if (i >= 0) track(STATIONS[i], 0.55); else track(null); }
 export const station = () => st;

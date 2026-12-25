@@ -30,7 +30,7 @@ export const portrait = () => innerWidth / innerHeight < 0.9;
 
 class Scene {
   constructor(def, done) {
-    Object.assign(this, { def, done, id: def.id, a: {}, props: [], cars: [], t: 0, ct: 0, shot: null, black: def.black ?? 1, blackTo: 0, blackV: 1.6, music: def.music ?? null, hour: def.hour, keyI: def.key ?? 1 });
+    Object.assign(this, { def, done, id: def.id, a: {}, props: [], cars: [], t: 0, ct: 0, shot: null, black: def.black ?? 1, blackTo: 0, blackV: 2.4, music: def.music ?? null, hour: def.hour, keyI: def.key ?? 1 });
     const L = here.lamp; this.old = { people: G.people, cars: G.cars, duo: G.duo, active: G.active, hour: G.hour, last: G.lastHour, inside: G.inside, talking: G.talking, speaker: G.speaker, finale: G.finale, flash: G.flash, folk: here.folk, st: station(), clock: G.clock, lamp: [L.position.clone(), L.color.clone(), L.intensity], vis: G.cars.map((c) => c.g.visible), fov: G.camera.fov };
     const f = this.focus = { x: def.focus?.[0] ?? G.focus.x, z: def.focus?.[1] ?? G.focus.z, y: 0, h: 0, vx: 0, vz: 0, car: null, name: '', state: 'idle', look: {}, aim: 0 }; f.y = groundH(f.x, f.z);
     G.cars.forEach((c) => (c.g.visible = false)); G.people = []; G.cars = []; G.duo = [f]; G.active = 0; G.talking = true; G.speaker = null; G.finale = null; G.flash = null; G.hideBeams?.(); if (!def.inside) { G.inside = null; L.intensity = 0; } here.folk = []; setStation(-1);
@@ -107,6 +107,8 @@ class Scene {
   sub(who = '', text = '') { $('csub').hidden = !text; $('cwho').textContent = who; $('ctext').textContent = text; $('cnext').textContent = G.touch ? 'Neste' : 'Neste [E]'; }
   // Kort: '' er datokortet nede til venstre, 'logo' er tittelen midt i bildet
   card(title = '', sub = '', cls = '') { const e = $('ccard'); e.className = title ? 'on ' + cls : ''; if (title) { e.firstElementChild.textContent = title; e.lastElementChild.textContent = sub; } }
+  // Åpner en scene: kortet står mens den første replikken begynner.
+  *intro(title, sub) { this.card(title, sub); this.cardT = 2.8; yield* this.hold(0.45); }
   fade(to, sec = 0.7) { this.blackTo = to; this.blackV = 1 / Math.max(0.05, sec); }
   *dip(sec = 0.6) { this.fade(1, sec); let t = 0; while (t < sec) { t += G.dt; yield; } this.fade(0, sec); }
   paintBlack() { $('cblack').style.opacity = this.black; }
@@ -115,7 +117,7 @@ class Scene {
   skip() { this.skipped = true; this.finish(); }
 
   step(dt) {
-    this.t += dt; G.hour = this.hour;
+    this.t += dt; G.hour = this.hour; if (this.cardT > 0 && (this.cardT -= dt) <= 0) this.card();
     if (this.black !== this.blackTo) { const d = this.blackTo - this.black; this.black += Math.sign(d) * Math.min(Math.abs(d), this.blackV * dt); this.paintBlack(); }
     try { const r = this.gen.next(); if (this.over) return; this.move(dt); this.each?.(dt); if (r.done) { this.finish(); return; } } catch (e) { G.cutError = e; console.error('Scenen stoppet:', this.id, e); this.finish(); return; }
     for (const g of this.props) if (g.held) { const h = g.held, p = this.a[h.k]; if (h.hand) this.handM(p, h.hand); else { m1.makeRotationY(p.h); m1.setPosition(p.x, p.y, p.z); } m2.makeRotationFromEuler(e1.set(...h.rot)); m2.setPosition(...h.off); m1.multiply(m2).decompose(g.position, g.quaternion, v); }

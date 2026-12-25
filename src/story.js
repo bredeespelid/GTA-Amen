@@ -6,6 +6,7 @@ import { makeCar, removeCar } from './cars.js';
 import { groundH } from './world.js';
 import { addBond } from './companion.js';
 import { startCut } from './cutscene.js';
+import { readyVoices } from './voice.js';
 import { SCENES } from './scenes.js';
 import { missionInfo } from './missions.js';
 
@@ -41,7 +42,7 @@ function handover() {
   if (!G.cars.some((c) => c.ours)) { const c = makeCar('valfart', -126, 68, Math.PI / 2, { color: 0x7a2f2a, keep: { x: -126, z: 68 } }); c.ours = true; }
   G.hour = 23.75; G.lastHour = 23; G.save.seen.opening = 1; writeSave(); push([[B, 'Er dere hjemme? Kom til kirken. Begge to. Nå.']], 1.5);
 }
-export function startStory() { queue = []; show = 0; hint = ''; if (!G.save.seen.opening) startCut(SCENES.opening, handover); else { const d = DAYS[G.save.mission]; toast('Nådevik', d ? `${d.date}. ${d.goal}.` : DONE, 6500); } }
+export function startStory() { queue = []; show = 0; hint = ''; readyVoices(); if (!G.save.seen.opening) startCut(SCENES.opening, handover); else { const d = DAYS[G.save.mission]; toast('Nådevik', d ? `${d.date}. ${d.goal}.` : DONE, 6500); } }
 function push(list, delay = 4.5) { queue.push(...list); wait = delay; }
 function begun(i) { queue = []; show = 0; $('phone').classList.remove('on'); G.date = DAYS[i].date; }
 function finished(i, replay) { if (replay) return; const d = DAYS[i]; addBond(d.bond); push(d.msgs); }
