@@ -194,6 +194,9 @@ def lag_kropp(id, k, s, bar='', inni=None, erme=0, bein=None, stovel=0, kant=0):
     # Masker: rødt ytterplagg, grønt innerplagg (skjorte, slips), blått bukse/skjørt, rødt+blått sko. Ermer på vest regnes som innerplagg.
     topp_ = np.isin(R, [8, 9]) * (1 - bh); inn = np.zeros_like(l)
     if inni is not None: inn = topp_ * sm(.30, .16, np.abs(col - np.array(inni) / 255).sum(-1) / 1.6)
+    lukk = lambda m, r: np.asarray(Image.fromarray((np.clip(m, 0, 1) * 255).astype('uint8')).filter(ImageFilter.MaxFilter(r)).filter(ImageFilter.MinFilter(r)).filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(9)), float) / 255
+    if k == 'Male_Adult_03': inn = topp_ * lukk(sm(.10, .16, sløy(col[..., 0], 2) - sløy(col[..., 1], 2)), 11) * (R == 8)  # rød genser under tweeden
+    if k == 'Male_Adult_12': inn = topp_ * lukk(sm(.05, .01, sløy(col[..., 2], 2) - sløy(col[..., 0], 2)) * sm(.42, .54, sløy(l, 2)), 25) * (R == 8)  # hvit T-skjorte under dongerien
     if k == 'Female_Adult_02': inn = topp_ * sm(.002, .016, sløy(col[..., 2], 3.5) - sløy(col[..., 0], 3.5))  # lyseblå skjorte under genseren
     if erme: inn = topp_ * (R == 9)
     inn = sløy(inn, s / 500); topp_ = np.clip(topp_ - inn, 0, 1); buk, sko = (R == 10) * (1 - bh), (R == 11) * 1.; mk = np.stack([np.maximum(topp_, sko), inn, np.maximum(buk, sko)], -1)
