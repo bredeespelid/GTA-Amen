@@ -71,7 +71,7 @@ def pakk(D, del_, felt, meta, fil):
     b, tab = b'', {}
     for k, a in R: tab[k] = [len(b), int(a.size), a.dtype.str]; b += a.tobytes(); b += b'\0' * (-len(b) % 4)
     h = json.dumps(dict(n=len(f), tab=tab, **meta), separators=(',', ':')).encode(); h += b' ' * (-(len(h) + 4) % 4)
-    open(f'{ut}/{fil}.bin', 'wb').write(gzip.compress(struct.pack('<I', len(h)) + h + b, 9, mtime=0)); return len(f), len(idx), len(lod) // 3
+    open(f'{ut}/{fil}.geo', 'wb').write(gzip.compress(struct.pack('<I', len(h)) + h + b, 9, mtime=0)); return len(f), len(idx), len(lod) // 3
 
 def raster(uv, verdi, s):  # maler en verdi per trekant i teksturrommet
     im = Image.new('L', (s, s), 0); d = ImageDraw.Draw(im)
@@ -183,7 +183,7 @@ def lag_kropp(id, k, s, bar='', inni=None, erme=0, bein=None, stovel=0, kant=0):
             if q: dr.polygon([(a * w, (1 - b) * h) for a, b in t], fill=int(q), outline=int(q))
         return np.asarray(im)
     R = raster2(uv, r, wS, hS)
-    for _ in range(9): R = np.where(R == 0, np.asarray(Image.fromarray(R).filter(ImageFilter.MaxFilter(3))), R)  # ut over sømmene, så fargen ikke lyser gjennom
+    for _ in range(26): R = np.where(R == 0, np.asarray(Image.fromarray(R).filter(ImageFilter.MaxFilter(3))), R)  # ut over sømmene, så fargen ikke lyser gjennom
     l = lum(col); hand = np.median(col[R == 12], 0); kr = lambda a: a / (a.sum(-1, keepdims=True) + .03); hudlik = sm(.115, .055, np.abs(kr(col) - kr(hand)).sum(-1)) * sm(.22, .34, l) * sm(1.0, .9, l); hudlik = sløy(hudlik, s / 340)
     bh = np.zeros_like(l); bh[R == 12] = 1
     p3 = E['p'].reshape(-1, 3, 3).mean(1)
@@ -207,7 +207,14 @@ def lag_kropp(id, k, s, bar='', inni=None, erme=0, bein=None, stovel=0, kant=0):
     meta = dict(hud=[round(float(v), 4) for v in lin(hand)], lys=[round(v, 4) for v in L], farge=[int(round(c[0] * 255)) << 16 | int(round(c[1] * 255)) << 8 | int(round(c[2] * 255)) for c in farge], krage=hoy, kvinne=kv, ledd=np.round(D['ledd'], 2).ravel().tolist())
     q = pakk(E, d, {}, meta, f'k-{id}'); print('kropp', id, k, q, 'krage', min(hoy), max(hoy), ['%06x' % f for f in meta['farge']], [int((r == i).sum()) for i in range(8, 13)])
 
+def samle(fil):
+    """Samler nettet og bildene i én fil: lengden på hodet, JSON med [start, lengde], så delene etter hverandre."""
+    D = [(n, f'{ut}/{fil}{e}') for n, e in (('geo', '.geo'), ('farge', '.webp'), ('normal', '-n.webp'), ('ekstra', '-h.webp'), ('ekstra', '-m.webp'))]; b, h = b'', {}
+    for n, f in D:
+        if os.path.exists(f): d = open(f, 'rb').read(); h[n] = [len(b), len(d)]; b += d; os.remove(f)
+    j = json.dumps(h, separators=(',', ':')).encode(); open(f'{ut}/{fil}.bin', 'wb').write(struct.pack('<I', len(j)) + j + b)
+
 for i, a in HODER.items():
-    if not bare or i in bare: lag_hode(i, *a)
+    if not bare or i in bare: lag_hode(i, *a); samle(f'h-{i}')
 for i, a in KROPPER.items():
-    if not bare or i in bare: lag_kropp(i, **a)
+    if not bare or i in bare: lag_kropp(i, **a); samle(f'k-{i}')

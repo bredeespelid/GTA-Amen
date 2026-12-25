@@ -6,8 +6,9 @@ Hoder, kropper, klær, teksturer og ansiktsuttrykk er bearbeidet fra **[Microsof
 Bare vanlige, voksne sivile. Kildene står i `HODER` og `KROPPER` i `tools/figurer/bygg.py`. Hovedpersonene: Jonas er `Male_Adult_06` (skjegg fra `Male_Adult_05`), Lydia er `Female_Adult_08`, Bodil er `Business_Female_02`, Magnus er `Business_Male_03`. Klærne farges i spillet. Genserne har fått norsk mønster, og Jonas og Bodil ny hårfarge. Kapper, stola, forkle, pipekrage, luer, hatter, briller, sølv og sekk er laget av koden i `src/plagg.js`.
 
 ## Filene
-- `h-*.bin` og `k-*.bin`: nettet til et hode eller en kropp (gzip), med to detaljnivåer og skjelettvekter. Hodene har også tolv ansiktsuttrykk.
-- `*.webp`: farge. `-n`: normal (rødt og grønt) og glans (blått). `-h`: hårstrå, lys og gjennomsiktighet. `-m`: maske for hvilket plagg som er hva.
+Ett hode (`h-*.bin`) eller én kropp (`k-*.bin`) per fil: fire byte med lengden på innholdslista, lista som JSON med `[start, lengde]`, og så delene etter hverandre:
+- `geo`: nettet (gzip), med to detaljnivåer og skjelettvekter. Hodene har også tolv ansiktsuttrykk.
+- `farge`, `normal` og `ekstra` (WebP): farge, normal (rødt og grønt) med glans (blått), og hårstrå for hoder eller maske for hvilket plagg som er hva for kropper.
 
 Alle menn har samme skjelett, og alle kvinner, så hoder og kropper kan kombineres fritt.
 

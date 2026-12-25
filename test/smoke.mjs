@@ -63,7 +63,7 @@ const scenarios = {
     const before = G.nitro; T.run(5); T.assert(G.nitro > before || G.nitro === 1 || !G.car, 'tanken fylles ikke'); return res.join(', ');
   },
   'Realistiske figurer': async () => {
-    const { G, avatarer: A, setQuality } = __gta, T = window.T, vent = async () => { for (let i = 0; i < 400; i++) { T.run(1 / 30); if (i > 3 && !A.venter) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error('figurene ble aldri ferdig lastet: ' + A.venter); };
+    const { G, avatarer: A, setQuality } = __gta, T = window.T, vent = async () => { for (let i = 0; i < 400; i++) { T.run(1 / 30); if (i > 12 && !A.venter) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error('figurene ble aldri ferdig lastet: ' + A.venter); };
     setQuality('medium'); G.save.mission = 6; T.run(1); await vent(); T.run(0.5); T.assert(G.duo[0].av?.m?.visible, 'Jonas er ikke byttet ut'); const n = A.aktive; T.assert(n >= 1 && n <= 40, 'antall: ' + n);
     const bm = G.duo[0].av.m.skeleton.boneMatrices; T.assert(bm.every(Number.isFinite), 'ugyldig skjelett'); __gta.openWardrobe && (G.duo[0].look.robe = true); await vent(); T.run(0.5); T.assert(G.duo[0].av.f.key.includes('kappe'), 'kappa mangler'); delete G.duo[0].look.robe;
     setQuality('low'); T.run(0.2); T.assert(!G.duo[0].av?.m?.visible, 'lav grafikk skal bruke de enkle figurene'); return `${n} synlige, ${A.lastet} deler lastet`;

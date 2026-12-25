@@ -30,7 +30,7 @@ function velgHode(k, seed) {
 // Klær: hvilken kropp som passer til antrekket. x er plagg som lages her (skjørt, stola, lue …), se plagg.js.
 function velgKropp(k, seed) {
   if (k.kropp) return k.kropp; const her = !!herav(k), r = Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1, av = (...a) => a[Math.floor(r * a.length)], bar = k.sleeve !== undefined && k.sleeve === k.skin;
-  if (k.robe) return her ? 'fgenser' : 'mkjole'; const dress = k.suit || k.tie !== undefined;
+  if (k.robe) return 'mkjole'; const dress = k.suit || k.tie !== undefined;
   if (!her) { if (k.vest) return 'mvest'; if (dress) return 'mdress'; if (k.hood) return 'mhette'; if (k.jacket !== undefined) return k.stoff === 'dongeri' ? 'mdongeri' : k.hode ? 'mjakke' : av('mjakke', 'mdongeri', 'mtweed', 'mvams'); if (bar) return 'mtskjorte'; if (k.band !== undefined || k.hode) return 'mgenser'; return av('mgenser', 'mskjorte', 'mhette', 'mgenser'); }
   if (k.vest) return 'fbluse'; if (dress) return k.skirt !== undefined ? 'fdrakt' : 'fdress'; if (k.hood) return 'fhette'; if (k.jacket !== undefined) return k.skirt !== undefined ? 'fdrakt' : k.hode ? 'fjakke' : av('fjakke', 'fblazer', 'fcardigan'); if (bar) return k.skirt !== undefined && !k.long2 ? 'fsommer' : 'ftskjorte'; if (k.skirt !== undefined) return k.long2 ? 'fgenser' : k.band !== undefined ? 'fskjort' : av('fskjort', 'fbluse', 'fkjole'); if (k.band !== undefined || k.hode) return 'fgenser'; return av('fgenser', 'fskjorte', 'fcardigan');
 }
@@ -39,19 +39,22 @@ function velgKropp(k, seed) {
 const lager = new Map(); let feil = 0, paa = 0, gang = 0; const MAKS = 4, ko = [];
 const neste = () => { while (paa < MAKS && ko.length) { paa++; ko.shift()().finally(() => { paa--; neste(); }); } };
 const iko = (fn, foran) => new Promise((ok, nei) => { ko[foran ? 'unshift' : 'push'](() => fn().then(ok, nei)); neste(); });
-async function hent(fil, foran) { const r = await iko(async () => { const q = await fetch(REF + fil); if (!q.ok) throw new Error(fil + ' ' + q.status); return q.blob(); }, foran); return r; }
-async function nett(fil, foran) {
-  const b = await new Response((await hent(fil + '.bin', foran)).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), T = { '<i2': Int16Array, '<u2': Uint16Array, '|i1': Int8Array, '|u1': Uint8Array };
+// Hver del er én fil med nettet og bildene etter hverandre: lengde, JSON med [start, lengde], så delene.
+async function hent(fil, foran) {
+  const b = await iko(async () => { const q = await fetch(REF + fil + '.bin'); if (!q.ok) throw new Error(fil + ' ' + q.status); return q.blob(); }, foran), n = new DataView(await b.slice(0, 4).arrayBuffer()).getUint32(0, true), h = JSON.parse(await b.slice(4, 4 + n).text()), ut = {}; for (const k in h) ut[k] = b.slice(4 + n + h[k][0], 4 + n + h[k][0] + h[k][1], k === 'geo' ? '' : 'image/webp'); return ut;
+}
+async function nett(blob) {
+  const b = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), T = { '<i2': Int16Array, '<u2': Uint16Array, '|i1': Int8Array, '|u1': Uint8Array };
   for (const k in h.tab) { const [o, len, t] = h.tab[k]; h[k] = new T[t](b, 4 + n + o, len); } return h;
 }
-async function bilde(fil, farge, foran) {
-  const b = await hent(fil + '.webp', foran), liten = quality().lv < 2; let im, snu = true; const o = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+async function bilde(b, farge) {
+  const liten = quality().lv < 2; let im, snu = true; const o = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
   try { im = await createImageBitmap(b, o); if (liten && im.height > 700) { const w = im.width / 2, h = im.height / 2; im.close?.(); im = await createImageBitmap(b, { ...o, resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }); } } catch { im = await new Promise((ok, nei) => { const e = new Image(); e.onload = () => ok(e); e.onerror = nei; e.src = URL.createObjectURL(b); }); snu = false; }
   const t = new THREE.Texture(im); t.flipY = !snu; t.colorSpace = farge ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = liten ? 2 : 6; t.needsUpdate = true; return t;
 }
 let hvitT; const hvit = () => hvitT || ((hvitT = new THREE.DataTexture(new Uint8Array([128, 128, 40, 255]), 1, 1)), (hvitT.needsUpdate = true), hvitT);
 async function last(id, foran) {
-  const h = await nett(id, foran), hode = id[0] === 'h', [a, n, m] = await Promise.all([bilde(id, true, foran), bilde(id + '-n', false, foran), hode ? (h.kort ? bilde(id + '-h', false, foran) : hvit()) : bilde(id + '-m', false, foran)]); Object.assign(h, { id, a, nt: n, m });
+  const d = await hent(id, foran), hode = id[0] === 'h', [h, a, n, m] = await Promise.all([nett(d.geo), bilde(d.farge, true), bilde(d.normal), d.ekstra ? bilde(d.ekstra) : hvit()]); Object.assign(h, { id, a, nt: n, m });
   if (hode) { const N = h.n, K = h.morf.length / 3 / N, d = new Uint16Array(N * K * 4), f = THREE.DataUtils.toHalfFloat; for (let i = 0; i < N * K; i++) for (let c = 0; c < 3; c++) d[i * 4 + c] = h.morf[i * 3 + c] ? f(h.morf[i * 3 + c] / 1e5) : 0; h.mt = new THREE.DataTexture(d, N, K, THREE.RGBAFormat, THREE.HalfFloatType); h.mt.needsUpdate = true; h.morf = null; for (const t of [a, n, m]) G.renderer.initTexture(t); }
   return h;
 }
@@ -156,7 +159,7 @@ export function avatarFor(p, d) {
   return a.m && (klar || varm(a)) ? bruk(a, d) : null;
 }
 // Shaderen lages i bakgrunnen første gang, så bildet ikke stopper opp. Den gamle figuren står der så lenge.
-let klar = false, varmer = false; function varm(a) { if (varmer) return false; varmer = true; const r = G.renderer, t = r.getRenderTarget(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), ok = () => { klar = true; rt.dispose(); }; r.setRenderTarget(rt); try { r.compileAsync(a.m, G.camera, G.scene).then(ok, ok); } catch { ok(); } r.setRenderTarget(t); return false; }
+let klar = false, varmer = false; function varm(a) { if (varmer) return false; varmer = true; const r = G.renderer, t = r.getRenderTarget(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), ok = () => { klar = true; rt.dispose(); }; r.setRenderTarget(rt); try { if (r.extensions.has('KHR_parallel_shader_compile')) r.compileAsync(a.m, G.camera, G.scene).then(ok, ok); else { r.compile(a.m, G.camera, G.scene); ok(); } } catch { ok(); } r.setRenderTarget(t); return false; }
 let laget = 0;
 function bruk(a, d) { a.sett = G.t; a.tegnet = true; a.f.brukt = G.t; antallNaa++; const nar = d < (quality().lv > 1 ? 13 : 8); a.m.geometry = a.f.g[nar ? 0 : 1]; a.nar = nar; return a; }
 let antallNaa = 0;
@@ -166,7 +169,7 @@ function kle(a, k, H, K, hid, kid) {
   const X = plaggliste(k, K, kid), key = hid + '|' + kid + '|' + X.key, f = form(H, K, X, key); let u = a.u;
   if (!u) { u = a.u = {}; for (const n of ['uMorf', 'uHa', 'uHn2', 'uHt', 'uKa', 'uKn', 'uKm', 'uFat', 'uHn', 'uStrikk', 'uKne', 'uErme', 'uTi', 'uHa2', 'uSkinn', 'uHud', 'uHaar', 'uHansk', 'uTights', 'uB1', 'uB2', 'uTa', 'uLys', 'uTo', 'uX']) u[n] = { value: 0 }; u.uMw = { value: new Float32Array(12) }; }
   const S = (n, v) => (u[n].value = v), v3 = (c) => new THREE.Vector3(c.r, c.g, c.b), rgb = (h) => v3(lin(h)), del3 = (x, y) => new THREE.Vector3(x[0] / y[0], x[1] / y[1], x[2] / y[2]);
-  S('uMorf', H.mt); S('uHa', H.a); S('uHt', H.m); S('uKa', K.a); S('uKn', K.nt); S('uKm', K.m); S('uHn2', H.nt); S('uHn', f.nH); S('uFat', clamp((k.wide || 1) - 1, -0.12, 0.35));
+  S('uMorf', H.mt); S('uHa', H.a); S('uHt', H.m); S('uKa', K.a); S('uKn', K.nt); S('uKm', K.m); S('uHn2', H.nt); S('uHn', f.nH); S('uFat', clamp((k.wide || 1) - 1 - (H.kvinne && !K.kvinne ? 0.12 : 0), -0.22, 0.35));
   S('uStrikk', k.band !== undefined && k.jacket === undefined && !k.robe && !k.vest ? (K.kvinne ? 2 : 1) : 0); S('uB1', rgb(k.band ?? 0)); S('uB2', rgb(k.band2 ?? k.band ?? 0)); S('uKne', k.knee ? 1 : 0);
   const ytter = k.jacket ?? k.shirt, vest = k.vest, inn = vest ? k.sleeve ?? 0xffffff : k.robe && !k.ruff ? 0xf4f2ec : k.shirt; S('uErme', vest ? 1 : 0); const dus = (h) => rgb(h).multiplyScalar(0.8); S('uTo', [dus(ytter), rgb(inn), rgb(k.robe ? k.shirt : kid === 'fkjole' || (k.skirt !== undefined && ['fskjort', 'fdrakt', 'fbluse', 'fsommer'].includes(kid)) ? k.skirt ?? k.shirt : k.pants), dus(k.shoes ?? 0x2a2622)]); S('uTa', new THREE.Vector4(1, k.jacket !== undefined || vest || k.robe ? 1 : 0, 1, 1)); S('uLys', new THREE.Vector4(...K.lys));
   S('uHud', new THREE.Vector3(1.07, 0.985, 0.93)); S('uHansk', k.gloves !== undefined ? rgb(k.gloves) : del3(H.hud, K.hud)); S('uHa2', k.gloves !== undefined ? 1 : 0); S('uTi', k.tights !== undefined && k.tights !== k.skin ? 1 : 0); S('uTights', rgb(k.tights ?? 0)); S('uHaar', new THREE.Vector3(...H.haar)); S('uX', X.farger.map((c) => (c === 'haar' ? new THREE.Vector3(...H.haar).multiplyScalar(1.3) : rgb(c)))); while (u.uX.value.length < 12) u.uX.value.push(new THREE.Vector3(1, 1, 1)); S('uSkinn', ytter === 0x1c1a1c ? 1 : 0);
@@ -225,16 +228,16 @@ export function tegnAvatar(a, p, st, t, sp) {
   for (const i of [0, 1]) {
     const u = i ? -1 : 1, J = i ? 0 : 1, A = B.arm[i], s = S[i]; let rx = j[4 + J], rz = u * j[8 + J] * (st.k === 'idle' && !act ? 0.6 : 1), eb = j[6 + J]; const loft = clamp((-rx - 1.1) / 1.7, 0, 1) * 0.42 + clamp((j[8 + J] - 0.5) / 1, 0, 1) * 0.2;
     eul(q0, 0, clamp(-rx, -0.6, 1.4) * 0.1 * -u * -1, u * loft + u * pust * 0.008); R[A].copy(qb).multiply(q0); pos(A); pos(A + 1);
-    const g = p.grip?.find((x) => x.s === u); if (g) { T.compose(PO[A + 1], qb, en); M.multiplyMatrices(m.matrix, T); const r = reach(g, 0, rx, rz, eb, M, 0, 0.285, 0.335); rx = r.r; rz = r.z; eb = r.e; }
+    const g = p.grip?.find((x) => x.s === u); if (g) { T.compose(PO[A + 1], qb, en); M.multiplyMatrices(m.matrix, T); const r = reach(g, 0, rx, rz, eb, M, 0, a.kvinne ? 0.253 : 0.286, a.kvinne ? 0.29 : 0.335); rx = r.r; rz = r.z; eb = r.e; }
     // Overarm, underarm og hånd
     if (sit && !p.car && !g && (!act || act === 'look' || act === 'nod')) eb *= 0.45;
     q1.copy(qb).multiply(eul(q0, rx, 0, rz)); const kors = act === 'kors' || act === 'fold' || act === 'cold';
     if (!g && (kors || (act === 'phone' && u > 0))) {
-      if (kors) { s0.set(-u * (act === 'cold' ? 0.15 : 0.1), u > 0 ? 0.31 : 0.255, u > 0 ? 0.135 : 0.175); if (a.kvinne) s0.multiplyScalar(0.94); s0.applyQuaternion(qb).add(PO[0]); v0.set(u, -0.75, 0.12).applyQuaternion(qb); } else { s0.set(0.105, -0.03, 0.055).applyQuaternion(qh).add(PO[5]); v0.set(0.45, -1, 0.35).applyQuaternion(qb); }
+      if (kors) { s0.set(-u * (act === 'cold' ? 0.1 : 0.045), u > 0 ? 0.31 : 0.255, u > 0 ? 0.135 : 0.175); if (a.kvinne) s0.multiplyScalar(0.94); s0.applyQuaternion(qb).add(PO[0]); v0.set(u, -0.75, 0.12).applyQuaternion(qb); } else { s0.set(0.105, -0.03, 0.055).applyQuaternion(qh).add(PO[5]); v0.set(0.45, -1, 0.35).applyQuaternion(qb); }
       const A2 = albue(PO[A + 1], s0, v0, a.kvinne ? 0.252 : 0.272, a.kvinne ? 0.225 : 0.255), bl = p.bt * p.bt * (3 - 2 * p.bt); q1.slerp(A2.q, bl); eb += (A2.e - eb) * bl;
     }
      R[A + 1].copy(q1).multiply(s.over); pos(A + 2); q1.multiply(q0.setFromAxisAngle(XA, eb)); R[A + 2].copy(q1).multiply(s.under); pos(A + 3); let hv = 0; if (act === 'wave' && u > 0) hv = Math.sin(t * 11) * 0.25; if (act === 'lomme') hv = 0; q2.copy(q1); if (act === 'varme' || act === 'rekk') q2.multiply(q0.setFromAxisAngle(YA, u * 1.2)); if (act === 'phone' && u > 0) q2.multiply(q0.setFromAxisAngle(YA, u * -0.5)); if (sit && !p.car) q2.multiply(q0.setFromAxisAngle(YA, u * -1.1)).multiply(q0.setFromAxisAngle(XA, -0.25)); if (hv) q2.multiply(q0.setFromAxisAngle(ZA, hv)); R[A + 3].copy(q2).multiply(s.hand);
-    const en2 = ['phone', 'peke', 'kast', 'wave', 'rekk'].includes(act) && u < 0, gr = (!en2 && GREP[act]) || (p.shout > 0 ? GREP.shout : p.car || p.aim > 0 ? [0.95, 1, 0.4] : go && sp > 3 ? [0.8, 0.95, 0.5] : [0.3 + 0.03 * pust, 0.46, 0.35]);
+    const en2 = ['phone', 'peke', 'kast', 'wave', 'rekk'].includes(act) && u < 0, gr = (g && g.k > 0.5 && [0.75, 0.85, 0.5]) || (!en2 && GREP[act]) || (p.shout > 0 ? GREP.shout : p.car || p.aim > 0 ? [0.95, 1, 0.4] : go && sp > 3 ? [0.8, 0.95, 0.5] : [0.3 + 0.03 * pust, 0.46, 0.35]);
     for (const [n, w] of [[6, gr[0]], [8, gr[1]], [4, gr[2]]]) { q3.setFromAxisAngle(s.ax, (n === 4 ? -0.55 : -0.95) * w * u); R[A + n].copy(R[A + 3]).multiply(q3).multiply(q0.setFromAxisAngle(s.nrm, n === 4 ? -0.4 : n === 6 ? -0.09 : 0.07)); q3.setFromAxisAngle(s.ax, (n === 4 ? -0.4 : -1.1) * w * u); R[A + n + 1].copy(R[A + n]).multiply(q3); } for (let n = 4; n < 10; n++) pos(A + n);
     // Bein. Tærne ligger flatt når hælen løftes.
     const l = B.leg[i], lx = j[J], kx = j[2 + J], fx = j[14 + J]; const ut = sit ? u * 0.06 : u * 0.015; eul(q0, lx, 0, ut); R[l].copy(q0).multiply(s.laar); pos(l); pos(l + 1); eul(q0, lx + kx, 0, ut * 0.5); R[l + 1].copy(q0).multiply(s.legg); pos(l + 2); eul(R[l + 2], lx + kx + fx, u * 0.05, 0); pos(l + 3); eul(R[l + 3], lx + kx + fx - clamp(lx + kx + fx, 0, 0.55) * (st.k === 'air' ? 0 : 1), u * 0.05, 0);
