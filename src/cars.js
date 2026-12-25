@@ -8,7 +8,7 @@ import { makePerson, setSin, line, LOOKS, CHASE, heat, chasers } from './people.
 import { drawPerson } from './figure.js';
 import { popup, bubble, toast } from './hud.js';
 import { sfx } from './audio.js';
-import { modell, lakkMat, glassMat as rute, lysU, påBil, initHjul, felg, flushHjul } from './bilmodell.js';
+import { modell, modellKlar, lakkMat, glassMat as rute, lysU, påBil, initHjul, felg, flushHjul } from './bilmodell.js';
 import { quality } from './shade.js';
 
 // Hver modell beskrives av en sideprofil. Bilen peker mot +z.
@@ -23,6 +23,7 @@ export const TYPES = {
   apostel: { name: 'Apostel GT 12', L: 4.9, W: 1.96, belt: 0.9, H: 1.32, cab: [-1.95, -1.05, 0.1, 0.8], hood: 0.86, cols: [0xb01822], vmax: 53, acc: 21, grip: 6, mass: 1.6, r: 0.39, scoop: true },
   noah: { name: 'Noah 4x4 Flomsikker', L: 5.3, W: 2.14, belt: 1.34, H: 2.12, cab: [-0.75, -0.55, 0.95, 1.4], hood: 1.3, cols: [0x2f6e4a], vmax: 38, acc: 14, grip: 6.4, mass: 2.6, r: 0.56, bed: true },
   seraf: { name: 'Seraf 777', L: 4.6, W: 2.08, belt: 0.68, H: 1.08, cab: [-1.75, -0.45, 0.4, 1.5], hood: 0.5, cols: [0x7ae0ff], vmax: 70, acc: 31, grip: 8.6, mass: 1.3, r: 0.37, wing: true, fins: true },
+  nattbuss: { name: 'Nattbussen', L: 7.6, W: 2.2, belt: 1.25, H: 2.75, cab: [-3.7, -3.65, 3.35, 3.7], hood: 1.25, cols: [0x1d3f78], vmax: 27, acc: 6.5, grip: 5, mass: 3.2, r: 0.46 },
   verge: { name: 'Kirkevergens tjenestebil', L: 4.8, W: 1.86, belt: 0.92, H: 1.48, cab: [-2.1, -1.8, 0.4, 1.1], hood: 0.88, cols: [0x15161c], vmax: 41, acc: 14, grip: 6.2, mass: 1.5, stripe: 0xf6f3ea, siren: true },
 };
 const models = {}, paintMats = new Map(); let wheels, hubs, glassMat, lightMat, trimMat;
@@ -139,8 +140,10 @@ function pynt(T) { // det som gjør modellen til vår bil: horn, ører, kors, bl
   };
 }
 const cp = new THREE.Vector3();
+// Klar til å vises? Begynner å hente modellen hvis den ikke er det.
+export const bilKlar = (type) => modellKlar(type, 0, pynt(TYPES[type])) && (quality().lv < 1 || modellKlar(type, 1, pynt(TYPES[type])));
 function modeller(c, ute) { // ute: bilen står utstilt
-  const T = c.T, lett = modell(c.type, 0, pynt(T)); if (!lett) return; const hi = quality().lv > 0, k = Math.tan((G.camera.fov / 2) * 0.01745) / 0.6; cp.set(c.x, c.y, c.z); const d = cp.distanceTo(G.camera.position) * k, vil = hi && (ute || d < (c.nær ? 30 : 25)), full = hi && (ute || d < 40) ? modell(c.type, 1, pynt(T)) : null, nær = vil && !!full;
+  const T = c.T, lett = modell(c.type, 0, pynt(T)); if (!lett) return; const hi = quality().lv > 0, k = Math.tan((G.camera.fov / 2) * 0.01745) / 0.6; cp.set(c.x, c.y, c.z); const d = cp.distanceTo(G.camera.position) * k, vil = hi && (ute || c.film || d < (c.nær ? 30 : 25)), full = hi && (ute || c.film || d < 40) ? modell(c.type, 1, pynt(T)) : null, nær = vil && !!full;
   if (!c.kar) { for (const q of c.enkel) c.g.remove(q); const ny = (m, s) => { const q = new THREE.Mesh(lett.kropp, m); q.castShadow = s; q.receiveShadow = true; c.g.add(q); return q; }; c.kar = ny(null, true); c.rute = ny(rute(), false); c.rute.visible = false; c.nær = null; c.lk = null; if (c.sir) c.sir.forEach((q) => (q.position.y = høyde(T, -0.1) + 0.12)); if (c.mod) setMod(c, c.mod); }
   if (c.nær !== nær || c.lk !== hi) { c.nær = nær; c.lk = hi; const m = nær ? full : lett; c.kar.geometry = m.kropp; c.kar.material = lakkMat(m.map, c.color, c.mod?.fin, c.mod?.stripe, T.metal); c.rute.visible = nær && !!full.glass; if (c.rute.visible) c.rute.geometry = full.glass; }
 }

@@ -6,7 +6,7 @@ import { quality } from './shade.js';
 import { fx, Batch } from './gfx.js';
 
 export const lysU = { value: 0.1 }; // hvor sterkt lyktene lyser
-const REF = new URL('../biler/', import.meta.url).href, PAKKE = { valfart: 'hverdag', verge: 'hverdag', testament: 'stille', bobla: 'stille', frelsevogn: 'stor', buss: 'stor', noah: 'tung', kalv: 'tung', apostel: 'tung', lam: 'super', seraf: 'super' }, pakker = new Map();
+const REF = new URL('../biler/', import.meta.url).href, PAKKE = { valfart: 'hverdag', verge: 'hverdag', testament: 'stille', bobla: 'stille', frelsevogn: 'stor', buss: 'stor', noah: 'tung', kalv: 'tung', apostel: 'tung', lam: 'super', seraf: 'super', nattbuss: 'stor' }, SOM = { nattbuss: 'buss' }, pakker = new Map();
 function pakke(navn) {
   if (!pakker.has(navn)) pakker.set(navn, (async () => { const r = await fetch(REF + navn + '.bin'); if (!r.ok) throw new Error(navn + ' ' + r.status); const b = await r.blob(), n = new DataView(await b.slice(0, 4).arrayBuffer()).getUint32(0, true), h = JSON.parse(await b.slice(4, 4 + n).text()), ut = {}; for (const k in h) ut[k] = b.slice(4 + n + h[k][0], 4 + n + h[k][0] + h[k][1], k.endsWith('bilde') ? 'image/webp' : ''); return ut; })());
   return pakker.get(navn);
@@ -27,9 +27,10 @@ const lager = new Map(); let feil = 0;
 // Gir modellen hvis den er klar, ellers null (og begynner å hente den). pynt(m) legger til deler før den tas i bruk.
 export function modell(type, nær, pynt) {
   const id = type + nær; let f = lager.get(id); if (f) return f.klar; lager.set(id, (f = { klar: null }));
-  pakke(nær ? PAKKE[type] : 'lett').then(async (d) => { const [m, map] = await Promise.all([form(d[type + '.geo']), bilde(d[type + '.bilde'])]); m.map = map; pynt?.(m); for (const k of ['kropp', 'glass']) m[k]?.computeBoundingSphere(); f.klar = m; }).catch((e) => { if (!feil++) console.warn('Biler: ' + e.message); });
+  pakke(nær ? PAKKE[type] : 'lett').then(async (d) => { const [m, map] = await Promise.all([form(d[(SOM[type] || type) + '.geo']), bilde(d[(SOM[type] || type) + '.bilde'])]); m.map = map; pynt?.(m); for (const k of ['kropp', 'glass']) m[k]?.computeBoundingSphere(); f.klar = m; }).catch((e) => { f.feil = true; if (!feil++) console.warn('Biler: ' + e.message); });
   return null;
 }
+export const modellKlar = (type, nær, pynt) => !!modell(type, nær, pynt) || !!lager.get(type + nær).feil;
 export const bilerKlare = () => [...lager].filter(([, f]) => f.klar).map(([k]) => k); // til testene
 
 // ---------- Lakk ----------
@@ -104,7 +105,7 @@ function hjul(S) {
   }
   return [dekk, mergeGeometries(R.map((g) => { const q = g.index ? g.toNonIndexed() : g; for (const k in q.attributes) if (!['position', 'normal', 'color'].includes(k)) q.deleteAttribute(k); return q; }))];
 }
-const FELG = { valfart: 'stål', verge: 'stål', buss: 'stål', frelsevogn: 'retro', bobla: 'retro', testament: 'fem', apostel: 'fem', kalv: 'fem', noah: 'grov', lam: 'sport', seraf: 'sport' }, sett = {};
+const FELG = { valfart: 'stål', verge: 'stål', buss: 'stål', nattbuss: 'stål', frelsevogn: 'retro', bobla: 'retro', testament: 'fem', apostel: 'fem', kalv: 'fem', noah: 'grov', lam: 'sport', seraf: 'sport' }, sett = {};
 export function initHjul() {
   const dm = new THREE.MeshStandardMaterial({ color: 0x1b1c1f, vertexColors: true, roughness: 0.82 }), fm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.85, color: 0xc4c6ca });
   for (const k in STYLE) { const [d, f] = hjul(STYLE[k]); sett[k] = [new Batch(d, dm, 64), new Batch(f, fm, 64, false), STYLE[k].w]; for (const b of sett[k].slice(0, 2)) { b.m.userData.mirror = 2; b.m.receiveShadow = true; } }

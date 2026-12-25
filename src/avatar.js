@@ -149,6 +149,17 @@ function stell(L) {
   return s;
 }
 
+// ---------- Klare før de vises ----------
+// I testene går klokka uten at noe rekker å lastes, og der ventes det ikke.
+const VENT = { vent: true }, manuell = /[?&]manual/.test(location.search), tid = () => performance.now() / 1000;
+// Begynner å hente delene til et utseende. Svarer true når alt er klart (eller ikke skal hentes).
+export function figurKlar(look, seed = 1) {
+  if (avatarer.av || !NOK[G.settings.quality] || look.dummy || feil > 6) return true;
+  return ['h-' + velgHode(look, seed), 'k-' + velgKropp(look, seed)].map((id) => !!del(id, true) || !!lager.get(id).feil).every(Boolean) && (klar || !varmer);
+}
+// Den som ikke har vært i bildet ennå, vises først når den nye figuren er klar. Da slipper man å se to utgaver etter hverandre.
+const vent = (p, a, sek) => { if (manuell || p.gml || a.m) return null; a.ny ??= tid(); return tid() - a.ny < sek ? VENT : null; };
+
 // ---------- Figurene som er i bruk ----------
 let grense = 0, antall = 0; const alle = new Set(), dist = [], gruppe = new THREE.Group();
 export const avatarer = { get aktive() { return antall; }, get lastet() { return [...lager.values()].filter((q) => q.v).length; }, get venter() { return ko.length + paa + gang + (varmer && !klar ? 1 : 0); }, alle, former, av: false };
@@ -159,9 +170,9 @@ export function avatarFor(p, d) {
   let a = p.av; if (!a) p.av = a = { p, k: null }; const k = p.look, sg = a.look === k && G.t - (a.sjekk || -9) < 0.25 && G.t >= a.sjekk ? a.k : ((a.sjekk = G.t), (a.look = k), nokkel(k));
   if (sg !== a.k || a.q !== q) { // nye klær eller ny person: finn deler. Den forrige figuren blir stående til de nye klærne er hentet.
     const hid = velgHode(k, p.seed), kid = velgKropp(k, p.seed), H = del('h-' + hid, helt), K = del('k-' + kid, helt); if (lager.get('h-' + hid).feil || lager.get('k-' + kid).feil) return null;
-    if (!H || !K) return a.m && klar ? bruk(a, d) : null; if (!helt && laget >= 1) return a.m && klar ? bruk(a, d) : null; laget++; kle(a, k, H, K, hid, kid); a.k = sg; a.q = q; a.for = k;
+    if (!H || !K) return a.m && klar ? bruk(a, d) : vent(p, a, helt ? 8 : 2); if (!helt && laget >= 1) return a.m && klar ? bruk(a, d) : vent(p, a, 2); laget++; kle(a, k, H, K, hid, kid); a.k = sg; a.q = q; a.for = k;
   }
-  return a.m && (klar || varm(a)) ? bruk(a, d) : null;
+  return a.m && (klar || varm(a)) ? bruk(a, d) : a.m && !klar && !p.gml && !manuell && tid() - (a.ny ??= tid()) < 8 ? VENT : null;
 }
 // Shaderen lages i bakgrunnen første gang, så bildet ikke stopper opp. Den gamle figuren står der så lenge.
 let klar = false, varmer = false; function varm(a) { if (varmer) return false; varmer = true; const r = G.renderer, t = r.getRenderTarget(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), ok = () => { klar = true; rt.dispose(); }; r.setRenderTarget(rt); try { if (r.extensions.has('KHR_parallel_shader_compile')) r.compileAsync(a.m, G.camera, G.scene).then(ok, ok); else { r.compile(a.m, G.camera, G.scene); ok(); } } catch { ok(); } r.setRenderTarget(t); return false; }
@@ -262,5 +273,9 @@ export function flushAvatars() {
 export function initAvatars(LOOKS) {
   gruppe.userData.mirror = 2; gruppe.matrixAutoUpdate = false; G.scene.add(gruppe);
   if (typeof DecompressionStream === 'undefined' || typeof createImageBitmap === 'undefined') { avatarer.av = true; return; } if (G.settings.quality === 'low') return;
-  for (const w of ['jonas', 'lydia']) { del('h-' + w, true); del('k-' + velgKropp(LOOKS[w], 1), true); }
+  for (const w of ['jonas', 'lydia', 'bodil', 'mammon', 'verge']) if (LOOKS[w]) figurKlar(LOOKS[w]);
+  // Resten legges i nettleserens mellomlager, én om gangen, så folk på gata er klare når de dukker opp.
+  if (manuell || navigator.connection?.saveData) return;
+  const resten = [...Object.keys(HODER).map((h) => 'h-' + h), ...['genser', 'skjorte', 'hette', 'jakke', 'dongeri', 'tweed', 'vams', 'tskjorte', 'dress', 'kjole', 'vest'].map((k) => 'k-m' + k), ...['genser', 'skjorte', 'cardigan', 'jakke', 'blazer', 'tskjorte', 'skjort', 'bluse', 'kjole', 'sommer', 'drakt', 'dress', 'hette'].map((k) => 'k-f' + k)];
+  setTimeout(async () => { for (const f of resten) { while (ko.length + paa) await new Promise((r) => setTimeout(r, 400)); try { await (await fetch(REF + f + '.bin', { priority: 'low' })).blob(); } catch { return; } } }, 4000);
 }

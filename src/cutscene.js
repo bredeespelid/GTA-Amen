@@ -8,8 +8,8 @@ import { tap } from './input.js';
 import { groundH } from './world.js';
 import { makePerson, LOOKS } from './people.js';
 import { stride } from './figure.js';
-import { B as BEIN } from './avatar.js';
-import { makeCar } from './cars.js';
+import { B as BEIN, figurKlar } from './avatar.js';
+import { makeCar, bilKlar } from './cars.js';
 import { sfx, setStation, station } from './audio.js';
 import { here } from './rooms.js';
 import { speak, preload } from './voice.js';
@@ -58,7 +58,8 @@ class Scene {
   walk(k, x, z, o = {}) { const p = this.a[k]; p.goal = { x, z, sp: o.sp || 1.4, face: o.face }; }
   walking(k) { return !!this.a[k].goal; }
   extra(x, z, h, look, o = {}) { return this.cast('x' + Object.keys(this.a).length, x, z, h, { look, ...o }); }
-  car(type, x, z, h, o = {}) { const c = makeCar(type, x, z, h, { hp: 100, ...o }); this.cars.push(c); return c; }
+  car(type, x, z, h, o = {}) { const c = makeCar(type, x, z, h, { hp: 100, ...o }); c.film = true; this.cars.push(c); // i film brukes alltid den detaljerte modellen
+    return c; }
   prop(build, x = 0, y = 0, z = 0, h = 0) { const g = new THREE.Group(); g.rotation.order = 'YXZ'; build(g); g.position.set(x, y, z); g.rotation.y = h; G.scene.add(g); this.props.push(g); return g; }
   // Fester en ting til en hånd ('R' eller 'L') eller til kroppen (null). off og rot er i hånda sine egne akser.
   hold2(g, k, hand, off = [0, 0, 0], rot = [0, 0, 0]) { g.held = k ? { k, hand, off, rot } : null; }
@@ -127,7 +128,15 @@ class Scene {
   press() { if (this.t > 0.5) this.skip(); }
   skip() { this.skipped = true; this.finish(); }
 
+  // Bildet er svart til skuespillere og biler i scenen er hentet, så ingen bytter utseende foran kameraet.
+  venter() {
+    if (/[?&]manual/.test(location.search) || this.gittOpp) return false; const nå = performance.now(); let klar = true;
+    for (const p of Object.values(this.a)) if (!p.klar) { p.klar = figurKlar(p.look, p.seed); klar &&= p.klar; } for (const c of this.cars) if (!c.klar) { c.klar = bilKlar(c.type); klar &&= c.klar; }
+    if (klar) { if (this.ventet) { this.ventet = 0; this.black = this.t < 0.5 ? 1 : 0.6; this.blackV = Math.min(this.blackV, 2); this.paintBlack(); } return false; }
+    this.ventet ||= nå; if (nå - this.ventet > 9000) { this.gittOpp = true; this.paintBlack(); return false; } if (this.t < 0.5) $('cblack').style.opacity = 1; return true;
+  }
   step(dt) {
+    if (this.t && this.venter()) return;
     this.t += dt; G.hour = this.hour; if (this.cardT > 0 && (this.cardT -= dt) <= 0) this.card();
     if (this.black !== this.blackTo) { const d = this.blackTo - this.black; this.black += Math.sign(d) * Math.min(Math.abs(d), this.blackV * dt); this.paintBlack(); }
     try { const r = this.gen.next(); if (this.over) return; this.move(dt); this.each?.(dt); if (r.done) { this.finish(); return; } } catch (e) { G.cutError = e; console.error('Scenen stoppet:', this.id, e); this.finish(); return; }
