@@ -20,7 +20,7 @@ Innhold: 12 oppdrag, 8 bilmodeller, 4 nådegaver, 4 radiokanaler, 24 gullsalmeb�
 
 ## Bibelhistorier
 
-Sju sideoppdrag lar deg gå inn i boka og spille fortellingen selv: David og Goliat, den barmhjertige samaritan, fem brød og to fisk, Jeriko, Daniel, Moses og den bortkomne sønnen. Se etter 📖 i byen, eller åpne fanen **Bibelen** i pausemenyen. Hver historie slutter med et spørsmål, hvor den står, og hva spillet har diktet til.
+Sju sideoppdrag lar deg gå inn i boka og spille fortellingen selv: David og Goliat, den barmhjertige samaritan, fem brød og to fisk, Jeriko, Daniel, Moses og den bortkomne sønnen. Gå til **Nådevik bibliotek**, rett vest for Allmennkirken (📖 på kartet). Midt i rommet ligger en stor, oppslått Bibel. Trykk **Åpne Bibelen** og velg en fortelling, eller lukk boka igjen. Når historien er slutt, eller du avslutter den, er du tilbake ved boka. Fanen **Bibelen** i pausemenyen viser hva du har spilt og veien til biblioteket. Hver historie slutter med et spørsmål, hvor den står, og hva spillet har diktet til.
 
 ## Oppdrag og bygninger
 
@@ -125,6 +125,7 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/figure.js` | Tegner og beveger menneskene |
 | `src/body.js` | Formene til kropp, klær, hender og sko |
 | `src/bible.js` | Bibelhistoriene og scenen de spilles på |
+| `src/library.js` | Biblioteket, og boka man velger bibelhistorie fra |
 | `src/ark.js` | Rommet inne i Arken |
 | `src/shops.js`, `salon.js` | Klesbutikken, bilbutikken og kjøpspanelet |
 | `src/wardrobe.js`, `garage.js` | Klærne og bilene man eier, og ombygging |
