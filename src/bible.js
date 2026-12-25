@@ -1,6 +1,7 @@
 // Bibelhistoriene: sju sideoppdrag der spilleren går inn i boka og gjør det fortellingen handler om.
 // Alt foregår på én scene langt øst for byen, som kles om for hver historie. Mål er i meter fra midten av scenen, −z er framover.
 // Historiene er gjenfortalt med egne ord. Det spillet har diktet til, står i «made» og vises for spilleren til slutt.
+import { learn, drawStats } from './stats.js';
 import * as THREE from 'three';
 import { G, clamp, wrap, dist, pick, rand, damp, dampAngle, writeSave } from './util.js';
 import { tap } from './input.js';
@@ -215,12 +216,12 @@ const read = () => (G.save.bible ||= {}), count = () => STORIES.filter((s) => re
 function* tell(s) { Object.assign(S, { story: s, solids: [], beasts: [], trail: [], tick: null, bound: null, done: false, lift: false, goal: null, meter: null, quiz: null }); yield* along((function* () { yield* s.play(); G.player.cue = undefined; yield* quiz(s.quiz); })(), () => { if (G.inside?.id === 'bibel') frame(); }); }
 function start(s) { runSide(s.name, tell(s), { stop() {}, done: () => finish(s) }); }
 function finish(s) {
-  const first = !read()[s.id]; read()[s.id] = 1; const n = count(), all = first && n === STORIES.length; if (first) { G.save.kr += 120; if (all) G.save.kr += 777; } addPoints(first ? 60 : 20, true); writeSave(); sfx('win'); const next = STORIES.find((q) => !read()[q.id]);
-  board({ title: s.name, sub: `Står i ${s.ref}. ${first ? '+120 kr og 60 nåde' : '+20 nåde'}`, rows: [['Dette skjer', s.what, ''], ['Tanken bak', s.idea, ''], ['Bibelen og spillet', s.made, ''], all ? ['Alle sju fortellingene!', 'Du er nå offisiell bibelkjenner i Nådevik', '+777 kr'] : [`${n} av ${STORIES.length} fortellinger`, next ? `Neste kan være «${next.name}»` : 'Du har spilt alle', '']], again: () => start(s) });
+  const first = !read()[s.id], grew = learn(s.id); read()[s.id] = 1; const n = count(), all = first && n === STORIES.length; if (first) { G.save.kr += 120; if (all) G.save.kr += 777; } addPoints(first ? 60 : 20, true); writeSave(); sfx('win'); const next = STORIES.find((q) => !read()[q.id]);
+  board({ title: s.name, sub: `Står i ${s.ref}. ${first ? '+120 kr og 60 nåde' : '+20 nåde'}`, rows: [...(grew.length ? [[`${G.duo[G.active].name} har lært noe`, grew.join(', '), '']] : []), ['Dette skjer', s.what, ''], ['Tanken bak', s.idea, ''], ['Bibelen og spillet', s.made, ''], all ? ['Alle sju fortellingene!', 'Du er nå offisiell bibelkjenner i Nådevik', '+777 kr'] : [`${n} av ${STORIES.length} fortellinger`, next ? `Neste kan være «${next.name}»` : 'Du har spilt alle', '']], again: () => start(s) });
 }
 const open = (s) => offer({ name: s.name, sub: `Bibelhistorie. ${s.ref}`, desc: `${s.teaser} Gå inn i boka og bli med i fortellingen.`, reward: read()[s.id] ? 'Du har spilt den før. 20 nåde for å spille den igjen' : 'Belønning: 120 kr og 60 nåde', yes: () => start(s) });
 function shelf(done) { // fanen «Bibelen» i pausemenyen
-  const L = $('blist'); L.textContent = ''; $('bcount').textContent = `${count()} av ${STORIES.length} fortellinger spilt. Se etter 📖 i byen, eller velg en her for å få vei.`;
+  const L = $('blist'); L.textContent = ''; drawStats(); $('bcount').textContent = `${count()} av ${STORIES.length} fortellinger spilt. Se etter 📖 i byen, eller velg en her for å få vei.`;
   for (const s of STORIES) { const r = document.createElement('div'), t = document.createElement('span'), a = document.createElement('b'), b = document.createElement('small'), k = document.createElement('button'), on = read()[s.id]; a.textContent = `${on ? '✓ ' : ''}${s.name}`; b.textContent = `${s.ref}. ${on ? s.what : s.teaser}`; k.textContent = 'Vis vei'; k.onclick = () => { setPin({ x: s.x, z: s.z, name: s.name }); done(); }; t.append(a, b); r.append(t, k); L.append(r); }
 }
 export function initBible() {

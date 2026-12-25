@@ -22,6 +22,8 @@ Innhold: 12 oppdrag, 8 bilmodeller, 4 nådegaver, 4 radiokanaler, 24 gullsalmeb�
 
 Sju sideoppdrag lar deg gå inn i boka og spille fortellingen selv: David og Goliat, den barmhjertige samaritan, fem brød og to fisk, Jeriko, Daniel, Moses og den bortkomne sønnen. Se etter 📖 i byen, eller åpne fanen **Bibelen** i pausemenyen. Hver historie slutter med et spørsmål, hvor den står, og hva spillet har diktet til.
 
+Jonas og Lydia lærer noe av hver fortelling, og hver av dem har fem egenskaper: **mot** (tåler mer), **nestekjærlighet** (Halleluja rekker lenger), **gavmildhet** (vaflene varer lenger), **utholdenhet** (løper raskere) og **tilgivelse** (vergene glemmer fortere). Den som spiller, lærer alt, og den andre lærer halvparten.
+
 ## Oppdrag og bygninger
 
 Du kan gjøre hva du vil fra første stund. Oppdrag er frivillige, og ingen rute tvinges på deg. Still deg i den rosa markøren, trykk E, og velg **Godta** eller **Avslå**. Fullførte oppdrag kan spilles om igjen for halv belønning. Mislykkes et oppdrag, kan du prøve igjen fra siste sjekkpunkt.
@@ -124,6 +126,7 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/face.js` | Formene til ansikt, skjegg, hår og munn |
 | `src/figure.js` | Tegner og beveger menneskene |
 | `src/body.js` | Formene til kropp, klær, hender og sko |
+| `src/stats.js` | Egenskapene man får av bibelhistoriene |
 | `src/bible.js` | Bibelhistoriene og scenen de spilles på |
 | `src/ark.js` | Rommet inne i Arken |
 | `src/shops.js`, `salon.js` | Klesbutikken, bilbutikken og kjøpspanelet |

@@ -1,7 +1,7 @@
 import { G, clamp, damp, dampAngle, dist, pick, rand, smooth, writeSave } from './util.js';
 import { I, tap } from './input.js';
 import { PLACES, blocked, groundH, doors, props, books, WATER } from './world.js';
-import { moveBody, bless, addPoints } from './people.js';
+import { moveBody, bless, addPoints, priest } from './people.js';
 import { updateCamera } from './player.js';
 import { puff } from './gfx.js';
 import { popup, toast, bubble, dialog, choose, hasPrompt, SIDE } from './hud.js';
@@ -210,7 +210,7 @@ function helpOut(dt) {
   if (s >= 2 && o.state === 'fall' && d < 14 && o.grounded && o.timer > 0.35 && !G.car) { if (d < 1.9) { o.timer = 0.2; if (C.helpT < 0) { C.helpT = 20; G.hp = Math.min(100, G.hp + 15); popup(`${p.name} hjelper deg opp`, '#9dffb0'); } } }
   if (s >= 2 && G.hp < 32 && d < 5 && C.helpT < 0 && o.state !== 'fall') { C.helpT = 90; G.hp = Math.min(100, G.hp + 30); sfx('coin'); popup('+30 helse', '#9dffb0'); remark('vaffelhjelp', true); }
   if (!idle() || G.inside || p.car || C.run) return;
-  if (s >= 2 && C.blessT < 0) { const q = G.people.find((r) => r.kind === 'ped' && !r.blessed && r.state !== 'fall' && dist(r, p) < 5.5); if (q) { C.blessT = s >= 4 ? 14 : 26; p.h = Math.atan2(q.x - p.x, q.z - p.z); p.shout = 0.7; sfx('hallelujah', p, 0.6); for (let i = 0; i < 14; i++) puff(p.x, p.y + 1.6, p.z, { color: pick([0xffe08a, 0xff9ad5]), vx: Math.sin(p.h) * 8, vz: Math.cos(p.h) * 8, spread: 2, life: 0.6, size: 0.24, size1: 0.05, glow: 1.6 }); bless(q); C.was.blessed = G.save.blessed; remark('jeg'); } }
+  if (s >= 2 && C.blessT < 0) { const q = G.people.find((r) => r.kind === 'ped' && !r.blessed && !priest(r) && r.state !== 'fall' && dist(r, p) < 5.5); if (q) { C.blessT = s >= 4 ? 14 : 26; p.h = Math.atan2(q.x - p.x, q.z - p.z); p.shout = 0.7; sfx('hallelujah', p, 0.6); for (let i = 0; i < 14; i++) puff(p.x, p.y + 1.6, p.z, { color: pick([0xffe08a, 0xff9ad5]), vx: Math.sin(p.h) * 8, vz: Math.cos(p.h) * 8, spread: 2, life: 0.6, size: 0.24, size1: 0.05, glow: 1.6 }); bless(q); C.was.blessed = G.save.blessed; remark('jeg'); } }
   if (s >= 3 && (G.save.gifts || 0) < 5) { C.bookT += dt; if (C.bookT > 420 && d < 3 && !C.wait) { const L = books.map((b, i) => i).filter((i) => !G.save.books.includes(i)); if (L.length) { C.bookT = 0; const i = L.sort((a, b) => dist(books[a], f) - dist(books[b], f))[0]; G.save.gifts = (G.save.gifts || 0) + 1; G.save.books.push(i); G.save.kr += 50; addPoints(20, true); sfx('coin'); remark('fant', true); toast(`Gullsalmebok ${G.save.books.length}/${books.length}`, `${p.name} fant den til deg`); C.was.books = G.save.books.length; writeSave(); } } }
 }
 
