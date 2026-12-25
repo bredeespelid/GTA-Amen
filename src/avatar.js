@@ -149,7 +149,7 @@ function stell(L) {
 }
 
 // ---------- Figurene som er i bruk ----------
-let grense = 0, antall = 0; const alle = new Set(), dist = [];
+let grense = 0, antall = 0; const alle = new Set(), dist = [], gruppe = new THREE.Group();
 export const avatarer = { get aktive() { return antall; }, get lastet() { return [...lager.values()].filter((q) => q.v).length; }, get venter() { return ko.length + paa + gang + (varmer && !klar ? 1 : 0); }, alle, former, av: false };
 const lin = (h) => new THREE.Color(h ?? 0x808080), NOK = { low: 0, medium: 9, high: 16, ultra: 24 }, REKKE = { low: 0, medium: 20, high: 30, ultra: 42 };
 function nokkel(k) { let s = ''; for (const q in k) if (q !== 'name') s += q + ':' + k[q] + ';'; return s; }
@@ -178,7 +178,7 @@ function kle(a, k, H, K, hid, kid) {
   const ytter = k.jacket ?? k.shirt, vest = k.vest, inn = vest ? k.sleeve ?? 0xffffff : (k.robe && !k.ruff) || k.jacket === undefined ? 0xf1f3f6 : k.shirt; S('uErme', vest ? 1 : 0); const dus = (h) => rgb(h).multiplyScalar(0.8); S('uTo', [dus(ytter), rgb(inn), rgb(k.robe ? k.shirt : kid === 'fkjole' || (k.skirt !== undefined && ['fskjort', 'fdrakt', 'fbluse', 'fsommer'].includes(kid)) ? k.skirt ?? k.shirt : k.pants), dus(k.shoes ?? 0x2a2622)]); S('uTa', new THREE.Vector4(1, 1, 1, 1)); S('uLys', new THREE.Vector4(...K.lys));
   S('uHud', new THREE.Vector3(1.07, 0.985, 0.93)); S('uHansk', k.gloves !== undefined ? rgb(k.gloves) : del3(H.hud, K.hud)); S('uHa2', k.gloves !== undefined ? 1 : 0); S('uTi', k.tights !== undefined && k.tights !== k.skin ? 1 : 0); S('uTights', rgb(k.tights ?? 0)); S('uHaar', new THREE.Vector3(...H.haar)); S('uX', X.farger.map((c) => (c === 'haar' ? new THREE.Vector3(...H.haar).multiplyScalar(1.3) : rgb(c)))); while (u.uX.value.length < 12) u.uX.value.push(new THREE.Vector3(1, 1, 1)); S('uSkinn', ytter === 0x1c1a1c ? 1 : 0);
   if (!a.m) {
-    const sk = new THREE.Skeleton(Array.from({ length: NB }, () => new THREE.Bone()), Array.from({ length: NB }, () => new THREE.Matrix4())); sk.computeBoneTexture(); sk.update = () => {}; const m = (a.m = new THREE.SkinnedMesh(f.g[0], new Hud(u))); m.bindMode = 'detached'; m.bind(sk, IDENT); m.customDepthMaterial = new Skygge(u); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.mirror = 2; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); G.scene.add(m); alle.add(a);
+    const sk = new THREE.Skeleton(Array.from({ length: NB }, () => new THREE.Bone()), Array.from({ length: NB }, () => new THREE.Matrix4())); sk.computeBoneTexture(); sk.update = () => {}; const m = (a.m = new THREE.SkinnedMesh(f.g[0], new Hud(u))); m.bindMode = 'detached'; m.bind(sk, IDENT); m.customDepthMaterial = new Skygge(u); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); gruppe.add(m); alle.add(a);
   }
   a.f = f; a.hid = hid; a.kvinne = K.kvinne;
 }
@@ -254,11 +254,12 @@ export function tegnAvatar(a, p, st, t, sp) {
 // Etter hvert bilde: skjul dem som ikke ble tegnet, og rydd bort det som ikke er brukt på en stund.
 export function flushAvatars() {
   const q = G.settings.quality; dist.sort((a, b) => a - b); grense = dist.length > NOK[q] ? dist[NOK[q] - 1] + 0.3 : REKKE[q]; dist.length = 0; antall = antallNaa; antallNaa = 0; laget = 0;
-  for (const a of alle) { a.m.visible = !!a.tegnet; if (!a.tegnet && (a.p.gone || G.t - a.sett > 25 || G.t < a.sett)) { G.scene.remove(a.m); a.m.material.dispose(); a.m.customDepthMaterial.dispose(); a.m.skeleton.dispose(); alle.delete(a); a.p.av = null; } a.tegnet = false; }
+  for (const a of alle) { a.m.visible = !!a.tegnet; if (!a.tegnet && (a.p.gone || G.t - a.sett > 25 || G.t < a.sett)) { gruppe.remove(a.m); a.m.material.dispose(); a.m.customDepthMaterial.dispose(); a.m.skeleton.dispose(); alle.delete(a); a.p.av = null; } a.tegnet = false; }
   if (former.size > 34) for (const [k, f] of former) if (G.t - f.brukt > 20) { f.g.forEach((g) => g.dispose()); former.delete(k); if (former.size < 28) break; }
 }
 // Hentes før spillet starter: først hovedpersonene slik de er kledd, så de andre når det er ledig.
 export function initAvatars(LOOKS) {
+  gruppe.userData.mirror = 2; gruppe.matrixAutoUpdate = false; G.scene.add(gruppe);
   if (typeof DecompressionStream === 'undefined' || typeof createImageBitmap === 'undefined') { avatarer.av = true; return; } if (G.settings.quality === 'low') return;
   for (const w of ['jonas', 'lydia']) { del('h-' + w, true); del('k-' + velgKropp(LOOKS[w], 1), true); }
 }
