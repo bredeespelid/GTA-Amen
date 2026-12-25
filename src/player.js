@@ -1,3 +1,4 @@
+import { stat } from './stats.js';
 import * as THREE from 'three';
 import { honk } from './garage.js';
 import { G, clamp, wrap, damp, dampAngle, dist, rand, pick } from './util.js';
@@ -16,7 +17,7 @@ export function initPlayer() {
 }
 
 // ---------- Hendelser ----------
-G.hurt = (n) => { if (G.safe > 0 || G.over || n <= 0) return; if (G.kind) n *= 0.4; const arm = Math.min(G.save.armor || 0, n); if (arm) { G.save.armor -= arm; n -= arm; if (G.save.armor <= 0) popup('Rustningen er brukt opp', '#9ad8ff'); } G.hp -= n; G.hurtT = 6; G.cam.shake = Math.max(G.cam.shake, 0.3); document.body.classList.add('hurt'); setTimeout(() => document.body.classList.remove('hurt'), 180); if (G.hp <= 0) { G.hp = 0; const work = G.mission >= 0 && G.mission !== null; over(G.kind ? 'TID FOR KIRKEKAFFE' : 'HVIL I FRED', G.kind ? 'Du trenger en vaffel og en stol' : 'en liten stund, bare', 'rest', () => { respawn(PLACES.church); if (work) return; G.save.kr = Math.max(0, G.save.kr - 50); popup(G.kind ? '−50 kr til kaffekassa' : '−50 kr til blomster', '#ff9f9f'); }); } };
+G.hurt = (n) => { if (G.safe > 0 || G.over || n <= 0) return; if (G.kind) n *= 0.4; n /= 1 + stat('mot') * 0.06; const arm = Math.min(G.save.armor || 0, n); if (arm) { G.save.armor -= arm; n -= arm; if (G.save.armor <= 0) popup('Rustningen er brukt opp', '#9ad8ff'); } G.hp -= n; G.hurtT = 6; G.cam.shake = Math.max(G.cam.shake, 0.3); document.body.classList.add('hurt'); setTimeout(() => document.body.classList.remove('hurt'), 180); if (G.hp <= 0) { G.hp = 0; const work = G.mission >= 0 && G.mission !== null; over(G.kind ? 'TID FOR KIRKEKAFFE' : 'HVIL I FRED', G.kind ? 'Du trenger en vaffel og en stol' : 'en liten stund, bare', 'rest', () => { respawn(PLACES.church); if (work) return; G.save.kr = Math.max(0, G.save.kr - 50); popup(G.kind ? '−50 kr til kaffekassa' : '−50 kr til blomster', '#ff9f9f'); }); } };
 export function over(title, sub, cls, fn) { if (G.over) return; G.over = { t: 0, fn }; big(title, sub, cls); sfx(cls === 'dopt' ? 'amen' : 'fail'); G.onOver?.(cls); }
 function respawn(p) { leaveCar(true); G.leaveRoom?.(true); const a = G.player; a.x = p.x; a.z = p.z; a.y = groundH(p.x, p.z); a.vx = a.vy = a.vz = 0; a.state = 'idle'; a.tilt = 0; a.h = Math.PI; G.hp = 100; G.sin = 0; G.safe = 3; G.caught = 0; const b = G.duo[1 - G.active]; b.x = a.x + 1.4; b.z = a.z; b.y = a.y; b.state = 'idle'; b.tilt = 0; G.warm = 1.5; }
 G.baptize = () => {
@@ -50,7 +51,7 @@ function aim(max) { // mykt sikte: nærmeste mål i kameraretningen
 function hallelujah(x, z, h, inCar) {
   if (!(inCar && honk(G.car))) sfx('hallelujah'); G.cool = 1.15; let n = 0; const y = groundH(x, z);
   for (let i = 0; i < 46; i++) { const a = h + rand(-0.75, 0.75), s = rand(7, 15); puff(x, y + 1.6, z, { color: pick([0xffe08a, 0xff9ad5, 0xffffff]), vx: Math.sin(a) * s, vz: Math.cos(a) * s, vy: rand(-0.5, 2), spread: 1, life: 0.75, size: 0.32, size1: 0.05, glow: 1.7 }); }
-  for (const q of G.people) { if (q.kind === 'duo' || q.car || q.hidden) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < (inCar ? 9 : 12) * (G.save.church.kor ? 1.4 : 1) && (d < 2.5 || Math.abs(wrap(Math.atan2(q.x - x, q.z - z) - h)) < (inCar ? 3.2 : 0.95)) && bless(q)) n++; }
+  for (const q of G.people) { if (q.kind === 'duo' || q.car || q.hidden) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < (inCar ? 9 : 12) * (G.save.church.kor ? 1.4 : 1) * (1 + stat('kjærlighet') * 0.06) && (d < 2.5 || Math.abs(wrap(Math.atan2(q.x - x, q.z - z) - h)) < (inCar ? 3.2 : 0.95)) && bless(q)) n++; }
   if (!inCar) for (const c of G.cars) if (c.hp < 100 && Math.hypot(c.x - x, c.z - z) < 7 && c.driver !== 'mammon') { c.hp = 100; c.told = false; popup('Bilen er helbredet!', '#9dffb0'); for (let i = 0; i < 20; i++) puff(c.x, c.y + 1, c.z, { color: 0x9dffb0, vy: 3, spread: 4, life: 1, size: 0.2, glow: 1.5 }); }
   return n;
 }
@@ -65,7 +66,7 @@ function fire(dt) {
   const turn = () => { p.h = dampAngle(p.h, G.cam.yaw, 30, dt); p.aim = 0.35; p.aimPitch = clamp(G.cam.pitch - 0.1, -0.5, 0.5); };
   if (w === 0) { if (G.cool > 0) return; p.h = G.cam.yaw; p.shout = 0.7; hallelujah(p.x, p.z, p.h); return; }
   const hx = p.x + Math.sin(G.cam.yaw) * 0.6 - Math.cos(G.cam.yaw) * 0.25, hz = p.z + Math.cos(G.cam.yaw) * 0.6 + Math.sin(G.cam.yaw) * 0.25, hy = p.y + 1.4;
-  if (w === 1) { turn(); if (G.cool > 0) return; if (s.waffles < 1) { if (tap('fire')) popup('Tom for vafler! Fyll på hos Amen-Nation på bedehuset.', '#ff9f9f'); return; } s.waffles--; G.cool = 0.24; const t = aim(38); shoot('waffle', hx, hy, hz, t.x, t.y, t.z, 34, p); sfx('throw'); }
+  if (w === 1) { turn(); if (G.cool > 0) return; if (s.waffles < 1) { if (tap('fire')) popup('Tom for vafler! Fyll på hos Amen-Nation på bedehuset.', '#ff9f9f'); return; } if (Math.random() >= stat('gave') * 0.07) s.waffles--; G.cool = 0.24; const t = aim(38); shoot('waffle', hx, hy, hz, t.x, t.y, t.z, 34, p); sfx('throw'); }
   if (w === 2) { turn(); p.aimBoth = true; if (G.water100 <= 1) return; G.water100 -= dt * (s.tank ? 12 : 24); G.spraying = true; const y = G.cam.yaw, sp = 17, vy = 3 - Math.sin(G.cam.pitch - 0.1) * 12; for (let i = 0; i < 5; i++) puff(hx, hy, hz, { color: 0xcdefff, vx: Math.sin(y) * sp, vz: Math.cos(y) * sp, vy, g: 13, spread: 2, life: 0.75, size: 0.14, size1: 0.36, alpha: 0.75 });
     const hitCone = (o) => { const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); return d < 13 && Math.abs(wrap(Math.atan2(dx, dz) - y)) < 0.16 + 0.5 / Math.max(d, 1); };
     for (const q of G.people) if (q.kind !== 'duo' && !q.car && !q.hidden && hitCone(q)) { q.wet = (q.wet || 0) + dt; if (q.dance <= 0) { q.vx += Math.sin(y) * 30 * dt; q.vz += Math.cos(y) * 30 * dt; } if (q.wet > 0.45) { q.wet = 0; bless(q); } } for (const c of G.cars) if (c.driver !== 'player' && hitCone(c)) { c.vx += Math.sin(y) * 7 * dt; c.vz += Math.cos(y) * 7 * dt; G.onHitCar?.(c, 14 * dt); } } else p.aimBoth = false;
@@ -111,13 +112,13 @@ export function updatePlayer(dt) {
     const near = nearestCar(p, 3.2); G.nearCar = near;
     if (tap('enter') && near && p.state !== 'fall' && near.driver !== 'mammon' && !near.locked) { enterCar(near); return; }
     if (p.state === 'fall') { p.tilt = damp(p.tilt, 1, 9, dt); if (p.grounded) { p.vx *= 0.93; p.vz *= 0.93; p.timer -= dt; } if (p.timer <= 0) p.state = 'up'; } else if (p.state === 'up') { p.tilt = damp(p.tilt, 0, 7, dt); p.vx = p.vz = 0; if (p.tilt < 0.05) { p.tilt = 0; p.state = 'idle'; G.safe = Math.max(G.safe, 1); } } else {
-      const m = Math.min(1, Math.hypot(I.x, I.y)), wet = p.y < -0.7, sp = m * (I.run ? 8.4 : G.stroll ? 2.5 : 5) * (wet ? 0.5 : 1); if (m > 0.1) { const a = cam.yaw + Math.atan2(-I.x, I.y); p.vx = damp(p.vx, Math.sin(a) * sp, 11, dt); p.vz = damp(p.vz, Math.cos(a) * sp, 11, dt); if (p.aim <= 0) p.h = dampAngle(p.h, a, 12, dt); p.dance = 0; } else { p.vx = damp(p.vx, 0, 13, dt); p.vz = damp(p.vz, 0, 13, dt); }
+      const m = Math.min(1, Math.hypot(I.x, I.y)), wet = p.y < -0.7, sp = m * (I.run ? 8.4 * (1 + stat('ut') * 0.02) : G.stroll ? 2.5 : 5) * (wet ? 0.5 : 1); if (m > 0.1) { const a = cam.yaw + Math.atan2(-I.x, I.y); p.vx = damp(p.vx, Math.sin(a) * sp, 11, dt); p.vz = damp(p.vz, Math.cos(a) * sp, 11, dt); if (p.aim <= 0) p.h = dampAngle(p.h, a, 12, dt); p.dance = 0; } else { p.vx = damp(p.vx, 0, 13, dt); p.vz = damp(p.vz, 0, 13, dt); }
       if (tap('jump') && p.grounded) { p.vy = 7.4; p.grounded = false; sfx('jump'); } fire(dt);
     }
     moveBody(p, dt); if (p.y < WATER - 1.0) G.baptize();
   }
   // Synd: forsvinner når ingen ser deg.
-  if (G.sin > 0) { let seen = false; for (const q of G.cars) if (q.driver === 'verge' && dist(q, G.focus) < 48) seen = true; for (const q of G.people) if (q.kind === 'verge' && !q.blessed && dist(q, G.focus) < 26) seen = true; G.evading = !seen; G.sinTimer = seen ? 0 : G.sinTimer + dt; if (G.sin < 1) G.sin = Math.max(0, G.sin - dt * 0.03); else if (G.sinTimer > 9) { G.sinTimer = 4; G.sin = Math.max(0, Math.floor(G.sin) - 1); if (G.sin < 1) { popup('Synderen er tilgitt', '#9dffb0'); } } }
+  if (G.sin > 0) { let seen = false; for (const q of G.cars) if (q.driver === 'verge' && dist(q, G.focus) < 48) seen = true; for (const q of G.people) if (q.kind === 'verge' && !q.blessed && dist(q, G.focus) < 26) seen = true; G.evading = !seen; G.sinTimer = seen ? 0 : G.sinTimer + dt * (1 + stat('tilgi') * 0.12); if (G.sin < 1) G.sin = Math.max(0, G.sin - dt * 0.03); else if (G.sinTimer > 9) { G.sinTimer = 4; G.sin = Math.max(0, Math.floor(G.sin) - 1); if (G.sin < 1) { popup('Synderen er tilgitt', '#9dffb0'); } } }
   let grab = false; if (G.sin >= 1 && (!c || Math.abs(c.f) < 2.5)) for (const q of G.people) if (q.kind === 'verge' && q.dance <= 0 && !q.blessed && q.state !== 'fall' && dist(q, G.focus) < (c ? 2.9 : 1.7)) grab = true; G.caught = clamp(G.caught + (grab ? dt : -dt * 2), 0, 2); document.body.style.setProperty('--grab', clamp(G.caught / 1.4, 0, 1)); if (G.caught > 1.4 && G.safe <= 0) { G.caught = 0; const work = G.mission >= 0 && G.mission !== null, f = work ? 0 : Math.round(G.save.kr * 0.1); over(G.kind ? 'INVITERT PÅ KIRKEKAFFE' : 'TATT TIL SKRIFTEMÅL', work ? 'Du får prøve igjen' : `Kollekt: ${f} kr`, 'busted', () => { G.save.kr -= f; respawn(PLACES.confess); }); }
 }
 

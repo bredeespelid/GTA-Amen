@@ -1,0 +1,1 @@
+Instrumentene er fra VSCO 2 Community Edition (Versilian Studios, github.com/sgossner/VSCO-2-CE), CC0. Orgelet er spilt inn av Simon Dalzell, Ivy Audio. Klippet og stemt av tools/instrumenter.py.

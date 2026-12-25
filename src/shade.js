@@ -12,8 +12,8 @@ import { G, TAU } from './util.js';
 export const QUALITY = {
   low: { lv: 0, pr: 0.8, shadow: 0, range: 0, bloom: false, rays: false, mirror: 0, aurora: 3, fall: 700, tracks: 240, gulls: 8, smoke: 0, cones: false, boats: 2, trams: 1 },
   medium: { lv: 1, pr: 1.25, shadow: 1024, range: 42, bloom: false, rays: false, mirror: 0.3, aurora: 10, fall: 1600, tracks: 500, gulls: 16, smoke: 2, cones: true, boats: 4, trams: 1 },
-  high: { lv: 2, pr: 1.75, shadow: 2048, range: 64, bloom: true, rays: true, mirror: 0.5, aurora: 18, fall: 2600, tracks: 900, gulls: 28, smoke: 3, cones: true, boats: 5, trams: 2 },
-  ultra: { lv: 2, pr: 2.5, shadow: 4096, range: 95, bloom: true, rays: true, mirror: 0.8, aurora: 30, fall: 3600, tracks: 1400, gulls: 36, smoke: 3, cones: true, boats: 5, trams: 2 },
+  high: { lv: 2, pr: 1.75, shadow: 2048, range: 64, bloom: true, ao: 'Medium', rays: true, mirror: 0.5, aurora: 18, fall: 2600, tracks: 900, gulls: 28, smoke: 3, cones: true, boats: 5, trams: 2 },
+  ultra: { lv: 2, pr: 2.5, shadow: 4096, range: 95, bloom: true, ao: 'High', rays: true, mirror: 0.8, aurora: 30, fall: 3600, tracks: 1400, gulls: 36, smoke: 3, cones: true, boats: 5, trams: 2 },
 };
 export const quality = () => QUALITY[G.settings.quality] || QUALITY.high;
 
@@ -27,6 +27,18 @@ export const U = {
   // Vannet. level: meter over vanlig vannstand. part: midtlinja x,z og retning. partW: halv bredde, lengde, åpning 0–1, høyden på veggene.
   level: { value: 0 }, wave: { value: 1 }, part: { value: new THREE.Vector4(0, 300, 0, 1) }, partW: { value: new THREE.Vector4(8, 200, 0, 7) },
 };
+
+// Overflatene fra Poly Haven (tekstur/). Hvert lag er lyshet (R) og helning (G, B). Til de er hentet, er alt flatt som før.
+const DN = 512, DETS = ['asfalt', 'fortau', 'sno', 'tegl', 'puss', 'gress'], detail = (() => { const n = 4, d = new Uint8Array(n * n * 4 * DETS.length).fill(128); return makeArray(d, n); })();
+function makeArray(d, n) { const t = new THREE.DataArrayTexture(d, n, n, DETS.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; }
+U.det = { value: detail }; let asked = false;
+export async function loadDetail() {
+  if (asked || !quality().lv) return; asked = true;
+  try {
+    const d = new Uint8Array(DN * DN * 4 * DETS.length), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = DN; c.height = DN * 3; const L = await Promise.all(DETS.map((n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `tekstur/${n}.jpg`; })));
+    L.forEach((img, k) => { g.drawImage(img, 0, 0); const s = g.getImageData(0, 0, DN, DN * 3).data, P = DN * DN; for (let i = 0; i < P; i++) for (let j = 0; j < 3; j++) d[(k * P + i) * 4 + j] = s[(i + j * P) * 4]; }); U.det.value = makeArray(d, DN);
+  } catch { asked = false; }
+}
 
 // Støy som kan gjentas: R og G er skyer i to mønstre, B er helningen til små bølger, A er hvit støy.
 export function makeNoise() {
@@ -116,9 +128,9 @@ const WIN = `
   }`;
 
 // ---------- Kobling inn i Three.js-shaderne ----------
-const shared = { uT: U.time, uNight: U.night, uCover: U.cover, uHeaven: U.heaven, uSunDir: U.sunDir, uSunCol: U.sunCol, uTop: U.top, uHor: U.hor, uNoise: U.noise, uFog: U.fog, uHaze: U.haze, uDens: U.dens, uOut: U.out, uSnow: U.snow, uWet: U.wet, uLamp: U.lamp, uCloud: U.cloud, uLit: U.lit, uSunI: U.sunI, uMirrorOn: U.mirrorOn, uAmb: U.amb, uLM: U.lightMap, uMirror: U.mirror, uMirrorM: U.mirrorM, uWind: U.wind };
+const shared = { uT: U.time, uNight: U.night, uCover: U.cover, uHeaven: U.heaven, uSunDir: U.sunDir, uSunCol: U.sunCol, uTop: U.top, uHor: U.hor, uNoise: U.noise, uFog: U.fog, uHaze: U.haze, uDens: U.dens, uOut: U.out, uSnow: U.snow, uWet: U.wet, uLamp: U.lamp, uCloud: U.cloud, uLit: U.lit, uSunI: U.sunI, uMirrorOn: U.mirrorOn, uAmb: U.amb, uLM: U.lightMap, uMirror: U.mirror, uDet: U.det, uMirrorM: U.mirrorM, uWind: U.wind };
 export const skyUniforms = shared;
-// o: { snow: mengde 0–1, ground: 1 vei | 2 fortau og plen | 3 terreng, sway: svai i vinden, win: 1 kontor | 2 hus | 3 butikk | 4 leilighet, rim: lyskant på figurer }
+// o: { det: overflate på vegger (puss og tegl), snow: mengde 0–1, ground: 1 vei | 2 fortau og plen | 3 terreng, sway: svai i vinden, win: 1 kontor | 2 hus | 3 butikk | 4 leilighet, rim: lyskant på figurer }
 export const fx = (mat, o) => { mat.fxo = { ...mat.fxo, ...o }; return mat; };
 export const snowy = (mat, amount = 1) => fx(mat, { snow: amount });
 
@@ -126,6 +138,7 @@ function patch(s) {
   if (!(this.isMeshLambertMaterial || this.isMeshStandardMaterial || this.isMeshBasicMaterial)) return;
   const o = this.fxo || {}, L = quality().lv, basic = this.isMeshBasicMaterial, lit = !basic; Object.assign(s.uniforms, shared); s.uniforms.uSnA = { value: o.snow || 0 }; s.uniforms.uSway = { value: o.sway || 0 };
   const def = `#define LV ${L}\n${basic ? '#define BASIC\n' : ''}#define WIN ${o.win === 4 ? 4 : o.win || 0}\n`;
+  const det = !!(L && lit && (o.det || o.ground === 1 || o.ground === 2));
   const va = !L && (!o.ground || o.ground === 3); // lav: dis per punkt, ikke per piksel
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vFW; ${va ? 'varying float vAir; uniform float uDens, uHaze;' : ''} ${lit ? 'varying vec3 vFN;' : ''} ${o.sway && L ? 'uniform float uT, uWind, uSway;' : ''} ${o.win ? 'attribute float aS; flat varying float vS;' : ''}`)
     .replace('#include <fog_vertex>', `#include <fog_vertex>\n vFW=cameraPosition+transpose(mat3(viewMatrix))*mvPosition.xyz; ${va ? '{ float D=length(mvPosition.xyz), q=D*uDens; vAir=1.-1./(1.+q*q*1.3+D*uHaze*.22); }' : ''} ${o.win ? 'vS=aS;' : ''}`);
@@ -139,7 +152,7 @@ function patch(s) {
     #ifdef USE_INSTANCING
       { float ph=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17, a=max(transformed.y-.6,0.); a=a*a*uSway*uWind; transformed.x+=a*(sin(uT*1.3+ph)+.35*sin(uT*3.1+ph*2.+transformed.x)); transformed.z+=a*.7*sin(uT*1.1+ph*1.7); }
     #endif`);
-  let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${def}${va ? 'varying float vAir;' : ''}${HEAD}${o.win ? `flat varying float vS; ${ROOM} ${WIN}` : ''}\n vec4 gLM=vec4(0.); float gWet=0., gSnow=0., gRut=0.;`)
+  let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${def}${va ? 'varying float vAir;' : ''}${HEAD}${o.win ? `flat varying float vS; ${ROOM} ${WIN}` : ''}\n vec4 gLM=vec4(0.); float gWet=0., gSnow=0., gRut=0.;${det ? '\n vec3 dN=vec3(0.);\n uniform highp sampler2DArray uDet;' : ''}`)
     .replace('#include <fog_fragment>', `#ifdef USE_FOG
       if(uOut>.5) gl_FragColor.rgb=${va ? 'mix(gl_FragColor.rgb,uFog,vAir)' : 'air(gl_FragColor.rgb,vFW)'};
     #endif`);
@@ -152,6 +165,11 @@ function patch(s) {
           ${o.ground === 1 ? `float s=up*(1.-gRut*.93)*(.45+.55*smoothstep(.28,.6,n0.r+n0.g*.3)); ${L ? 'float cr=texture2D(uNoise,wP.xz*.13).g; s*=.72+.5*cr;' : ''}` : o.ground ? 'float s=up*(.86+.14*n0.g);' : 'float s=up;'}
           gSnow=clamp(uSnow*uSnA*s,0.,1.); vec3 sc=vec3(.71,.77,.86)*(.93+.1*n0.r);
           diffuseColor.rgb=mix(diffuseColor.rgb,sc,gSnow); }` : ''}
+        ${det ? `{ // overflaten: laget velges av fargen, og snøen har sitt eget
+          vec3 k0=vColor.rgb; ${o.ground ? `vec2 du=wN.y>.5?wP.xz:vec2(wP.x+wP.z,wP.y); vec3 dT=vec3(1.,0.,0.), dB=vec3(0.,0.,1.); float la=0., sz=4.;
+          ${o.ground === 2 ? 'if(k0.g>k0.r*1.12&&k0.g>k0.b*1.12){ la=5.; sz=2.4; } else if(k0.r<k0.b*1.7){ la=1.; sz=3.; }' : ''}` : `bool ax=abs(wN.x)>abs(wN.z), up=abs(wN.y)>.7; vec2 du=up?wP.xz:ax?vec2(wP.z,wP.y):wP.xy; vec3 dT=!up&&ax?vec3(0.,0.,1.):vec3(1.,0.,0.), dB=up?vec3(0.,0.,1.):vec3(0.,1.,0.); float la=4., sz=3.; if(!up&&k0.r>.09&&k0.r<.5&&k0.g<k0.r*.42&&k0.b<k0.r*.5){ la=3.; sz=1.7; }`}
+          vec3 t0=texture(uDet,vec3(du/sz,la)).rgb-.5, t1=${o.snow ? 'texture(uDet,vec3(wP.xz/3.7+.12*n0.rg,2.)).rgb-.5' : 't0'}; float near=1./(1.+distance(wP,cameraPosition)*.02), sw=min(gSnow*1.3,1.);
+          float br=la==3.?1.5:la==4.?.45:la==5.?1.5:1.; diffuseColor.rgb*=1.+mix(t0.r*br*1.5,clamp(t1.r,-.2,.12)*.4,sw)*(.45+.55*near); vec2 nn=mix(t0.gb*(la==4.?.7:1.2),t1.gb*1.3,sw)*near; dN=dT*nn.x+dB*nn.y; }` : ''}
         ${o.ground && (L || o.ground < 3) ? `if(uSnow+uWet>.01){ float pn=${L ? 'texture2D(uNoise,wP.xz*.037+.3).r' : 'n0.r'}, pud=smoothstep(.56,.68,pn${o.ground === 3 ? '-.1' : ''}); gWet=wN.y*max(uWet*(.55+.45*pud),uSnow*gRut*.62); diffuseColor.rgb*=1.-gWet*(.42+.2*pud*uWet); gWet*=1.-gSnow; }` : 'diffuseColor.rgb*=1.-uWet*.12;'}
       }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -206,6 +224,7 @@ function patch(s) {
         #endif
         outgoingLight=mix(outgoingLight,rc,fr*glass*(1.-.65*uLamp*step(.05,dot(totalEmissiveRadiance,vec3(1.))))); }` : ''}
       #include <opaque_fragment>`);
+    if (det) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal+mat3(viewMatrix)*dN);');
     if (o.win) f = f.replace('#include <emissivemap_fragment>', `{ vec3 em=vec3(0.); vec4 mk=texture2D(emissiveMap,vEmissiveMapUv); windows(vMapUv,wP,wN,vS,mk.r,diffuseColor.rgb,em); totalEmissiveRadiance=em; }`);
   }
   s.fragmentShader = f;

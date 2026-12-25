@@ -1,0 +1,1 @@
+Teksturene er fra Poly Haven (polyhaven.com), CC0: asphalt_04, concrete_pavement, snow_01, red_brick_03, painted_plaster_wall og sparse_grass. Pakket av tools/teksturer.py.

@@ -102,6 +102,7 @@ export const PLACES = {
   stave: { x: 0, z: -489, name: 'Stavkirken' },
   ark: { x: PIER.x, z: 364, name: 'Arken' },
   home: { x: -120, z: 62, name: 'Kollektivet' },
+  bibliotek: { x: -108, z: -24, name: 'Nådevik bibliotek' },
   bonnpris: { x: -180, z: 122, name: 'Bønnpris' },
   remi: { x: 108, z: 122, name: 'REMI 3:16' },
   kana: { x: -108, z: -94, name: 'Kana Vinmonopol' },
@@ -182,7 +183,7 @@ function facade(kind) {
       }
     }
   };
-  return fx(new THREE.MeshLambertMaterial({ vertexColors: true, map: canvasTex(S, S, draw(false), true), emissiveMap: canvasTex(S, S, draw(true), true), emissive: 0xffffff }), { win: office ? 1 : 4 });
+  return fx(new THREE.MeshLambertMaterial({ vertexColors: true, map: canvasTex(S, S, draw(false), true), emissiveMap: canvasTex(S, S, draw(true), true), emissive: 0xffffff }), { win: office ? 1 : 4, det: 1 });
 }
 const nightMats = [];
 const flat = (o = {}) => snowy(new THREE.MeshLambertMaterial({ vertexColors: true, ...o }), 0.95);
@@ -285,8 +286,8 @@ export function buildWorld() {
   const wreath = (x, y, z, s) => { for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; solid.box(x + Math.cos(a) * 0.24, y + Math.sin(a) * 0.24 - 0.07, z, 0.15, 0.15, 0.1, k % 2 ? 0x2f6a3a : 0x24552e); } solid.box(x, y - 0.36, z + s * 0.05, 0.2, 0.16, 0.06, 0xc62a35); };
   const kit = { solid, wood, win, neon, snowG, paint, ground, shop, board, snowRoof, shopWin, wreath, glow, halo, window, R: R2, scene, lamps, makeInst, addBoxCollider, roadPos, blockPos, spruce, birch };
 
-  // To blokker er blitt butikker. De bruker opp like mange tilfeldige tall som før, så resten av byen står stille.
-  const RUSED = [22, 25];
+  // To blokker er blitt butikker, og ett kvartal med tårn er blitt bibliotek. De bruker opp like mange tilfeldige tall som før, så resten av byen står stille.
+  const RUSED = [22, 25, 12, 52];
   // --- Kvartalene ---
   for (let bi = 0; bi < 8; bi++) for (let bj = 0; bj < 8; bj++) {
     const x = blockPos(bi), z = blockPos(bj), id = bi + ',' + bj;
@@ -338,6 +339,21 @@ export function buildWorld() {
       for (let k = 0; k < RUSED[1]; k++) R(); lot(0x55585e); store(x, z - 5, 'DAMASKUS BIL', 'Veien begynner her', '#14161c', '#ff5db1');
       solid.box(x + 12, 0.15, z - 3.76, 6.4, 4, 0.16, 0xffc04d); solid.box(x + 12, 0.15, z - 3.7, 5.8, 3.7, 0.16, 0x9aa0a8); for (let k = 1; k < 9; k++) solid.box(x + 12, 0.15 + k * 0.41, z - 3.6, 5.8, 0.04, 0.04, 0x6a7078); neon.box(x + 12, 4.3, z - 3.6, 5.6, 0.16, 0.1, 0xff5db1);
       board(x + 12, 3.0, z - 3.56, 3.2, 0.7, 0, signTex('VERKSTED', '', '#14161c', '#ffc04d', 512, 112)); paint.quad([x + 9.2, 0.182, z + 8], [x + 14.8, 0.182, z + 8], [x + 14.8, 0.182, z - 2.6], [x + 9.2, 0.182, z - 2.6], 0xffc04d); paint.quad([x + 9.4, 0.186, z + 7.8], [x + 14.6, 0.186, z + 7.8], [x + 14.6, 0.186, z - 2.4], [x + 9.4, 0.186, z - 2.4], 0x5e6168);
+    } else if (id === '2,3') { // Nådevik bibliotek: teglbygg med søylegang, og en stabel bøker på plassen foran
+      for (let k = 0; k < RUSED[2]; k++) R(); for (let k = 0; k < RUSED[3]; k++) R2(); lot(0xb7a58f); const f = z + 4, cz = z - 6, T = 0x9c4f38, S = 0xe9dfc8, C = 0x4b7f70;
+      solid.box(x, 0.15, cz, 36, 9, 20, T); solid.box(x, 0.15, cz, 36.5, 1.1, 20.5, 0xb9b0a0); solid.box(x, 8.7, cz, 36.9, 0.6, 20.9, S); solid.gable(x, 9.3, cz, 36, 5, 20, C, 'x', T); snowRoof(x, 9.3, cz, 36, 5, 20, 'x'); addBoxCollider(x, cz, 36.5, 20.5);
+      for (const s of [-1, 1]) for (const zz of [f + 0.02, cz - 10.02]) solid.box(x + s * 17.7, 1.2, zz, 0.9, 7.5, 0.3, S);
+      const pane = (a, y, b, w, h, side) => { win.seed = Math.abs(Math.sin(a * 7 + b * 3 + y)); const uv = [0.25, 0, 0.5, 1]; if (side) win.quad([a, y, b + side * w / 2], [a, y, b - side * w / 2], [a, y + h, b - side * w / 2], [a, y + h, b + side * w / 2], 0xffffff, uv); else win.quad([a - w / 2, y, b], [a + w / 2, y, b], [a + w / 2, y + h, b], [a - w / 2, y + h, b], 0xffffff, uv); };
+      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const a = x + s * (8.9 + k * 3.3); solid.box(a, 1.7, f, 2.3, 0.25, 0.4, S); solid.box(a, 6.6, f, 2.5, 0.35, 0.4, S); solid.box(a, 6.95, f, 0.5, 0.5, 0.44, S); pane(a, 1.95, f + 0.06, 1.9, 4.65); glow(a, f + 2.5, 4, 0xffc478, 0.6); }
+      for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { const b = cz - 7 + k * 4.6; solid.box(x + s * 18, 6.6, b, 0.4, 0.35, 2.5, S); pane(x + s * 18.06, 1.95, b, 1.9, 4.65, s); }
+      // Søylegangen med gavl og en oppslått bok av gull
+      solid.box(x, 0.12, f + 1.9, 15, 0.08, 4.2, S); solid.box(x, 6.6, f + 1.8, 14.6, 1.6, 4, S); solid.gable(x, 8.2, f + 1.8, 14.6, 3.2, 4, C, 'z', S, 0.35); snowRoof(x, 8.2, f + 1.8, 14.6, 3.2, 4, 'z', 0.35);
+      for (const s of [-1, 1]) for (const a of [3, 6.3]) { const p = x + s * a; solid.box(p, 0.15, f + 3.1, 1.2, 0.3, 1.2, S); solid.cyl(p, 0.45, f + 3.1, 0.5, 0.41, 5.8, 14, 0xf4ecd8); solid.box(p, 6.25, f + 3.1, 1.2, 0.35, 1.2, S); addBoxCollider(p, f + 3.1, 1.1, 1.1); }
+      for (const s of [-1, 1]) { neon.quad([x + (s < 0 ? -1.5 : 0), s < 0 ? 9 : 8.75, f + 3.86], [x + (s < 0 ? 0 : 1.5), s < 0 ? 8.75 : 9, f + 3.86], [x + (s < 0 ? 0 : 1.5), s < 0 ? 9.85 : 10.1, f + 3.86], [x + (s < 0 ? -1.5 : 0), s < 0 ? 10.1 : 9.85, f + 3.86], 0xffe08a); } neon.box(x, 8.75, f + 3.86, 0.08, 1.1, 0.06, 0x8a5a20); halo(x, 9.4, f + 4, 6, 0xffd070);
+      board(x, 6.72, f + 3.84, 13.6, 1.36, 0, signTex('NÅDEVIK BIBLIOTEK', '', '#2c2140', '#ffe08a', 1024, 102), 1.4);
+      solid.box(x, 0.15, f + 0.06, 3.2, 4.3, 0.2, S); for (const s of [-1, 1]) { solid.box(x + s * 0.68, 0.15, f + 0.16, 1.3, 3.5, 0.12, 0x5b3a22); solid.box(x + s * 0.68, 1.9, f + 0.23, 0.9, 1.4, 0.04, 0x7a5230); solid.box(x + s * 0.12, 1.45, f + 0.25, 0.07, 0.4, 0.07, 0xd9b45a); wreath(x + s * 0.68, 2.6, f + 0.28, 1); neon.box(x + s * 2.3, 2.7, f + 0.3, 0.26, 0.5, 0.26, 0xffcf8a); halo(x + s * 2.3, 2.95, f + 0.5, 2, 0xffb868); } neon.box(x, 3.78, f + 0.17, 2.5, 0.36, 0.06, 0xffd890); glow(x, f + 3, 8, 0xffc478, 0.9); glow(x, f + 9, 9, 0xffc478, 0.5);
+      let y = 0.15; for (const [k, w, h, d, c] of [[0, 4.2, 0.7, 3, 0x7a1f2a], [1, 3.7, 0.55, 2.7, 0x1f3557], [2, 3.9, 0.62, 2.6, 0x2f6e4a], [3, 3.1, 0.5, 2.2, 0xc9a04a]]) { const a = x - 14 + [0, 0.25, -0.15, 0.2][k]; solid.box(a, y, z + 15, w, 0.1, d, c); solid.box(a - w / 2 + 0.06, y, z + 15, 0.12, h, d, c); solid.box(a + 0.03, y + 0.1, z + 15, w - 0.12, h - 0.2, d - 0.14, 0xf2ead6); solid.box(a, y + h - 0.1, z + 15, w, 0.1, d, c); y += h; } addBoxCollider(x - 14, z + 15, 4.2, 3, 2.6); glow(x - 14, z + 18, 5, 0xffc478, 0.6);
+      for (const s of [-1, 1]) { spruce.push({ x: x + s * 21, z: z + 7, r: s, s: 0.75 }); addBoxCollider(x + s * 21, z + 7, 0.5, 0.5, 6); benches.push({ x: x + s * 8 + (s < 0 ? 1 : 0), z: z + 19, r: 0, c: 0x8a5a36 }); } board(x + 14, 1.5, z + 15, 4.4, 1.5, 0, signTex('ÅPENT FOR ALLE', 'Hysj er bare et forslag', '#f7f2dd', '#7a2020', 512, 174)); for (const s of [-1, 1]) solid.box(x + 14 + s * 1.8, 0.15, z + 14.9, 0.12, 2.1, 0.1, 0x6b4a2c); solid.box(x + 14, 0.72, z + 14.93, 4.5, 1.58, 0.06, 0x6b4a2c);
     } else if (id === '1,1') { // Bedehuset
       lot(0x6f9c55); house(x, z - 6, 16, 26, 'z', 0xf6f3ea, 2); cross(neon, x, 11.6, z + 7.3, 2.4, 0xffe08a); halo(x, 13, z + 7.5, 6, 0xffd98a); glow(x, z + 12, 10, 0xffc890, 0.8); board(x, 5.5, z + 7.2, 9, 1.3, 0, signTex('BEDEHUSET EBENESER', 'Ingen dans etter 21:00', '#ffffff', '#222222', 1024, 148)); board(x, 3.45, z + 7.24, 5.2, 0.95, 0, signTex('AMEN-NATION', '', '#2f3a24', '#ffd166', 512, 94)); for (let k = 0; k < 9; k++) tree(x + (k % 2 ? 19 : -19) + R() * 3, z - 20 + k * 4.6);
     } else if (id === '7,0') { // Himmelspretten
@@ -411,7 +427,7 @@ export function buildWorld() {
   const winMat = fx(new THREE.MeshLambertMaterial({ map: canvasTex(256, 96, winDraw(false)), emissiveMap: canvasTex(256, 96, winDraw(true)), emissive: 0xffffff }), { win: 2 });
   const white = canvasTex(4, 4, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 4, 4); }, true), shopMat = fx(new THREE.MeshLambertMaterial({ map: white, emissiveMap: white, emissive: 0xffffff }), { win: 3 });
   const put = (m, mirror) => { m = tiles(m); if (mirror) m.userData.mirror = mirror; m.matrixAutoUpdate = false; scene.add(m); return m; }, L = (o) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
-  put(road.mesh(fx(L(), { snow: 0.9, ground: 1 }), false)); put(ground.mesh(fx(L(), { snow: 0.97, ground: 2 }), false)); put(solid.mesh(flat()), 1); put(wood.mesh(flat({ map: clad })), 1); put(office.mesh(facade('office')), 1); put(apt.mesh(facade('apt')), 1); put(win.mesh(winMat, false), 1); put(shop.mesh(shopMat, false), 1);
+  put(road.mesh(fx(L(), { snow: 0.9, ground: 1 }), false)); put(ground.mesh(fx(L(), { snow: 0.97, ground: 2 }), false)); put(solid.mesh(fx(flat(), { det: 1 })), 1); put(wood.mesh(flat({ map: clad })), 1); put(office.mesh(facade('office')), 1); put(apt.mesh(facade('apt')), 1); put(win.mesh(winMat, false), 1); put(shop.mesh(shopMat, false), 1);
   put(paint.mesh(fx(L({ polygonOffset: true, polygonOffsetFactor: -2 }), { snow: 0.94, ground: 1 }), false)); G.snowCap = put(snowG.mesh(L(), false), 1); G.snowCap.matrixAutoUpdate = true; G.snowCap.traverse((o) => { if (o.material) o.material.color.setRGB(0.74, 0.8, 0.9); });
   G.neonMat = new THREE.MeshBasicMaterial({ vertexColors: true }); put(neon.mesh(G.neonMat, false), 1);
 

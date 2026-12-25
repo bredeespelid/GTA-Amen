@@ -39,6 +39,7 @@ export const removePerson = (p) => { p.gone = true; const i = G.people.indexOf(p
 
 const LINES = {
   bless: ['Halleluja!', 'Amen, bror!', 'Amen, søster!', 'Jeg føler meg som ny!', 'Æ e frelst!', 'Nå ble jeg varm i hjertet.', 'Takk, det trengte jeg!', 'Eg vart heilt sett ut!', 'Kan jeg bli med på smågruppe?', 'Jeg melder meg på kirkekaffe!'],
+  prest: ['Takk, men jeg er velsignet fra før.', 'Allerede velsignet! Men gjerne en vaffel.', 'Fred være med deg også.', 'Du velsigner presten? Modig.', 'Dobbelt velsignet blir bare skryt.'],
   hit: ['Au! Jeg tilgir deg.', 'Jeg vender det andre kinnet til …', 'Det er 30-sone, synder!', 'Jeg ber for deg. Og forsikringen din.', 'Oi! Var det et tegn?', 'Dette tar vi opp på årsmøtet!', 'Herre min hatt!'],
   bump: ['Unnskyld!', 'Oi, sorry!', 'Fred være med deg.', 'Gå i fred … litt lenger unna.', 'Hei hei!'],
   chat: ['Er det fritt parkeringssøndag?', 'Har du smakt svelene?', 'Mammon skal rive kirka, sier de …', 'Fint vær. Takk og pris.', 'Jeg har kollektivkort til himmelen.', 'Har du hørt orgelet i dag?', 'Køen til Arken er helt syk.'],
@@ -54,8 +55,13 @@ export function setSin(n, why) {
   const old = Math.floor(G.sin); G.sin = clamp(n, 0, 5);
   if (Math.floor(G.sin) > old) { G.sinTimer = 0; sfx('sin'); if (why) popup(why, '#ff6b6b'); }
 }
+export const priest = (p) => !!(p.look.ruff || p.look.mitra);
 export function bless(p, by = true) {
   if (p.state === 'fall' || p.car) return false;
+  if (priest(p)) { // de er velsignet fra før, og gir heller litt tilbake
+    if ((p.backT || 0) > G.t) return false; p.backT = G.t + 20; p.vx = p.vz = 0; p.h = Math.atan2(G.focus.x - p.x, G.focus.z - p.z); bubble(p, line('prest')); const o = G.player;
+    if (by && G.hp < 100) { G.hp = Math.min(100, G.hp + 15); for (let i = 0; i < 8; i++) puff(o.x, o.y + 1.2, o.z, { color: 0x9dffb0, vy: 2, spread: 2, life: 0.9, size: 0.16, size1: 0.02, glow: 1.6 }); popup('Presten velsignet deg', '#9dffb0'); } return false;
+  }
   const first = !p.blessed; p.dance = p.kind === 'verge' ? 11 : 5; p.vx = p.vz = 0;
   for (let i = 0; i < 10; i++) puff(p.x, p.y + 1.2, p.z, { color: pick([0xffe08a, 0xffffff, 0xffa8d8]), vy: 2, spread: 3, life: 0.9, size: 0.2, size1: 0.02, glow: 1.6 });
   if (!first && p.kind !== 'verge') return false;

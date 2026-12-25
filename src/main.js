@@ -29,9 +29,10 @@ import { initFx, updateFx, fxQuality } from './fx.js';
 import { initActivities, updateActivities, side } from './activities.js';
 import { initOrgan, updateOrgan, organ, chart, press, HYMNS } from './organ.js';
 import { updateMissions, missionInfo, abortMission, unlocks, MISSIONS, startMission, initOffer, checkpoint } from './missions.js';
+import { loadDetail } from './shade.js';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), canvas = $('game');
-let composer, bloom, head, flash, slow = 0, frames = 0, fpsT = 0;
+let composer, plain, ao = null, aoLoad = null, bloom, head, flash, slow = 0, frames = 0, fpsT = 0;
 const hasSave = loadSave(); G.markers = []; G.target = null;
 G.touch = matchMedia('(pointer: coarse)').matches; if (G.touch) { document.body.classList.add('touch'); if (!hasSave) G.settings.quality = 'medium'; }
 if (q.has('q')) G.settings.quality = q.get('q'); if (q.has('hour')) G.hour = +q.get('hour'); if (q.has('weather')) G.settings.weather = q.get('weather');
@@ -40,7 +41,12 @@ function applyQuality() {
   const Q = quality(), r = G.renderer; r.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); r.setSize(innerWidth, innerHeight); composer.setPixelRatio(r.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
   if (!Q.mirror || (level !== null && level !== Q)) freeMirror(); skyQuality(Q); fxQuality(Q, r.domElement.height); G.sun.shadow.needsUpdate = true;
   // Nye shadere trengs bare når lv endres. De byttes noen få om gangen (swap), så spillet ikke hakker.
-  if (level && level.lv !== Q.lv) { const set = new Set(); G.scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (!m.isShaderMaterial) set.add(m); }); swap = [...set]; } level = Q; bloom.enabled = Q.bloom;
+  if (level && level.lv !== Q.lv) { const set = new Set(); G.scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (!m.isShaderMaterial) set.add(m); }); swap = [...set]; } level = Q; bloom.enabled = Q.bloom; shade(Q); loadDetail();
+}
+// Myke skygger i kroker og under ting (N8AO). Hentes bare på høy og ultra, og tar over for det vanlige tegnepasset.
+function shade(Q) {
+  if (Q.ao && !aoLoad) aoLoad = import('../vendor/n8ao/N8AO.js').then(({ N8AOPass }) => { const r = G.renderer.getPixelRatio(); ao = new N8AOPass(G.scene, G.camera, innerWidth * r, innerHeight * r); ao.beautyRenderTarget.samples = 4; ao.autoDetectTransparency = false; Object.assign(ao.configuration, { gammaCorrection: false, transparencyAware: false, aoRadius: 1.5, distanceFalloff: 1, intensity: 2.2, color: new THREE.Color(0x06060c) }); composer.insertPass(ao, 0); shade(quality()); }).catch(() => {});
+  if (!ao) return; ao.enabled = !!Q.ao; plain.enabled = !Q.ao; if (Q.ao) { ao.setQualityMode(Q.ao); ao.configuration.halfRes = Q.ao === 'Medium'; }
 }
 function resize() { G.camera.aspect = innerWidth / innerHeight; G.camera.updateProjectionMatrix(); applyQuality(); }
 
@@ -51,7 +57,7 @@ async function boot() {
   G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 4000);
   initVoice(); initSky(); buildWorld(); initParticles(); initWeather(); initFigures(); initCars(); initParking(); initPlayer(); initHud(); initInput(canvas); initChurch(); initInterior(); initSalon(); initGarage(() => enterRoom(doors.find((d) => d.key === 'bil'))); initActivities(); initCut(); initStory(); initCompanion(); initFx(); initOrgan(); initOffer(); initAvatars(LOOKS);
   head = new THREE.SpotLight(0xffedc4, 0, 60, 0.55, 0.7, 1.1); G.scene.add(head, head.target); flash = new THREE.PointLight(0xffd890, 0, 60, 1.4); G.scene.add(flash);
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); composer = new EffectComposer(r, rt); composer.addPass(new RenderPass(G.scene, G.camera)); bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.36, 0.5, 1.45); composer.addPass(bloom); composer.addPass(new GradePass());
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); composer = new EffectComposer(r, rt); plain = new RenderPass(G.scene, G.camera); composer.addPass(plain); bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.36, 0.5, 1.45); composer.addPass(bloom); composer.addPass(new GradePass());
   initBigMap($('bigmap')); addEventListener('resize', resize); resize(); updateWeather(); updateSky(G.player); updateWorldLights(); G.warm = 2; updateFx(0); precompile(); ui(); $('loading').remove(); $('title').classList.add('on'); if (!q.has('manual')) requestAnimationFrame(loop); window.__gta.ready = true;
 }
 
