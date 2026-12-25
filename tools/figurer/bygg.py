@@ -194,7 +194,7 @@ def lag_kropp(id, k, s, bar='', inni=None, erme=0, bein=None, stovel=0, kant=0):
     # Masker: rødt ytterplagg, grønt innerplagg (skjorte, slips), blått bukse/skjørt, rødt+blått sko. Ermer på vest regnes som innerplagg.
     topp_ = np.isin(R, [8, 9]) * (1 - bh); inn = np.zeros_like(l)
     if inni is not None: inn = topp_ * sm(.30, .16, np.abs(col - np.array(inni) / 255).sum(-1) / 1.6)
-    if k == 'Female_Adult_02': inn = topp_ * sm(-.005, .03, sløy(col[..., 2], 1.5) - sløy(col[..., 0], 1.5))  # lyseblå skjorte under genseren
+    if k == 'Female_Adult_02': inn = topp_ * sm(.002, .016, sløy(col[..., 2], 3.5) - sløy(col[..., 0], 3.5))  # lyseblå skjorte under genseren
     if erme: inn = topp_ * (R == 9)
     inn = sløy(inn, s / 500); topp_ = np.clip(topp_ - inn, 0, 1); buk, sko = (R == 10) * (1 - bh), (R == 11) * 1.; mk = np.stack([np.maximum(topp_, sko), inn, np.maximum(buk, sko)], -1)
     snitt = lambda m: float(lin(np.array(np.median(l[m > .6]) if (m > .6).any() else .5))); L = [snitt(topp_), snitt(inn), snitt(buk), snitt(sko)]; farge = [np.median(col[m > .6], 0) if (m > .6).any() else np.array([.5] * 3) for m in (topp_, inn, buk, sko)]
