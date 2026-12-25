@@ -132,11 +132,13 @@ class Scene {
   venter() {
     if (/[?&]manual/.test(location.search) || this.gittOpp) return false; const nå = performance.now(); let klar = true;
     for (const p of Object.values(this.a)) if (!p.klar) { p.klar = figurKlar(p.look, p.seed); klar &&= p.klar; } for (const c of this.cars) if (!c.klar) { c.klar = bilKlar(c.type); klar &&= c.klar; }
+    // Delene er hentet. Figurene settes sammen én for hvert bilde, så det holdes svart til alle har fått sin.
+    if (klar && this.ventet) { const N = Object.values(this.a); if (this.etter === undefined) { this.etter = N.length + 3; for (const p of N) { p.gml = false; if (p.av) p.av.ny = undefined; } } if (this.etter-- > 0) return true; this.etter = undefined; }
     if (klar) { if (this.ventet) { this.ventet = 0; this.black = this.t < 0.5 ? 1 : 0.6; this.blackV = Math.min(this.blackV, 2); this.paintBlack(); } return false; }
-    this.ventet ||= nå; if (nå - this.ventet > 9000) { this.gittOpp = true; this.paintBlack(); return false; } if (this.t < 0.5) $('cblack').style.opacity = 1; return true;
+    this.ventet ||= nå; this.vb = (this.vb || 0) + 1; if (nå - this.ventet > 9000 && this.vb > 40) { this.gittOpp = true; this.paintBlack(); return false; } if (this.t < 0.5) $('cblack').style.opacity = 1; return true;
   }
   step(dt) {
-    if (this.t && this.venter()) return;
+    if (dt && this.venter()) return;
     this.t += dt; G.hour = this.hour; if (this.cardT > 0 && (this.cardT -= dt) <= 0) this.card();
     if (this.black !== this.blackTo) { const d = this.blackTo - this.black; this.black += Math.sign(d) * Math.min(Math.abs(d), this.blackV * dt); this.paintBlack(); }
     try { const r = this.gen.next(); if (this.over) return; this.move(dt); this.each?.(dt); if (r.done) { this.finish(); return; } } catch (e) { G.cutError = e; console.error('Scenen stoppet:', this.id, e); this.finish(); return; }
