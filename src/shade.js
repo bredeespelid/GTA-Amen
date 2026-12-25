@@ -12,8 +12,8 @@ import { G, TAU } from './util.js';
 export const QUALITY = {
   low: { lv: 0, pr: 0.8, shadow: 0, range: 0, bloom: false, rays: false, mirror: 0, aurora: 3, fall: 700, tracks: 240, gulls: 8, smoke: 0, cones: false, boats: 2, trams: 1 },
   medium: { lv: 1, pr: 1.25, shadow: 1024, range: 42, bloom: false, rays: false, mirror: 0.3, aurora: 10, fall: 1600, tracks: 500, gulls: 16, smoke: 2, cones: true, boats: 4, trams: 1 },
-  high: { lv: 2, pr: 1.75, shadow: 2048, range: 64, bloom: true, rays: true, mirror: 0.5, aurora: 18, fall: 2600, tracks: 900, gulls: 28, smoke: 3, cones: true, boats: 5, trams: 2 },
-  ultra: { lv: 2, pr: 2.5, shadow: 4096, range: 95, bloom: true, rays: true, mirror: 0.8, aurora: 30, fall: 3600, tracks: 1400, gulls: 36, smoke: 3, cones: true, boats: 5, trams: 2 },
+  high: { lv: 2, pr: 1.75, shadow: 2048, range: 64, bloom: true, ao: 'Medium', rays: true, mirror: 0.5, aurora: 18, fall: 2600, tracks: 900, gulls: 28, smoke: 3, cones: true, boats: 5, trams: 2 },
+  ultra: { lv: 2, pr: 2.5, shadow: 4096, range: 95, bloom: true, ao: 'High', rays: true, mirror: 0.8, aurora: 30, fall: 3600, tracks: 1400, gulls: 36, smoke: 3, cones: true, boats: 5, trams: 2 },
 };
 export const quality = () => QUALITY[G.settings.quality] || QUALITY.high;
 
