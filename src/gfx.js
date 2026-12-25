@@ -44,9 +44,9 @@ export class Geo {
     const L = (axis === 'x' ? w : d) / 2, S = (axis === 'x' ? d : w) / 2, k = h / S, o = over, Lo = L + o, dn = -o * k, keep = this.lay; if (this.roof !== null) this.lay = this.roof;
     this.quad(P(-Lo, dn, S + o), P(Lo, dn, S + o), P(Lo, h, 0), P(-Lo, h, 0), col);
     this.quad(P(Lo, dn, -S - o), P(-Lo, dn, -S - o), P(-Lo, h, 0), P(Lo, h, 0), col);
-    this.quad(P(Lo, dn - 0.02, S + o), P(-Lo, dn - 0.02, S + o), P(-Lo, h - 0.02, 0), P(Lo, h - 0.02, 0), col);
+    this.lay = keep; this.quad(P(Lo, dn - 0.02, S + o), P(-Lo, dn - 0.02, S + o), P(-Lo, h - 0.02, 0), P(Lo, h - 0.02, 0), col);
     this.quad(P(-Lo, dn - 0.02, -S - o), P(Lo, dn - 0.02, -S - o), P(Lo, h - 0.02, 0), P(-Lo, h - 0.02, 0), col);
-    this.lay = keep; this.tri(P(L, 0, S), P(L, 0, -S), P(L, h, 0), wall);
+    this.tri(P(L, 0, S), P(L, 0, -S), P(L, h, 0), wall);
     this.tri(P(-L, 0, -S), P(-L, 0, S), P(-L, h, 0), wall);
   }
   cyl(x, y, z, r0, r1, h, seg, col, rot = 0) {

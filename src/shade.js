@@ -34,7 +34,7 @@ const DN = 512, LAG = { asfalt: [4, 1.5, 1.2, 0], fortau: [3, 1.5, 1.2, 0], sno:
   morktegl: [1.9, 1.9, 1.5, 2.2], gultegl: [2, 1.7, 1.5, 1.6], malttegl: [1.8, 0.9, 1.6, 0], grovpuss: [3.4, 0.6, 1, 0.5], panel: [1.57, 1.3, 2.4, 0.4], betong: [8, 1.1, 1.8, 0.4],
   fliser: [2, 1.5, 1.8, 0], skifer: [2.6, 1.6, 1.8, 0.3], takstein: [3, 1.3, 1.7, 0], stein: [2.2, 1.5, 1.6, 0.8], kvader: [2.6, 1.2, 1.5, 0.8], spiler: [1.5, 1.1, 1.8, 0.3] };
 const DETS = Object.keys(LAG), detail = (() => { const n = 4, d = new Uint8Array(n * n * 4 * DETS.length).fill(128); return makeArray(d, n); })();
-export const lag = (n) => DETS.indexOf(n) + 1; // tallet som legges på hvert punkt (aL). 0: shaderen gjetter tegl eller puss av fargen
+export const lag = (n) => DETS.indexOf(n) + 1; // tallet som legges på hvert punkt (aL). 0: shaderen gjetter treverk eller puss av fargen
 function makeArray(d, n) { const t = new THREE.DataArrayTexture(d, n, n, DETS.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; }
 U.det = { value: detail }; let asked = false;
 export async function loadDetail() {
@@ -231,7 +231,7 @@ const WIN = `
 // ---------- Kobling inn i Three.js-shaderne ----------
 const shared = { uT: U.time, uNight: U.night, uCover: U.cover, uHeaven: U.heaven, uSunDir: U.sunDir, uSunCol: U.sunCol, uTop: U.top, uHor: U.hor, uNoise: U.noise, uFog: U.fog, uHaze: U.haze, uDens: U.dens, uOut: U.out, uSnow: U.snow, uWet: U.wet, uLamp: U.lamp, uCloud: U.cloud, uLit: U.lit, uSunI: U.sunI, uMirrorOn: U.mirrorOn, uAmb: U.amb, uLM: U.lightMap, uMirror: U.mirror, uDet: U.det, uMirrorM: U.mirrorM, uWind: U.wind };
 export const skyUniforms = shared;
-// o: { det: overflate på vegger (puss og tegl), snow: mengde 0–1, ground: 1 vei | 2 fortau og plen | 3 terreng, sway: svai i vinden, win: 1 kontor | 2 hus | 3 butikk | 4 leilighet, rim: lyskant på figurer }
+// o: { det: overflate på vegger og tak (aL på punktene), nomap: dropp teksturen når overflaten er på, snow: mengde 0–1, ground: 1 vei | 2 fortau og plen | 3 terreng, sway: svai i vinden, win: 1 kontor | 2 hus | 3 butikk | 4 leilighet, rim: lyskant på figurer }
 export const fx = (mat, o) => { mat.fxo = { ...mat.fxo, ...o }; return mat; };
 export const snowy = (mat, amount = 1) => fx(mat, { snow: amount });
 
@@ -242,7 +242,7 @@ function patch(s) {
   const det = !!(L && lit && (o.det || o.ground === 1 || o.ground === 2)), lay = det && !o.ground, cut = L && o.win && o.win !== 3; // lay: laget står på punktene. cut: vinduene regnes ut, uten malt tekstur
   const va = !L && (!o.ground || o.ground === 3); // lav: dis per punkt, ikke per piksel
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vFW; ${va ? 'varying float vAir; uniform float uDens, uHaze;' : ''} ${lit ? 'varying vec3 vFN;' : ''} ${o.sway && L ? 'uniform float uT, uWind, uSway;' : ''} ${o.win ? 'attribute float aS; flat varying float vS;' : ''} ${lay ? `attribute float aL; flat varying float vL; flat varying vec4 vK; const vec4 LAG[${DETS.length}]=vec4[${DETS.length}](${Object.values(LAG).map((v) => `vec4(${v.map((q) => q.toFixed(3))})`).join()});` : ''} ${cut ? `attribute vec4 aF; flat varying vec4 vF, vA, vB; const vec4 STIL[${STIL.length * 2}]=vec4[${STIL.length * 2}](${STIL.map((v) => `vec4(${v.slice(0, 4).map((q) => q.toFixed(3))}),vec4(${v.slice(4).map((q) => q.toFixed(3))})`).join()});` : ''}`)
-    .replace('#include <fog_vertex>', `#include <fog_vertex>\n vFW=cameraPosition+transpose(mat3(viewMatrix))*mvPosition.xyz; ${va ? '{ float D=length(mvPosition.xyz), q=D*uDens; vAir=1.-1./(1.+q*q*1.3+D*uHaze*.22); }' : ''} ${o.win ? 'vS=aS;' : ''} ${lay ? 'vL=aL-1.; if(vL<-.5){ vL=4.; vec3 k0=vColor.rgb; if(k0.r>.09&&k0.r<.5&&k0.g<k0.r*.42&&k0.b<k0.r*.5) vL=3.; } vK=LAG[int(vL+.5)];' : ''} ${cut ? 'vF=aF; { int st=int(aF.x+.5)*2; vA=STIL[st]; vB=STIL[st+1]; if(vA.x<0.) vA.x+=aF.y; if(vA.y<0.) vA.y+=aF.z; }' : ''}`);
+    .replace('#include <fog_vertex>', `#include <fog_vertex>\n vFW=cameraPosition+transpose(mat3(viewMatrix))*mvPosition.xyz; ${va ? '{ float D=length(mvPosition.xyz), q=D*uDens; vAir=1.-1./(1.+q*q*1.3+D*uHaze*.22); }' : ''} ${o.win ? 'vS=aS;' : ''} ${lay ? 'vL=aL-1.; if(vL<-.5){ vL=4.; vec3 k0=vColor.rgb; if(k0.r>.09&&k0.r<.5&&k0.g<k0.r*.42&&k0.b<k0.r*.5) vL=10.; } vK=LAG[int(vL+.5)];' : ''} ${cut ? 'vF=aF; { int st=int(aF.x+.5)*2; vA=STIL[st]; vB=STIL[st+1]; if(vA.x<0.) vA.x+=aF.y; if(vA.y<0.) vA.y+=aF.z; }' : ''}`);
   if (lit) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
     vec3 wn0=objectNormal;
     #ifdef USE_INSTANCING

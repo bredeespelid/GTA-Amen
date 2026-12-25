@@ -78,7 +78,7 @@ function hus(t) {
     if (shop[f]) for (let i = 0; i < n; i++) {
       const u = -B / 2 + (i + 0.5) * cw; F.b(u - cw / 2, base, 0, 0.4, ch - 0.12, 0.14, mix(col, 0x1c1c20, 0.72)); if (i === n - 1) F.b(B / 2, base, 0, 0.4, ch - 0.12, 0.14, mix(col, 0x1c1c20, 0.72));
       const k = Math.floor(i / 2), last = i % 2 || i === n - 1, two = i % 2 ? 2 : 1, c = FARGE[Math.floor(rnd(x + k, z + f, 20) * 8)]; F.b(u, base + SMUG - 0.06, 0, cw - 0.4, 0.07, 0.16, 0x3a3e44); F.b(u, base + 0.05, 0, cw - 0.4, SMUG - 0.1, 0.06, c, { lay: L.fliser });
-      if (last) { const uc = u - (two - 1) * cw * 0.5, W = two * cw - 0.45, id = Math.floor(rnd(x + k * 3, z + f * 5, 21) * NAVN.length), [sx, sz] = F.at(uc, 0.19); F.b(uc, base + ch - 0.62, 0, W, 0.58, 0.17, FARGE[id % 8]); if (!hits(sx, base + ch - 0.4, sz, 1.6, 0.3, 1.6)) signs.push([sx, base + ch - 0.59, sz, f, Math.min(W - 0.1, 4.6), 0.52, id]);
+      if (last) { const uc = u - (two - 1) * cw * 0.5, W = two * cw - 0.45, id = Math.floor(rnd(x + k * 3, z + f * 5, 21) * NAVN.length), [sx, sz] = F.at(uc, 0.19); F.b(uc, base + ch - 0.62, 0, W, 0.58, 0.17, 0x26282c); if (!hits(sx, base + ch - 0.4, sz, 1.6, 0.3, 1.6)) signs.push([sx, base + ch - 0.56, sz, f, Math.min(W - 0.16, 4.2), 0.46, id]);
         if (rnd(x + k, z + f, 22) < 0.7) for (let q = 0, N = Math.round(W / 0.55); q < N; q++) { const a = uc - W / 2 + ((q + 0.5) * W) / N, cc = q % 2 ? 0xf0eadc : FARGE[id % 8]; F.b(a, base + ch - 0.98, 0.02, W / N, 0.035, 1.2, cc, { tilt: 0.42, stor: true }); F.b(a, base + ch - 1.42, 1.1, W / N, 0.2, 0.025, cc); } }
     }
     if (inn >= 0) inngang(F, -B / 2 + (inn + 0.5) * cw, base, st, trim, col, r);
@@ -113,7 +113,7 @@ function trehus({ x, z, w, d, axis, h, rh, col, s, fl, brygge, dor }) {
   });
   { const K = new Vegg(x, z, e ? 0 : 1); K.b(0, y0 + rh - 0.02, -0.13, Lg * 2 + 1, 0.09, 0.26, 0x4a4643, { stor: true, lay: L.puss }); }
   // Inngangen: omramming, speil i døra, knekter under taket og rekkverk på trappa
-  const F = new Vegg(x, z + (s * d) / 2, s > 0 ? 0 : 2), o = { lay: L.puss, fri: true }; for (const q of [-1, 1]) { F.b(q * 0.76, 0.35, 0, 0.17, 2.32, 0.18, trim, o); F.b(q * 0.3, 0.5, 0.13, 0.42, 0.75, 0.02, mix(dor, 0xffffff, 0.12), o); F.b(q * 0.95, 2.3, 0.05, 0.1, 0.1, 0.75, trim, { ...o, tilt: -0.62 }); F.b(q * 1.14, 1.12, 0.1, 0.07, 0.07, 1.32, trim, o); for (let i = 0; i < 6; i++) F.b(q * 1.14, 0.35, 0.16 + i * 0.235, 0.045, 0.8, 0.045, trim, o); F.b(q * 1.14, 0.35, 1.36, 0.1, 0.95, 0.1, trim, o); } F.b(0, 0.02, 1.45, 2.2, 0.2, 0.32, 0xa8aaac, { lay: L.stein, fri: true }); F.b(-0.48, 1.32, 0.13, 0.05, 0.05, 0.1, 0xc9a04a, o);
+  const F = new Vegg(x, z + (s * d) / 2, s > 0 ? 0 : 2), o = { lay: L.puss, fri: true }; for (const q of [-1, 1]) { F.b(q * 0.76, 0.35, 0, 0.17, 2.32, 0.18, trim, o); F.b(q * 0.3, 0.5, 0.13, 0.42, 0.75, 0.02, mix(dor, 0xffffff, 0.03), o); F.b(q * 0.95, 2.3, 0.05, 0.1, 0.1, 0.75, trim, { ...o, tilt: -0.62 }); F.b(q * 1.14, 1.12, 0.1, 0.07, 0.07, 1.32, trim, o); for (let i = 0; i < 6; i++) F.b(q * 1.14, 0.35, 0.16 + i * 0.235, 0.045, 0.8, 0.045, trim, o); F.b(q * 1.14, 0.35, 1.36, 0.1, 0.95, 0.1, trim, o); } F.b(0, 0.02, 1.45, 2.2, 0.2, 0.32, 0xa8aaac, { lay: L.stein, fri: true }); F.b(-0.48, 1.32, 0.13, 0.05, 0.05, 0.1, 0xc9a04a, o);
 }
 // Belistning rundt vinduene på trehus og stavkirken
 function belist([x, y, z, f, w, h, st, col]) {

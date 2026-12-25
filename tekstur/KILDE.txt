@@ -1,1 +1,4 @@
-Teksturene er fra Poly Haven (polyhaven.com), CC0: asphalt_04, concrete_pavement, snow_01, red_brick_03, painted_plaster_wall og sparse_grass. Pakket av tools/teksturer.py.
+Teksturene er fra Poly Haven (polyhaven.com), CC0 (https://polyhaven.com/license). Pakket av tools/teksturer.py til lyshet, helning og metning.
+asfalt: asphalt_04, fortau: concrete_pavement, sno: snow_01, tegl: red_brick_03, puss: painted_plaster_wall, gress: sparse_grass.
+hus1.jpg, ovenfra og ned: brick_wall_10, yellow_brick, painted_brick, grey_plaster, weathered_plank_siding, concrete_panels.
+hus2.jpg, ovenfra og ned: rectangular_facade_tiles, roof_slates_02, grey_roof_tiles, medieval_blocks_03, white_sandstone_blocks_02, roof_planks.
