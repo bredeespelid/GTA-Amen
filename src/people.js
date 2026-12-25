@@ -9,11 +9,11 @@ export { drawBall, drawBox };
 const SKIN = [0xe3ab82, 0xd99e72, 0xeabb96, 0xc98d62, 0x8a5a3c, 0x5c3a28, 0xdba57c];
 const HAIR = [0xe8cf8a, 0x3a2618, 0x7a4a26, 0x1c1614, 0xb8622e, 0x9a9a9a, 0xe9e4da];
 export const LOOKS = {
-  jonas: { skin: 0xe3ab82, hair: 0xb8803a, beard: 0xa87434, shirt: 0x1f3557, band: 0xf2f2f2, band2: 0xd0303c, pants: 0x3a4150, shoes: 0x7a4a26, iris: 0x3a6a8a, wide: 1.04 },
-  lydia: { skin: 0xc98d62, hair: 0x2a1a14, long: true, her: true, iris: 0x4a2a16, shirt: 0xd8336f, band: 0xffd166, pants: 0x2b2d42, shoes: 0xf2f2f2, size: 0.96, wide: 0.92 },
-  bodil: { name: 'Biskop Bodil', skin: 0xeabb96, hair: 0xe9e4da, hs: 'bob', glasses: true, shirt: 0x7a2a8c, robe: true, stole: 0xffd23f, mitra: 0xf6f1e4, pants: 0x222222, iris: 0x4a7a9a },
-  verge: { skin: 0xe3ab82, hair: 0x3a2618, shirt: 0xf2efe6, jacket: 0x17171c, suit: true, collar: 0xffffff, pants: 0x17171c, hat: 0x111114, shades: true, wide: 1.08 },
-  mammon: { name: 'Magnus Mammon', skin: 0xd99e72, hair: 0x1c1614, shirt: 0xffffff, jacket: 0xd4a017, tie: 0x8a1f2a, pants: 0xb88a12, shades: true, size: 1.06, wide: 1.2 },
+  jonas: { hode: 'jonas', skin: 0xe3ab82, hair: 0xb8803a, beard: 0xa87434, shirt: 0x1f3557, band: 0xf2f2f2, band2: 0xd0303c, pants: 0x3a4150, shoes: 0x7a4a26, iris: 0x3a6a8a, wide: 1.04 },
+  lydia: { hode: 'lydia', skin: 0xc98d62, hair: 0x2a1a14, long: true, her: true, iris: 0x4a2a16, shirt: 0xd8336f, band: 0xffd166, pants: 0x2b2d42, shoes: 0xf2f2f2, size: 0.96, wide: 0.92 },
+  bodil: { hode: 'bodil', name: 'Biskop Bodil', skin: 0xeabb96, hair: 0xe9e4da, hs: 'bob', glasses: true, shirt: 0x7a2a8c, robe: true, stole: 0xffd23f, mitra: 0xf6f1e4, pants: 0x222222, iris: 0x4a7a9a },
+  verge: { hode: 'verge', skin: 0xe3ab82, hair: 0x3a2618, shirt: 0xf2efe6, jacket: 0x17171c, suit: true, collar: 0xffffff, pants: 0x17171c, hat: 0x111114, shades: true, wide: 1.08 },
+  mammon: { hode: 'mammon', name: 'Magnus Mammon', skin: 0xd99e72, hair: 0x1c1614, shirt: 0xffffff, jacket: 0xd4a017, tie: 0x8a1f2a, pants: 0xb88a12, shades: true, size: 1.06, wide: 1.2 },
   kor: { skin: 0xdba57c, hair: 0x3a2618, shirt: 0x2f5fb8, robe: true, stole: 0xffffff, pants: 0x222222 },
 };
 const chance = (n) => Math.random() < n;

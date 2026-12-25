@@ -1,0 +1,257 @@
+// Realistiske mennesker nær kameraet: én sammenhengende kropp med skjelett, foto-hud, hår, ansiktsuttrykk og klær.
+// Formene ligger i figurer/ (laget av tools/figurer/bygg.py, se docs/FIGURER.md) og hentes når de trengs. Til de er
+// lastet, langt unna og på lav grafikk tegnes folk av figure.js, så spillet virker likt om noe ikke lar seg hente.
+import * as THREE from 'three';
+import { G, clamp } from './util.js';
+import { quality } from './shade.js';
+import { reach } from './figure.js';
+import { plagg } from './plagg.js';
+
+const REF = new URL('../figurer/', import.meta.url).href, IDENT = new THREE.Matrix4();
+// Beina i skjelettet, i samme rekkefølge som i bygg.py. L er figurens venstre side (pluss x).
+const ARM = ['Clavicle', 'UpperArm', 'Forearm', 'Hand', 'Finger0', 'Finger01', 'Finger1', 'Finger11', 'Finger3', 'Finger31'], LEG = ['Thigh', 'Calf', 'Foot', 'Toe0'];
+export const B = { pel: 0, sp: 1, sp1: 2, sp2: 3, neck: 4, head: 5, eyeL: 6, eyeR: 7, arm: [8, 18], leg: [28, 32] }, NB = 36; // arm og leg: [venstre, høyre]
+const PAR = [-1, 0, 1, 2, 3, 4, 5, 5, ...[0, 1].flatMap((s) => { const a = B.arm[s]; return [3, a, a + 1, a + 2, a + 3, a + 4, a + 3, a + 6, a + 3, a + 8]; }), ...[0, 1].flatMap((s) => { const a = B.leg[s]; return [0, a, a + 1, a + 2]; })];
+const HALS = [[0, 1.521, -0.012], [0, 1.454, -0.072]]; // mann, kvinne
+
+// ---------- Hvem ser ut som hva ----------
+// hår: samme navn som look.hs. hud og haar er fargene i teksturen, så figuren på avstand får samme farger.
+const HODER = {
+  m1: { hs: 'curly', hud: 0xd9a584, haar: 0x2a1c14 }, m2: { hs: 'short', hud: 0xe0ad8c, haar: 0xb89a68 }, m3: { hs: 'short', hud: 0xd3a08a, haar: 0x33201a }, m4: { hs: 'short', hud: 0x5c3a28, haar: 0x15100e }, m5: { hs: 'short', hud: 0x9a6a48, haar: 0x2a1c14 }, m6: { hs: 'bald', hud: 0xdc9c80, haar: 0x6a5a50 }, m7: { hs: 'short', hud: 0xc98a74, haar: 0x9a948e, old: 1 }, m8: { hs: 'short', hud: 0xc98d72, haar: 0x5a544e, beard: 0xb0a89e, old: 1 }, m9: { hs: 'curly', hud: 0x8a5a3c, haar: 0x1c1410, beard: 0x1c1410 }, m10: { hs: 'short', hud: 0xcf9a5e, haar: 0x15100e }, verge: { hs: 'bald', hud: 0xd49878, haar: 0x4a3224, old: 1 },
+  f1: { her: 1, hs: 'pony', hud: 0xe0ac8a, haar: 0xc49a5e }, f2: { her: 1, hs: 'pony', hud: 0xd9a488, haar: 0x33231c }, f3: { her: 1, hs: 'bob', hud: 0xd6a482, haar: 0x5a4634 }, f4: { her: 1, hs: 'bob', hud: 0xd9a27e, haar: 0x1c1214 }, f5: { her: 1, hs: 'bun', hud: 0xe2b092, haar: 0xb8925e }, f6: { her: 1, hs: 'long', hud: 0xd6a080, haar: 0x7a4a2c }, f7: { her: 1, hs: 'short', hud: 0x9a6a42, haar: 0x15100e }, f8: { her: 1, hs: 'curly', hud: 0xd09a66, haar: 0x1c1410 }, f9: { her: 1, hs: 'bun', hud: 0xd9a282, haar: 0x3a2418 },
+};
+const avst = (a, b) => Math.hypot(((a >> 16) & 255) - ((b >> 16) & 255), ((a >> 8) & 255) - ((b >> 8) & 255), (a & 255) - (b & 255)) / 255, NARHET = { pony: 'bun', bun: 'pony', braids: 'pony', curly: 'short', long: 'pony', bob: 'short', bald: 'short', short: 'curly' };
+const herav = (k) => k.her ?? (k.long || ['long', 'bob', 'bun', 'braids'].includes(k.hs));
+function velgHode(k, seed) {
+  if (k.hode) return k.hode; const her = !!herav(k), hs = k.hs || (k.long ? 'long' : 'short'); let best = 1e9, ut = her ? 'f1' : 'm3', i = 0;
+  for (const id in HODER) { const h = HODER[id]; if (!!h.her !== her) continue; const s = avst(k.skin ?? 0xe3ab82, h.hud) * 2.2 + (k.hair === null || k.hair === undefined ? 0 : avst(k.hair, h.haar) * 1.1) + (h.hs === hs ? 0 : NARHET[hs] === h.hs ? 0.35 : 0.7) + (!!k.beard === !!h.beard ? 0 : 0.6) + (Math.sin(seed * 7.1 + i++ * 2.3) + 1) * 0.13; if (s < best) { best = s; ut = id; } }
+  return ut;
+}
+// Klær: hvilken kropp som passer til antrekket. x er plagg som lages her (skjørt, stola, lue …), se plagg.js.
+function velgKropp(k, seed) {
+  if (k.kropp) return k.kropp; const her = !!herav(k), r = Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1, av = (...a) => a[Math.floor(r * a.length)], bar = k.sleeve !== undefined && k.sleeve === k.skin;
+  if (k.robe) return her ? 'fgenser' : 'mkjole'; const dress = k.suit || k.tie !== undefined;
+  if (!her) { if (k.vest) return 'mvest'; if (dress) return 'mdress'; if (k.hood) return 'mhette'; if (k.jacket !== undefined) return k.stoff === 'dongeri' ? 'mdongeri' : k.hode ? 'mjakke' : av('mjakke', 'mdongeri', 'mtweed', 'mvams'); if (bar) return 'mtskjorte'; if (k.band !== undefined || k.hode) return 'mgenser'; return av('mgenser', 'mskjorte', 'mhette', 'mgenser'); }
+  if (k.vest) return 'fbluse'; if (dress) return k.skirt !== undefined ? 'fdrakt' : 'fdress'; if (k.hood) return 'fhette'; if (k.jacket !== undefined) return k.skirt !== undefined ? 'fdrakt' : k.hode ? 'fjakke' : av('fjakke', 'fblazer', 'fcardigan'); if (bar) return k.skirt !== undefined && !k.long2 ? 'fsommer' : 'ftskjorte'; if (k.skirt !== undefined) return k.long2 ? 'fgenser' : k.band !== undefined ? 'fskjort' : av('fskjort', 'fbluse', 'fkjole'); if (k.band !== undefined || k.hode) return 'fgenser'; return av('fgenser', 'fskjorte', 'fcardigan');
+}
+
+// ---------- Henting ----------
+const lager = new Map(); let feil = 0, paa = 0, gang = 0; const MAKS = 4, ko = [];
+const neste = () => { while (paa < MAKS && ko.length) { paa++; ko.shift()().finally(() => { paa--; neste(); }); } };
+const iko = (fn, foran) => new Promise((ok, nei) => { ko[foran ? 'unshift' : 'push'](() => fn().then(ok, nei)); neste(); });
+async function hent(fil, foran) { const r = await iko(async () => { const q = await fetch(REF + fil); if (!q.ok) throw new Error(fil + ' ' + q.status); return q.blob(); }, foran); return r; }
+async function nett(fil, foran) {
+  const b = await new Response((await hent(fil + '.bin', foran)).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), T = { '<i2': Int16Array, '<u2': Uint16Array, '|i1': Int8Array, '|u1': Uint8Array };
+  for (const k in h.tab) { const [o, len, t] = h.tab[k]; h[k] = new T[t](b, 4 + n + o, len); } return h;
+}
+async function bilde(fil, farge, foran) {
+  const b = await hent(fil + '.webp', foran), liten = quality().lv < 2; let im, snu = true; const o = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+  try { im = await createImageBitmap(b, o); if (liten && im.height > 700) { const w = im.width / 2, h = im.height / 2; im.close?.(); im = await createImageBitmap(b, { ...o, resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }); } } catch { im = await new Promise((ok, nei) => { const e = new Image(); e.onload = () => ok(e); e.onerror = nei; e.src = URL.createObjectURL(b); }); snu = false; }
+  const t = new THREE.Texture(im); t.flipY = !snu; t.colorSpace = farge ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = liten ? 2 : 6; t.needsUpdate = true; return t;
+}
+let hvitT; const hvit = () => hvitT || ((hvitT = new THREE.DataTexture(new Uint8Array([128, 128, 40, 255]), 1, 1)), (hvitT.needsUpdate = true), hvitT);
+async function last(id, foran) {
+  const h = await nett(id, foran), hode = id[0] === 'h', [a, n, m] = await Promise.all([bilde(id, true, foran), bilde(id + '-n', false, foran), hode ? (h.kort ? bilde(id + '-h', false, foran) : hvit()) : bilde(id + '-m', false, foran)]); Object.assign(h, { id, a, nt: n, m });
+  if (hode) { const N = h.n, K = h.morf.length / 3 / N, d = new Uint16Array(N * K * 4), f = THREE.DataUtils.toHalfFloat; for (let i = 0; i < N * K; i++) for (let c = 0; c < 3; c++) d[i * 4 + c] = h.morf[i * 3 + c] ? f(h.morf[i * 3 + c] / 1e5) : 0; h.mt = new THREE.DataTexture(d, N, K, THREE.RGBAFormat, THREE.HalfFloatType); h.mt.needsUpdate = true; h.morf = null; for (const t of [a, n, m]) G.renderer.initTexture(t); }
+  return h;
+}
+// Gir delen om den er klar. Hvis ikke, begynner hentingen, og figuren tegnes på gamlemåten så lenge.
+function del(id, foran) { let q = lager.get(id); if (!q) { lager.set(id, (q = { v: null })); gang++; last(id, foran).then((v) => (q.v = v)).catch((e) => { if (!feil++) console.warn('Figurer: ' + e.message); q.feil = true; }).finally(() => gang--); } return q.v; }
+
+// ---------- Materiale ----------
+const VS = `attribute vec4 aD; varying vec3 vR; varying vec2 vU; flat varying vec3 vD; uniform sampler2D uMorf; uniform float uMw[12]; uniform float uFat; uniform int uHn;`;
+// Fyldig eller slank kropp: huden og klærne flyttes langs normalen, mest rundt magen.
+const FORM = `{ float a=aD.x, y=position.y; if(a>7.5){ float w=a<8.5||a>15.5?.13+.16*exp(-pow((y-1.06)/.17,2.))*(.55+.45*normal.z):a<9.5?.1:a<10.5?.13*smoothstep(.1,.8,y):0.; w*=smoothstep(1.56,1.40,y); transformed+=vec3(normal.x,normal.y*.3,normal.z)*uFat*w; } }`;
+const FS = `varying vec3 vR; varying vec2 vU; flat varying vec3 vD; uniform sampler2D uHa, uHn2, uHt, uKa, uKn, uKm; uniform vec3 uTo[4], uX[12], uHud, uHaar, uHansk, uTights, uB1, uB2; uniform vec4 uTa, uLys; uniform float uStrikk, uKne, uErme, uTi, uHa2, uSkinn;
+  float aSkin=0., aHair=0., aRgh=.8, aRim=.8; vec3 aNm=vec3(0.,0.,1.); 
+  float lf(float l, float m, vec3 t){ return pow(clamp(l/m,.02,2.4),mix(1.,.42,smoothstep(.12,.6,dot(t,vec3(.3,.6,.1))))); } // lyse klær får mildere folder enn mørke, som i virkeligheten
+  float hs1(vec2 p){ return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5); }
+  // Norsk bærestykke: ringer med mønster rundt halsen, og lus nedover.
+  vec4 strikk(vec3 p){ vec3 q=p-vec3(0.,uStrikk>1.5?1.445:1.515,uStrikk>1.5?-.055:-.012); float r=length(q*vec3(1.,.86,1.)), an=atan(q.x,q.z); float ro=(r-.105)/.0085, ri=floor(ro), n=96., c=an/6.2832*n, ci=floor(c), m=0.; vec3 k=uB1;
+    float a=mod(ci,8.), s=abs(a-4.), t=mod(ci,4.); 
+    if(ri<0.) m=0.; else if(ri<1.) m=1.; else if(ri<2.){ m=step(mod(ci,2.),.5); } else if(ri<3.) { m=1.; k=uB2; } else if(ri<4.) m=0.; else if(ri<9.){ float d=ri-4.; m=step(abs(s-d),.6)+step(abs(s-(4.-d)),.6); } else if(ri<10.) m=0.; else if(ri<11.) { m=1.; k=uB2; } else if(ri<12.) m=step(mod(ci,2.),.5); else if(ri<14.) m=step(abs(t-1.5-(ri-12.)*0.),.6*(ri<13.?2.:1.)); else if(ri<15.) m=0.; else { float yy=floor(p.y/.0062), xx=floor(an/6.2832*126.); m=step(mod(xx+3.*mod(floor(yy/6.),2.),6.),.5)*step(mod(yy,6.),.5)*step(p.y,1.42)*step(.93,p.y)*(vD.x<8.5?1.:0.)*.85; }
+    vec2 f=fract(vec2(c,ro)); float fw=max(fwidth(c),fwidth(ro)); m=mix(clamp(m,0.,1.),ri<15.?.42*step(0.,ri):.03,smoothstep(.8,2.2,fw)); return vec4(k,m); }`;
+const MAP = `{ vec2 dx=dFdx(vU), dy=dFdy(vU); float P=vD.x; vec3 c; float al=1.;
+  if(P<7.5){ if(P>.5&&P<1.5){ vec4 h=textureGrad(uHt,vU,dx,dy); al=h.g; c=uHaar*h.r*2.; aHair=1.; aRgh=.6; aRim=.25; }
+    else if(P>4.5){ c=vec3(.03,.025,.03); aRgh=.25; }
+    else { c=textureGrad(uHa,vU,dx,dy).rgb; vec3 n=textureGrad(uHn2,vU,dx,dy).rgb; aNm=vec3(n.rg*2.-1.,1.); aRgh=mix(.72,.36,n.b); if(P<.5||P>2.5&&P<3.5){ aSkin=1.; c*=uHud; } else if(P>3.5){ aHair=1.; aRgh=.6; aRim=.35; } else { aRgh=.12; aNm=vec3(0.,0.,1.); c*=.9; } } }
+  else if(P<15.5){ c=textureGrad(uKa,vU,dx,dy).rgb; vec3 n=textureGrad(uKn,vU,dx,dy).rgb, m=textureGrad(uKm,vU,dx,dy).rgb; aNm=vec3(n.rg*2.-1.,1.); float sk=min(m.r,m.b), l=dot(c,vec3(.25,.65,.1)); vec4 w=clamp(vec4(m.r-sk,m.g,m.b-sk,sk),0.,1.); float sum=w.x+w.y+w.z+w.w, hud=1.-smoothstep(.3,.62,sum); w*=(1.-hud)/max(sum,.05);
+    aRgh=mix(.92,.5,n.b*(1.-hud)); vec4 ly=uLys; if(uErme>.5&&P>8.5&&P<9.5){ if(w.x>w.y) ly.y=ly.x; w.y+=w.x; w.x=0.; }
+    if(uStrikk>1.5&&vR.y>1.43&&length(vR.xz-vec2(0.,-.055))<.1){ w.y+=w.x; w.x=0.; }
+    vec3 t0=uTo[0]; if(uStrikk>.5&&P<9.5){ vec4 s=strikk(vR); t0=mix(t0,s.rgb,s.a); }
+    vec3 t2=uTo[2]; if(uKne>.5&&P>9.5&&P<10.5) t2=mix(vec3(.72,.70,.65),t2,smoothstep(.475,.485,vR.y));
+    vec3 ut=c; ut=mix(ut,t0*lf(l,ly.x,t0),w.x*uTa.x); ut=mix(ut,uTo[1]*lf(l,ly.y,uTo[1]),w.y*uTa.y); ut=mix(ut,t2*lf(l,ly.z,t2),w.z*uTa.z); ut=mix(ut,uTo[3]*clamp(l/uLys.w,.35,1.12),w.w*uTa.w);
+    aSkin=hud; vec3 h=c*uHud*uHansk; if(P>11.5&&uHa2>.5){ h=uHansk*(.6+.8*l); aSkin=0.; aRgh=.95; } if(P>9.5&&P<10.5&&uTi>.5){ h=uTights*clamp(l/.4,.4,1.6); aSkin=0.; aRgh=.8; } ut=min(ut,vec3(.8)); c=mix(ut,h,hud); if(uSkinn>.5) aRgh=mix(aRgh,.38,w.x); if(P<8.5&&vR.y>1.3) aSkin*=1.; }
+  else { int k=int(P-15.5); c=uX[k]*vD.y; aRgh=vD.z; float fw=max(length(dx),length(dy)); if(aRgh>.75){ vec2 q=vU*vec2(260.,260.); c*=1.+.10*sin(q.x)*sin(q.y)*smoothstep(.006,.0015,fw)*1.; } }
+  diffuseColor.rgb*=c; diffuseColor.a=al; }`;
+const NORM = `if(abs(aNm.x)+abs(aNm.y)>.002){ vec3 q0=dFdx(-vViewPosition), q1=dFdy(-vViewPosition); vec2 s0=dFdx(vU), s1=dFdy(vU); vec3 a=cross(q1,normal), b=cross(normal,q0), T=a*s0.x+b*s1.x, Bt=a*s0.y+b*s1.y; float d=max(dot(T,T),dot(Bt,Bt)), k=d==0.?0.:inversesqrt(d)*faceDirection; normal=normalize(T*(aNm.x*k)+Bt*(aNm.y*k)+normal*aNm.z); }`;
+// Huden slipper lyset litt rundt kanten av skyggen, og blir varm der. Hår får en myk glans på tvers av hodet.
+const LYS = `
+  #if NUM_DIR_LIGHTS>0
+    { vec3 L=directionalLights[0].direction, C=directionalLights[0].color; float nl=dot(normal,L); if(aSkin>.01) reflectedLight.directDiffuse+=aSkin*C*vec3(.42,.13,.07)*max(0.,(nl+.45)/1.45-max(nl,0.))*BRDF_Lambert(diffuseColor.rgb); }
+  #endif
+  if(aHair>.5){ vec3 V=normalize(vViewPosition); float e=pow(1.-abs(dot(normal,V)),2.); reflectedLight.indirectSpecular+=(diffuseColor.rgb*.5+.006)*e*reflectedLight.indirectDiffuse; }`;
+class Hud extends THREE.MeshStandardMaterial {
+  constructor(u) { super({ color: 0xffffff, side: THREE.DoubleSide, alphaTest: 0.45 }); this.alphaToCoverage = true; this.u = u; this.fxo = { rim: 2 }; }
+  onBeforeCompile(s) {
+    THREE.Material.prototype.onBeforeCompile.call(this, s); Object.assign(s.uniforms, this.u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VS).replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\n vFN=mat3(modelMatrix)*objectNormal;')
+      .replace('#include <begin_vertex>', `vec3 transformed=position; vR=position; vU=uv; vD=aD.xyz; if(gl_VertexID<uHn) for(int i=0;i<12;i++) if(uMw[i]!=0.) transformed+=texelFetch(uMorf,ivec2(gl_VertexID,i),0).xyz*uMw[i]; ${FORM}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FS).replace('#include <map_fragment>', MAP).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=aRgh;').replace('#include <normal_fragment_maps>', NORM).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + LYS);
+  }
+  customProgramCacheKey() { return 'folk' + quality().lv; }
+}
+class Skygge extends THREE.MeshDepthMaterial {
+  constructor(u) { super({ side: THREE.DoubleSide }); this.u = u; }
+  onBeforeCompile(s) { Object.assign(s.uniforms, this.u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aD; varying vec2 vUa; flat varying float vDa; uniform float uFat;').replace('#include <begin_vertex>', `vec3 transformed=position; vUa=uv; vDa=aD.x; ${FORM}`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vUa; flat varying float vDa; uniform sampler2D uHt;').replace('#include <map_fragment>', 'if(vDa>.5&&vDa<1.5&&texture2D(uHt,vUa).g<.5) discard;'); }
+  customProgramCacheKey() { return 'folkskygge'; }
+}
+
+// ---------- Sette sammen hode, kropp og løse plagg ----------
+const former = new Map();
+function form(H, K, X, key) {
+  let f = former.get(key); if (f) return f; const nH = H.n, nK = K.n, L = []; for (let i = 0; i < NB; i++) L.push([K.ledd[i * 3] / 100, K.ledd[i * 3 + 1] / 100, K.ledd[i * 3 + 2] / 100]);
+  const a = HALS[H.kvinne ? 1 : 0], b = HALS[K.kvinne ? 1 : 0], off = [0, b[1] - a[1], b[2] - a[2]], hs = K.kvinne || !H.kvinne ? 1 : 1.04; if (off[1]) for (const i of [B.eyeL, B.eyeR]) L[i] = [Math.sign(L[i][0]) * 0.0302 * hs, (1.612 - a[1]) * hs + b[1], (0.029 - a[2]) * hs + b[2]];
+  const P = [], N = [], U = [], S = [], W = [], D = [], I0 = [], I1 = [], rom = { P, N, U, S, W, D, I0, I1, L, nH, H, K, off, X };
+  for (let i = 0; i < nH; i++) { P.push((H.pos[i * 3] / 3e4 - a[0]) * hs + b[0], (H.pos[i * 3 + 1] / 3e4 + 0.9 - a[1]) * hs + b[1], (H.pos[i * 3 + 2] / 3e4 - a[2]) * hs + b[2]); D.push(H.del[i], 1, 0.6, 0); }
+  for (let i = 0; i < nK; i++) { P.push(K.pos[i * 3] / 3e4, K.pos[i * 3 + 1] / 3e4 + 0.9, K.pos[i * 3 + 2] / 3e4); D.push(K.del[i], 1, 0.8, 0); }
+  for (const q of [H, K]) { for (let i = 0; i < q.n; i++) N.push(q.nor[i * 3] / 127, q.nor[i * 3 + 1] / 127, q.nor[i * 3 + 2] / 127); for (const v of q.uv) U.push(v / 65535); S.push(...q.si); for (const v of q.sw) W.push(v / 255); }
+  // Halsen klippes like under kragen, så hud og hals aldri stikker ut gjennom klærne.
+  const krage = (x, z) => { const v = (Math.atan2(x, z - (K.kvinne ? -0.055 : 0)) / Math.PI) * 18, i = Math.round(v); return Math.min(...[-1, 0, 1].map((e) => K.krage[(((i + e) % 36) + 36) % 36] || 200)); };
+  const under = (i) => { if (D[i * 4] === 5) return true; if (D[i * 4] !== 3) return false; const y = P[i * 3 + 1] * 100, k = krage(P[i * 3], P[i * 3 + 2]); return k < 190 && y < k - 1.6; };
+  const inn = (ut, src, o) => { for (let t = 0; t < src.length; t += 3) { const q = [src[t] + o, src[t + 1] + o, src[t + 2] + o]; if (!o && q.every(under)) continue; if (rom.skjul && q.every(rom.skjul)) continue; ut.push(...q); } };
+  const etter = plagg(rom); inn(I0, H.i0, 0); inn(I0, K.i0, nH); inn(I1, H.i1, 0); inn(I1, K.i1, nH); etter?.();
+  const at = { position: new THREE.BufferAttribute(new Float32Array(P), 3), normal: new THREE.BufferAttribute(new Float32Array(N), 3), uv: new THREE.BufferAttribute(new Float32Array(U), 2), skinIndex: new THREE.BufferAttribute(new Uint8Array(S), 4), skinWeight: new THREE.BufferAttribute(new Float32Array(W), 4), aD: new THREE.BufferAttribute(new Float32Array(D), 4) };
+  const geo = (I) => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(P.length / 3 > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); return g; };
+  former.set(key, (f = { g: [geo(I0), geo(I1)], nH, L, brukt: G.t, key, tri: [I0.length / 3, I1.length / 3], stell: stell(L) })); return f;
+}
+
+// ---------- Hvilestilling ----------
+const V3 = (a) => new THREE.Vector3(...a), Q = () => new THREE.Quaternion(), NED = new THREE.Vector3(0, -1, 0);
+// Dreiningen som gjør at armer og bein peker rett ned når alle vinklene er null, slik figure.js regner.
+function stell(L) {
+  const rett = (a, b) => Q().setFromUnitVectors(V3(L[b]).sub(V3(L[a])).normalize(), NED), s = [];
+  for (const i of [0, 1]) {
+    const a = B.arm[i], u = i ? -1 : 1, over = rett(a + 1, a + 2), h = V3(L[a + 3]), f = V3(L[a + 6]).add(V3(L[a + 8])).multiplyScalar(0.5).sub(h).normalize(), t = V3(L[a + 6]).sub(V3(L[a + 8])); t.addScaledVector(f, -t.dot(f)).normalize();
+    const R = new THREE.Matrix4().makeBasis(t, f, new THREE.Vector3().crossVectors(t, f)), y = new THREE.Vector3(u * 0.05, -1, 0.02).normalize(), x = new THREE.Vector3(-u * 0.42, 0, 0.9); x.addScaledVector(y, -x.dot(y)).normalize(); const M = new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)), hand = Q().setFromRotationMatrix(M).multiply(Q().setFromRotationMatrix(R).invert()), under = rett(a + 2, a + 3);
+    // Halve vridningen tas i underarmen, resten i håndleddet.
+    const vri = hand.clone().multiply(under.clone().invert()), an = 2 * Math.atan2(vri.y, vri.w), v = Math.atan2(Math.sin(an), Math.cos(an)); under.premultiply(Q().setFromAxisAngle(new THREE.Vector3(0, 1, 0), v * 0.55)); over.premultiply(Q().setFromAxisAngle(new THREE.Vector3(0, 1, 0), v * 0.15));
+    const l = B.leg[i]; const bas = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(f, t), f, t)); s.push({ bas, nrm: new THREE.Vector3().crossVectors(f, t), over, under, hand, ax: t.clone(), pek: f.clone(), laar: rett(l, l + 1), legg: rett(l + 1, l + 2) });
+  }
+  return s;
+}
+
+// ---------- Figurene som er i bruk ----------
+let grense = 0, antall = 0; const alle = new Set(), dist = [];
+export const avatarer = { get aktive() { return antall; }, get lastet() { return [...lager.values()].filter((q) => q.v).length; }, get venter() { return ko.length + paa + gang + (varmer && !klar ? 1 : 0); }, alle, former, av: false };
+const lin = (h) => new THREE.Color(h ?? 0x808080), NOK = { low: 0, medium: 9, high: 16, ultra: 24 }, REKKE = { low: 0, medium: 20, high: 30, ultra: 42 };
+function nokkel(k) { let s = ''; for (const q in k) if (q !== 'name') s += q + ':' + k[q] + ';'; return s; }
+export function avatarFor(p, d) {
+  const q = G.settings.quality; if (avatarer.av || !NOK[q] || p.look.dummy || feil > 6) return null; dist.push(d); const helt = !!p.look.hode || p.kind === 'actor'; if (d > REKKE[q] || (d > grense && !helt)) return null;
+  let a = p.av; if (!a) p.av = a = { p, k: null }; const k = p.look, sg = a.look === k && G.t - (a.sjekk || -9) < 0.25 && G.t >= a.sjekk ? a.k : ((a.sjekk = G.t), (a.look = k), nokkel(k));
+  if (sg !== a.k || a.q !== q) { // nye klær eller ny person: finn deler. Den forrige figuren blir stående til de nye klærne er hentet.
+    const hid = velgHode(k, p.seed), kid = velgKropp(k, p.seed), H = del('h-' + hid, helt), K = del('k-' + kid, helt); if (lager.get('h-' + hid).feil || lager.get('k-' + kid).feil) return null;
+    if (!H || !K) return a.m && klar ? bruk(a, d) : null; if (!helt && laget >= 1) return a.m && klar ? bruk(a, d) : null; laget++; kle(a, k, H, K, hid, kid); a.k = sg; a.q = q; a.for = k;
+  }
+  return a.m && (klar || varm(a)) ? bruk(a, d) : null;
+}
+// Shaderen lages i bakgrunnen første gang, så bildet ikke stopper opp. Den gamle figuren står der så lenge.
+let klar = false, varmer = false; function varm(a) { if (varmer) return false; varmer = true; const r = G.renderer, t = r.getRenderTarget(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), ok = () => { klar = true; rt.dispose(); }; r.setRenderTarget(rt); try { r.compileAsync(a.m, G.camera, G.scene).then(ok, ok); } catch { ok(); } r.setRenderTarget(t); return false; }
+let laget = 0;
+function bruk(a, d) { a.sett = G.t; a.tegnet = true; a.f.brukt = G.t; antallNaa++; const nar = d < (quality().lv > 1 ? 13 : 8); a.m.geometry = a.f.g[nar ? 0 : 1]; a.nar = nar; return a; }
+let antallNaa = 0;
+// Hodet som er valgt til en forbipasserende, brukes også på avstand, så ingen skifter hårfarge når man kommer nærmere.
+export function fjern(p) { const k = p.look; if (k.hode || k.dummy || G.settings.quality === 'low' || avatarer.av) return k; if (p.fk !== k) { p.fk = k; const h = HODER[velgHode(k, p.seed)]; p.fl = !h ? k : { ...k, skin: h.hud, hair: k.hair === null ? null : h.haar, hs: h.hs, beard: h.beard, sleeve: k.sleeve === k.skin && k.sleeve !== undefined ? h.hud : k.sleeve, tights: k.tights === k.skin && k.tights !== undefined ? h.hud : k.tights }; } return p.fl; }
+function kle(a, k, H, K, hid, kid) {
+  const X = plaggliste(k, K, kid), key = hid + '|' + kid + '|' + X.key, f = form(H, K, X, key); let u = a.u;
+  if (!u) { u = a.u = {}; for (const n of ['uMorf', 'uHa', 'uHn2', 'uHt', 'uKa', 'uKn', 'uKm', 'uFat', 'uHn', 'uStrikk', 'uKne', 'uErme', 'uTi', 'uHa2', 'uSkinn', 'uHud', 'uHaar', 'uHansk', 'uTights', 'uB1', 'uB2', 'uTa', 'uLys', 'uTo', 'uX']) u[n] = { value: 0 }; u.uMw = { value: new Float32Array(12) }; }
+  const S = (n, v) => (u[n].value = v), v3 = (c) => new THREE.Vector3(c.r, c.g, c.b), rgb = (h) => v3(lin(h)), del3 = (x, y) => new THREE.Vector3(x[0] / y[0], x[1] / y[1], x[2] / y[2]);
+  S('uMorf', H.mt); S('uHa', H.a); S('uHt', H.m); S('uKa', K.a); S('uKn', K.nt); S('uKm', K.m); S('uHn2', H.nt); S('uHn', f.nH); S('uFat', clamp((k.wide || 1) - 1, -0.12, 0.35));
+  S('uStrikk', k.band !== undefined && k.jacket === undefined && !k.robe && !k.vest ? (K.kvinne ? 2 : 1) : 0); S('uB1', rgb(k.band ?? 0)); S('uB2', rgb(k.band2 ?? k.band ?? 0)); S('uKne', k.knee ? 1 : 0);
+  const ytter = k.jacket ?? k.shirt, vest = k.vest, inn = vest ? k.sleeve ?? 0xffffff : k.robe && !k.ruff ? 0xf4f2ec : k.shirt; S('uErme', vest ? 1 : 0); const dus = (h) => rgb(h).multiplyScalar(0.8); S('uTo', [dus(ytter), rgb(inn), rgb(k.robe ? k.shirt : kid === 'fkjole' || (k.skirt !== undefined && ['fskjort', 'fdrakt', 'fbluse', 'fsommer'].includes(kid)) ? k.skirt ?? k.shirt : k.pants), dus(k.shoes ?? 0x2a2622)]); S('uTa', new THREE.Vector4(1, k.jacket !== undefined || vest || k.robe ? 1 : 0, 1, 1)); S('uLys', new THREE.Vector4(...K.lys));
+  S('uHud', new THREE.Vector3(1.07, 0.985, 0.93)); S('uHansk', k.gloves !== undefined ? rgb(k.gloves) : del3(H.hud, K.hud)); S('uHa2', k.gloves !== undefined ? 1 : 0); S('uTi', k.tights !== undefined && k.tights !== k.skin ? 1 : 0); S('uTights', rgb(k.tights ?? 0)); S('uHaar', new THREE.Vector3(...H.haar)); S('uX', X.farger.map((c) => (c === 'haar' ? new THREE.Vector3(...H.haar).multiplyScalar(1.3) : rgb(c)))); while (u.uX.value.length < 12) u.uX.value.push(new THREE.Vector3(1, 1, 1)); S('uSkinn', ytter === 0x1c1a1c ? 1 : 0);
+  if (!a.m) {
+    const sk = new THREE.Skeleton(Array.from({ length: NB }, () => new THREE.Bone()), Array.from({ length: NB }, () => new THREE.Matrix4())); sk.computeBoneTexture(); sk.update = () => {}; const m = (a.m = new THREE.SkinnedMesh(f.g[0], new Hud(u))); m.bindMode = 'detached'; m.bind(sk, IDENT); m.customDepthMaterial = new Skygge(u); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.mirror = 2; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); G.scene.add(m); alle.add(a);
+  }
+  a.f = f; a.hid = hid; a.kvinne = K.kvinne;
+}
+// Hvilke løse plagg antrekket trenger. Nøkkelen skiller formene, fargene ligger i materialet.
+function plaggliste(k, K, kid) {
+  const L = [], c = [], add = (n, ...f) => { L.push([n, c.length]); c.push(...f); };
+  if (k.robe) add('kappe', k.shirt); if (k.skirt !== undefined && !k.robe && (k.long2 || !['fskjort', 'fdrakt', 'fbluse', 'fkjole', 'fsommer'].includes(kid))) add(k.long2 ? 'langskjort' : 'skjort', k.skirt);
+  if (k.apron) add('forkle', k.apron); if (k.stole) add('stola', k.stole); if (k.ruff) add('krage', 0xf4f2ec); if (k.scarf) add('skjerf', k.scarf); if (k.silver) add('solv', 0xc8ced6); if (k.collar) add('snipp', k.collar); if (k.bag) add('sekk', k.bag);
+  if (k.lue) add('lue', k.lue, k.lue2 ?? 0xf2efe6); if (k.hat) add('hatt', k.hat); if (k.kaps !== undefined) add('kaps', k.kaps, k.kaps2 ?? k.kaps); if (k.mitra) add('mitra', k.mitra, 0xd8a520); if (k.krans) add('krans', 0x4f8a4a, 0xff8fb8, 0xfff2d8, 0xffc53d); if (k.shades) add('solbriller', 0x0a0a0c); else if (k.glasses) add('briller', 0x1c181c);
+  if (k.hs === 'braids') add('fletter', 'haar', 0xc02a38); return { L, farger: c, key: L.map((q) => q.join('')).join(',') };
+}
+
+// ---------- Stilling ----------
+const q0 = Q(), q1 = Q(), q2 = Q(), q3 = Q(), qb = Q(), qh = Q(), e = new THREE.Euler(), v0 = new THREE.Vector3(), M = new THREE.Matrix4(), T = new THREE.Matrix4(), ONE = Q(), XA = new THREE.Vector3(1, 0, 0), YA = new THREE.Vector3(0, 1, 0), ZA = new THREE.Vector3(0, 0, 1), R = Array.from({ length: NB }, Q), PO = Array.from({ length: NB }, () => new THREE.Vector3()), BM = new THREE.Matrix4(), en = new THREE.Vector3(1, 1, 1);
+const L1 = 0.398, L2 = 0.395, FOTH = 0.1, dyp = (l, k, f) => L1 * Math.cos(l) + L2 * Math.cos(l + k) + FOTH * Math.cos(clamp(l + k + f, -1, 1)) + Math.max(0, Math.sin(l + k + f)) * 0.085 + Math.max(0, -Math.sin(l + k + f)) * 0.05;
+const eul = (q, x, y, z) => q.setFromEuler(e.set(x, y, z));
+// Fingrene: hvor mye de krummes i ulike gjøremål [pekefinger, resten, tommel]
+const GREP = { phone: [1.0, 1.15, 0.5], peke: [0.05, 1.35, 0.6], baere: [0.7, 0.8, 0.4], tromme: [1.2, 1.3, 0.7], dirigent: [0.6, 1.1, 0.5], gitar: [0.8, 0.9, 0.4], lomme: [0.5, 0.6, 0.2], kast: [0.5, 0.6, 0.3], clap: [0, 0.04, 0], wave: [0, 0.05, 0], shout: [0.05, 0.1, 0], orgel: [0.45, 0.5, 0.2], varme: [0.1, 0.15, 0], kors: [0.3, 0.35, 0.1], lese: [0.35, 0.4, 0.3], sing: [0.12, 0.2, 0.1], rekk: [0.1, 0.16, 0.05] };
+const ANSIKT = { // blunk, smil, sur, kjeve, o, bred, opp, ned, ytre, vid, knip, lepper
+  rolig: [0, 0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], varm: [0, 0.5, 0, 0, 0, 0, 0.16, 0, 0.05, 0, 0.3, 0], glad: [0, 0.75, 0, 0.04, 0, 0, 0.18, 0, 0.15, 0.05, 0.35, 0], ler: [0.25, 1, 0, 0.32, 0, 0.1, 0.2, 0, 0.15, 0, 0.7, 0], alvor: [0, 0, 0.14, 0, 0, 0, 0, 0.3, 0, 0, 0.05, 0.1], trist: [0.12, 0, 0.6, 0, 0, 0, 0.85, 0.12, 0, 0, 0, 0.1], sint: [0, 0, 0.42, 0, 0, 0, 0, 1, 0.1, 0.12, 0.3, 0.2], undrer: [0, 0.05, 0, 0.14, 0.12, 0, 0.6, 0, 0.6, 0.45, 0, 0],
+};
+// Hender som skal hvile på et punkt på kroppen: armlengdene er gitt, og albuen peker mot pol.
+const s0 = new THREE.Vector3(), a0 = new THREE.Vector3(), b0 = new THREE.Vector3(), n0 = new THREE.Vector3(), h0 = new THREE.Vector3(), z0 = new THREE.Vector3(), alb = { q: Q(), e: 0 };
+function albue(S, W, pol, l1, l2) {
+  n0.copy(W).sub(S); const d = clamp(n0.length(), 0.1, l1 + l2 - 0.004); n0.normalize(); const c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1); a0.copy(pol).addScaledVector(n0, -pol.dot(n0)).normalize().multiplyScalar(Math.sqrt(1 - c * c)).addScaledVector(n0, c);
+  b0.copy(n0).multiplyScalar(d).addScaledVector(a0, -l1).normalize(); h0.crossVectors(b0, a0); if (h0.lengthSq() < 1e-6) h0.set(1, 0, 0); h0.normalize(); a0.negate(); z0.crossVectors(h0, a0); T.makeBasis(h0, a0, z0); alb.q.setFromRotationMatrix(T); alb.e = -Math.acos(clamp(-a0.dot(b0), -1, 1)); return alb;
+}
+const m12 = new Float32Array(12), stoy = (x) => { const s = Math.sin(x * 127.1) * 43758.5453; return s - Math.floor(s); };
+function ansikt(a, p, st, t) {
+  const F = ANSIKT[p.feel] || (st.mood === 2 ? ANSIKT.ler : st.mood > 0 || p.blessed ? ANSIKT.glad : st.mood < 0 ? ANSIKT.trist : ANSIKT.rolig), w = m12; w.set(F);
+  const snakker = p.talk > G.t || (G.speaker && (G.speaker === p.name || G.speaker === p.look.name)); a.tal = (a.tal || 0) + ((snakker ? 1 : 0) - (a.tal || 0)) * Math.min(1, G.dt * 9);
+  if (a.tal > 0.01) { // munnen går i stavelser med ulike vokaler
+    const s = t * 7.2, i = Math.floor(s), f = s - i, r = stoy(i + p.seed), n = stoy(i + 1 + p.seed), b = f * f * (3 - 2 * f), v = (r + (n - r) * b), lukk = Math.pow(Math.abs(Math.cos(f * Math.PI)), 6) * (stoy(i * 3.1) < 0.4 ? 1 : 0.2), amp = (0.35 + 0.65 * Math.abs(Math.sin(t * 2.1 + p.seed))) * a.tal; w[3] = Math.max(w[3] * 0.4, (0.06 + v * 0.42) * amp * (1 - lukk)); w[4] += Math.max(0, Math.sin(i * 2.4 + b)) * 0.5 * amp; w[5] += Math.max(0, -Math.sin(i * 2.4 + b)) * 0.55 * amp; w[11] += lukk * 0.6 * a.tal; w[1] *= 0.75; w[2] *= 0.6; w[6] += Math.max(0, Math.sin(t * 1.7)) * 0.25 * a.tal;
+  }
+  // Blunking med ujevn takt, og av og til to ganger på rad.
+  const bt = t * 0.31, bi = Math.floor(bt), bf = (bt - bi) / 0.31 - stoy(bi + p.seed) * 2.4, bl = (x) => (x > 0 && x < 0.2 ? Math.sin((x / 0.2) * Math.PI) : 0); w[0] = Math.max(w[0], bl(bf), stoy(bi * 1.7) < 0.2 ? bl(bf - 0.28) : 0); w[9] *= 1 - w[0];
+  const g = a.u.uMw.value, k = Math.min(1, G.dt * 11 + (a.ny ? 1 : 0)); for (let i = 0; i < 12; i++) g[i] = i === 0 || i === 3 || i === 11 ? w[i] : g[i] + (w[i] - g[i]) * k; a.ny = false; for (let i = 0; i < 12; i++) if (Math.abs(g[i]) < 0.004) g[i] = 0;
+}
+export function tegnAvatar(a, p, st, t, sp) {
+  const j = p.j, L = a.f.L, S = a.f.stell, k = p.look, sit = st.k === 'sit', sc = (k.size || 1) * (a.kvinne ? 1.03 : a.hid[0] === 'f' || k.her ? 0.965 : 1), m = a.m, go = st.k === 'go', C = go ? clamp(sp / 1.4, 0, 1) : 0;
+  let hip = sit ? 0.49 : st.k === 'fall' || st.k === 'air' ? 0.9 : Math.max(dyp(j[0], j[2], j[14]), dyp(j[1], j[3], j[15])); if (go) hip += Math.abs(Math.cos(p.phase)) * 0.07 * clamp((sp - 2.5) / 4, 0, 1); if (st.k === 'dance') hip += Math.abs(Math.sin(t * 9)) * 0.05; hip += L[0][1] - (L1 + L2 + FOTH) - (a.kvinne ? 0.031 : 0);
+  // Roten: plass, retning og fall
+  eul(q0, 0, p.h + j[11] * 0.3, 0); m.matrix.compose(v0.set(p.x, p.y, p.z), q0, en.setScalar(sc)); if (p.tilt) { T.makeRotationX((-p.tilt * Math.PI) / 2); T.setPosition(0, p.tilt * 0.15, 0); m.matrix.multiply(T); } m.matrixWorld.copy(m.matrix); m.matrixWorldNeedsUpdate = false;
+  const pust = Math.sin(t * 1.55), sv = Math.sin(p.phase); eul(qb, j[10] + pust * 0.006, j[11], go ? sv * 0.02 * C : 0); eul(R[0], j[10] * 0.15, go ? -sv * 0.07 * C : j[11] * 0.2, go ? -sv * 0.045 * C : 0); PO[0].set(go ? sv * 0.013 * C : 0, hip, 0);
+  R[1].copy(R[0]).slerp(qb, 0.45); R[2].copy(R[0]).slerp(qb, 0.8); R[3].copy(qb); eul(q0, j[13] - (sit ? 0 : 0.02), j[12], go ? 0 : Math.sin(t * 0.37 + p.seed) * 0.02); qh.copy(qb).multiply(q0); if (go) qh.slerp(eul(q1, j[13] * 0.6, j[12], 0), 0.35); R[5].copy(qh); R[4].copy(qb).slerp(qh, 0.45);
+  // Øynene leter litt rundt, og følger etter før hodet er framme.
+  const se = Math.floor(t * 0.9), ey = (stoy(se + p.seed) - 0.5) * 0.16 + clamp((p.gaze ? 0 : j[12] * 0.12), -0.2, 0.2), ex = (stoy(se * 1.3 + 4 + p.seed) - 0.5) * 0.07; eul(q0, ex, ey, 0); R[6].copy(qh).multiply(q0); R[7].copy(R[6]);
+  const pos = (i) => { const f = PAR[i], A = L[i], O = L[f]; PO[i].set(A[0] - O[0], A[1] - O[1], A[2] - O[2]).applyQuaternion(R[f]).add(PO[f]); }; for (let i = 1; i < 8; i++) pos(i);
+  // Reach regner i brystets rom med skulderen i (sx, 0.5, 0). Her brukes de ekte skuldrene.
+  BM.compose(v0.set(0, 0, 0), qb, en.set(1, 1, 1)); const act = st.act;
+  for (const i of [0, 1]) {
+    const u = i ? -1 : 1, J = i ? 0 : 1, A = B.arm[i], s = S[i]; let rx = j[4 + J], rz = u * j[8 + J] * (st.k === 'idle' && !act ? 0.6 : 1), eb = j[6 + J]; const loft = clamp((-rx - 1.1) / 1.7, 0, 1) * 0.42 + clamp((j[8 + J] - 0.5) / 1, 0, 1) * 0.2;
+    eul(q0, 0, clamp(-rx, -0.6, 1.4) * 0.1 * -u * -1, u * loft + u * pust * 0.008); R[A].copy(qb).multiply(q0); pos(A); pos(A + 1);
+    const g = p.grip?.find((x) => x.s === u); if (g) { T.compose(PO[A + 1], qb, en); M.multiplyMatrices(m.matrix, T); const r = reach(g, 0, rx, rz, eb, M, 0, 0.285, 0.335); rx = r.r; rz = r.z; eb = r.e; }
+    // Overarm, underarm og hånd
+    if (sit && !p.car && !g && (!act || act === 'look' || act === 'nod')) eb *= 0.45;
+    q1.copy(qb).multiply(eul(q0, rx, 0, rz)); const kors = act === 'kors' || act === 'fold' || act === 'cold';
+    if (!g && (kors || (act === 'phone' && u > 0))) {
+      if (kors) { s0.set(-u * (act === 'cold' ? 0.15 : 0.1), u > 0 ? 0.31 : 0.255, u > 0 ? 0.135 : 0.175); if (a.kvinne) s0.multiplyScalar(0.94); s0.applyQuaternion(qb).add(PO[0]); v0.set(u, -0.75, 0.12).applyQuaternion(qb); } else { s0.set(0.105, -0.03, 0.055).applyQuaternion(qh).add(PO[5]); v0.set(0.45, -1, 0.35).applyQuaternion(qb); }
+      const A2 = albue(PO[A + 1], s0, v0, a.kvinne ? 0.252 : 0.272, a.kvinne ? 0.225 : 0.255), bl = p.bt * p.bt * (3 - 2 * p.bt); q1.slerp(A2.q, bl); eb += (A2.e - eb) * bl;
+    }
+     R[A + 1].copy(q1).multiply(s.over); pos(A + 2); q1.multiply(q0.setFromAxisAngle(XA, eb)); R[A + 2].copy(q1).multiply(s.under); pos(A + 3); let hv = 0; if (act === 'wave' && u > 0) hv = Math.sin(t * 11) * 0.25; if (act === 'lomme') hv = 0; q2.copy(q1); if (act === 'varme' || act === 'rekk') q2.multiply(q0.setFromAxisAngle(YA, u * 1.2)); if (act === 'phone' && u > 0) q2.multiply(q0.setFromAxisAngle(YA, u * -0.5)); if (sit && !p.car) q2.multiply(q0.setFromAxisAngle(YA, u * -1.1)).multiply(q0.setFromAxisAngle(XA, -0.25)); if (hv) q2.multiply(q0.setFromAxisAngle(ZA, hv)); R[A + 3].copy(q2).multiply(s.hand);
+    const en2 = ['phone', 'peke', 'kast', 'wave', 'rekk'].includes(act) && u < 0, gr = (!en2 && GREP[act]) || (p.shout > 0 ? GREP.shout : p.car || p.aim > 0 ? [0.95, 1, 0.4] : go && sp > 3 ? [0.8, 0.95, 0.5] : [0.3 + 0.03 * pust, 0.46, 0.35]);
+    for (const [n, w] of [[6, gr[0]], [8, gr[1]], [4, gr[2]]]) { q3.setFromAxisAngle(s.ax, (n === 4 ? -0.55 : -0.95) * w * u); R[A + n].copy(R[A + 3]).multiply(q3).multiply(q0.setFromAxisAngle(s.nrm, n === 4 ? -0.4 : n === 6 ? -0.09 : 0.07)); q3.setFromAxisAngle(s.ax, (n === 4 ? -0.4 : -1.1) * w * u); R[A + n + 1].copy(R[A + n]).multiply(q3); } for (let n = 4; n < 10; n++) pos(A + n);
+    // Bein. Tærne ligger flatt når hælen løftes.
+    const l = B.leg[i], lx = j[J], kx = j[2 + J], fx = j[14 + J]; const ut = sit ? u * 0.06 : u * 0.015; eul(q0, lx, 0, ut); R[l].copy(q0).multiply(s.laar); pos(l); pos(l + 1); eul(q0, lx + kx, 0, ut * 0.5); R[l + 1].copy(q0).multiply(s.legg); pos(l + 2); eul(R[l + 2], lx + kx + fx, u * 0.05, 0); pos(l + 3); eul(R[l + 3], lx + kx + fx - clamp(lx + kx + fx, 0, 0.55) * (st.k === 'air' ? 0 : 1), u * 0.05, 0);
+  }
+  const bm = m.skeleton.boneMatrices; en.set(1, 1, 1); for (let i = 0; i < NB; i++) { M.compose(PO[i], R[i], en); const A = L[i], E = M.elements, o = i * 16; for (let c = 0; c < 12; c++) bm[o + c] = E[c]; for (let c = 0; c < 3; c++) bm[o + 12 + c] = E[12 + c] - (E[c] * A[0] + E[4 + c] * A[1] + E[8 + c] * A[2]); bm[o + 15] = 1; bm[o + 3] = bm[o + 7] = bm[o + 11] = 0; }
+  m.skeleton.boneTexture.needsUpdate = true; if (a.nar) ansikt(a, p, st, t); else a.u.uMw.value.fill(0);
+  // Hodets ramme på samme måte som i figure.js, til glorie og telefon
+  M.compose(PO[5], R[5], en); a.hodeM = (a.hodeM || new THREE.Matrix4()).multiplyMatrices(m.matrix, M); const A = B.arm[0]; M.compose(PO[A + 3], q0.copy(R[A + 3]).multiply(S[0].bas), en); a.haandM = (a.haandM || new THREE.Matrix4()).multiplyMatrices(m.matrix, M); a.tlf = [0.03, 0.09, 0];
+}
+// Etter hvert bilde: skjul dem som ikke ble tegnet, og rydd bort det som ikke er brukt på en stund.
+export function flushAvatars() {
+  const q = G.settings.quality; dist.sort((a, b) => a - b); grense = dist.length > NOK[q] ? dist[NOK[q] - 1] + 0.3 : REKKE[q]; dist.length = 0; antall = antallNaa; antallNaa = 0; laget = 0;
+  for (const a of alle) { a.m.visible = !!a.tegnet; if (!a.tegnet && (a.p.gone || G.t - a.sett > 25 || G.t < a.sett)) { G.scene.remove(a.m); a.m.material.dispose(); a.m.customDepthMaterial.dispose(); a.m.skeleton.dispose(); alle.delete(a); a.p.av = null; } a.tegnet = false; }
+  if (former.size > 34) for (const [k, f] of former) if (G.t - f.brukt > 20) { f.g.forEach((g) => g.dispose()); former.delete(k); if (former.size < 28) break; }
+}
+// Hentes før spillet starter: først hovedpersonene slik de er kledd, så de andre når det er ledig.
+export function initAvatars(LOOKS) {
+  if (typeof DecompressionStream === 'undefined' || typeof createImageBitmap === 'undefined') { avatarer.av = true; return; } if (G.settings.quality === 'low') return;
+  for (const w of ['jonas', 'lydia']) { del('h-' + w, true); del('k-' + velgKropp(LOOKS[w], 1), true); }
+}

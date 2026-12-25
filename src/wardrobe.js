@@ -3,7 +3,7 @@ import { G } from './util.js';
 import { LOOKS } from './people.js';
 import { openSalon, redraw } from './salon.js';
 
-const WHO = ['jonas', 'lydia'], BASE = WHO.map((k) => ({ ...LOOKS[k] })), KEEP = ['skin', 'hair', 'hs', 'long', 'her', 'iris', 'beard', 'size', 'wide', 'name'];
+const WHO = ['jonas', 'lydia'], BASE = WHO.map((k) => ({ ...LOOKS[k] })), KEEP = ['skin', 'hair', 'hs', 'long', 'her', 'iris', 'hode', 'beard', 'size', 'wide', 'name'];
 const knit = (a, b, c, d) => [{ shirt: a, band: 0xf2f2f2, band2: c }, { shirt: b, band: 0xffd166, band2: d }], W = 0xf6f3ea, K = 0x17171c;
 // [id, navn, tekst, pris, ikon, Jonas, Lydia]
 export const SETS = [
@@ -13,7 +13,7 @@ export const SETS = [
   ['regn', 'Regntøy', 'Bergensk hverdagsrustning', 160, '☔', { shirt: 0x30343c, jacket: 0xf0c020, pants: 0xe0b010, shoes: 0x2f6e4a, sole: 0xf0c020 }, { shirt: 0x30343c, jacket: 0xf0c020, pants: 0x1f3557, shoes: 0xd0303c, sole: W }],
   ['sommer', 'Sommerklær', 'For Solstranda og optimister', 150, '🌞', { shirt: 0x7ac8e0, sleeve: 'hud', pants: 0xd8c8a0, shoes: W }, { shirt: 0xffd166, sleeve: 'hud', skirt: 0xff8a5a, pants: 0xff8a5a, tights: 'hud', shoes: W }],
   ['jul', 'Julegenser', 'Lyser nesten av seg selv', 190, '🎄', { shirt: 0xb01824, band: W, band2: 0x2f8a4a }, { shirt: 0x1f6a3a, band: W, band2: 0xe0303c }],
-  ['dongeri', 'Dongerijakke', 'For friluftsgudstjenester', 280, '🧥', { shirt: W, jacket: 0x3f5f8a, pants: 0x2b3a55, shoes: 0x7a4a26 }, { shirt: 0xffb0d0, jacket: 0x5a80b0, pants: 0x2b2d42, shoes: W }],
+  ['dongeri', 'Dongerijakke', 'For friluftsgudstjenester', 280, '🧥', { shirt: W, jacket: 0x3f5f8a, stoff: 'dongeri', pants: 0x2b3a55, shoes: 0x7a4a26 }, { shirt: 0xffb0d0, jacket: 0x5a80b0, pants: 0x2b2d42, shoes: W }],
   ['skinn', 'Skinnjakke', '«Herrens ryttere» på ryggen', 450, '🏍️', { shirt: 0xf2f2f2, jacket: 0x1c1a1c, pants: 0x24262e, shoes: 0x15151a, sole: 0x2a2a2e }, { shirt: 0xd8336f, jacket: 0x1c1a1c, pants: 0x1c1c22, shoes: 0x15151a, sole: 0x2a2a2e }],
   ['kordrakt', 'Kordrakt', 'Klar for andre stemme', 320, '🎶', { shirt: 0x2f5fb8, robe: true, stole: 0xffffff, pants: K }, { shirt: 0xb02a5a, robe: true, stole: 0xffe08a, pants: K }],
   ['prest', 'Prestekjole', 'Med pipekrage. Ingen garanti for preken.', 520, '⛪', { shirt: 0x15151a, robe: true, ruff: true, pants: 0x15151a, shoes: 0x15151a }, { shirt: 0x15151a, robe: true, ruff: true, pants: 0x15151a, shoes: 0x15151a }],
