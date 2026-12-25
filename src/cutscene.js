@@ -8,6 +8,7 @@ import { tap } from './input.js';
 import { groundH } from './world.js';
 import { makePerson, LOOKS } from './people.js';
 import { stride } from './figure.js';
+import { B as BEIN } from './avatar.js';
 import { makeCar } from './cars.js';
 import { sfx, setStation, station } from './audio.js';
 import { here } from './rooms.js';
@@ -24,7 +25,7 @@ const matOf = (c, glow) => { const k = c + (glow ? 'g' : ''); if (!mats.has(k)) 
 export const part = (g, s, c, x, y, z, sx, sy, sz, o = {}) => { const m = new THREE.Mesh(SHAPE[s], matOf(c, o.glow)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); m.castShadow = !o.glow; m.receiveShadow = !o.glow; g.add(m); return m; };
 export const sign = (g, tex, x, y, z, w, h, o = {}) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.set(o.rx || 0, o.ry || 0, 0); if (o.dim) m.material.color.setScalar(o.dim); g.add(m); return m; };
 
-const v = new THREE.Vector3(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), e1 = new THREE.Euler();
+const v = new THREE.Vector3(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), e1 = new THREE.Euler(), q1 = new THREE.Quaternion();
 const xyz = (p) => (Array.isArray(p) ? p : [p.x, p.y ?? 0, p.z]), mix = (a, b, k) => a.map((q, i) => q + (b[i] - q) * k);
 export const portrait = () => innerWidth / innerHeight < 0.9;
 
@@ -62,8 +63,15 @@ class Scene {
   // Fester en ting til en hånd ('R' eller 'L') eller til kroppen (null). off og rot er i hånda sine egne akser.
   hold2(g, k, hand, off = [0, 0, 0], rot = [0, 0, 0]) { g.held = k ? { k, hand, off, rot } : null; }
   handM(p, side, out = m1) {
+    // Den realistiske figuren har egne armer. Da brukes håndleddet slik det sist ble tegnet, med de samme aksene som under.
+    const av = p.av; if (av?.m && av.sett >= G.t - 0.2) { const n = side === 'R' ? 0 : 1, b = BEIN.arm[n] + 3, L = av.f.L[b]; out.fromArray(av.m.skeleton.boneMatrices, b * 16); v.set(L[0], L[1], L[2]).applyMatrix4(out); out.multiply(m2.makeRotationFromQuaternion(q1.copy(av.f.stell[n].hand).invert())).setPosition(v); return out.premultiply(av.m.matrix); }
     const s = p.look.size || 1, w = p.look.wide || 1, i = side === 'R' ? 1 : 0, j = p.j || [], u = i ? 1 : -1; out.makeRotationY(p.h); out.scale(v.set(s, s, s)); out.setPosition(p.x, p.y, p.z); const mul = (x, y, z, rx, ry, rz) => { m2.makeRotationFromEuler(e1.set(rx, ry, rz)); m2.setPosition(x, y, z); out.multiply(m2); };
     mul(0, p.pose === 'sit' ? 0.47 : 0.89, 0, j[10] || 0, j[11] || 0, 0); mul(u * 0.208 * (0.4 + w * 0.6), 0.5, 0, j[4 + i] || 0, 0, u * (j[8 + i] || 0)); mul(0, -0.29, 0, j[6 + i] || 0, 0, 0); mul(0, -0.31, 0, 0, 0, 0); return out;
+  }
+  // To som holder hender: begge hendene når de står mot hverandre, ellers den som er nærmest. k er styrken fra 0 til 1.
+  holdHands(a, b, k, y = 0.96) {
+    const p = this.a[a], q = this.a[b]; if (k < 0.01) { p.grip = q.grip = null; return; } const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, mot = Math.cos(p.h - q.h) < -0.5, mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2;
+    for (const [r, e] of [[p, 1], [q, -1]]) { const cx = Math.cos(r.h), cz = -Math.sin(r.h), near = (ux * cx + uz * cz) * e > 0 ? 1 : -1; r.grip = (mot ? [1, -1] : [near]).map((s) => ({ s, x: mx + (mot ? cx * s * 0.1 : 0) - ux * e * 0.05, y: p.y + (mot ? y : 0.84), z: mz + (mot ? cz * s * 0.1 : 0) - uz * e * 0.05, k })); }
   }
   hand(k, side = 'R') { return v.setFromMatrixPosition(this.handM(this.a[k], side)).toArray(); }
   move(dt) {
@@ -90,9 +98,10 @@ class Scene {
     const c = G.camera, s = this.shot; if (!s) return; this.ct += dt; const t = this.ct, k = s.ease ? s.ease(t) : 1 - Math.exp(-t / (s.tau || 5)), [p, l] = s.at(k, t), n = s.shake ?? 0.012, tall = portrait(), wide = innerWidth / innerHeight;
     c.position.set(p[0] + Math.sin(t * 0.71) * n + Math.sin(t * 1.9) * n * 0.3, Math.max(p[1] + Math.sin(t * 0.93 + 1) * n, G.inside ? 0.3 : groundH(p[0], p[2]) + 0.25), p[2] + Math.cos(t * 0.63) * n); c.lookAt(l[0], l[1], l[2]); c.updateMatrixWorld();
     let T = Math.tan((s.fov || 40) * Math.PI / 360); const up = s.up ?? (s.see?.length ? (tall ? 0.24 : 0.16) : 0.04);
-    if (s.see?.length) { const V = m1.copy(c.matrixWorld).invert(); for (const q of s.see) { if (!this.a[q]) continue; v.fromArray(this.head(q)).applyMatrix4(V); const z = Math.max(0.2, -v.z), r = 0.2; T = Math.max(T, (Math.abs(v.x) + r) / z / (wide * 0.9), (v.y + r) / z / (0.76 - up), (r - v.y) / z / (0.34 + up)); } } else if (wide < 1.7) T *= Math.sqrt(1.7 / wide);
+    if (s.see?.length) { const V = m1.copy(c.matrixWorld).invert(); for (const q of s.see) { if (!this.a[q]) continue; v.fromArray(this.head(q)).applyMatrix4(V); const z = Math.max(0.2, -v.z), r = 0.2, top = this.a[q].look.mitra ? 0.43 : r; T = Math.max(T, (Math.abs(v.x) + r) / z / (wide * 0.9), (v.y + top) / z / (0.76 - up), (r - v.y) / z / (0.34 + up)); } } else if (wide < 1.7) T *= Math.sqrt(1.7 / wide);
     T = Math.min(T, 1.2); c.fov = Math.atan(T) * 360 / Math.PI; c.setViewOffset(innerWidth, innerHeight, 0, (up * innerHeight) / 2, innerWidth, innerHeight);
-    if (!G.inside) { const L = here.lamp, near = s.see?.length && s.key !== 0; L.color.set(s.warm ?? 0xffd6ae); L.intensity = near ? (s.key ?? 1) * this.keyI * (0.35 + G.night * 2.6) : 0; if (near) { const h = this.head(s.see.at(-1)), dx = p[0] - h[0], dz = p[2] - h[2], d = Math.hypot(dx, dz) || 1, r = Math.min(d, 2.6); L.position.set(h[0] + (dx / d) * r + (dz / d) * 1.1, h[1] + 0.8, h[2] + (dz / d) * r - (dx / d) * 1.1); } }
+    if (!G.inside) { const L = here.lamp, near = s.see?.length && s.key !== 0; L.color.set(s.warm ?? 0xffd6ae); L.intensity = 0; if (near) { const h = this.head(s.see.at(-1)), flom = 1 - 0.5 * clamp((12 - Math.hypot(h[0] + 36, h[2] + 14)) / 5, 0, 1), // flomlyset foran kirken gir det meste selv
+ dx = p[0] - h[0], dz = p[2] - h[2], d = Math.hypot(dx, dz) || 1, r = clamp(d, 2.1, 2.6); L.position.set(h[0] + (dx / d) * r + (dz / d) * 1.1, h[1] + 0.8, h[2] + (dz / d) * r - (dx / d) * 1.1); L.intensity = (s.key ?? 1) * this.keyI * (0.35 + G.night * 2.6) * flom; } }
   }
   // ---------- Tid og replikker ----------
   *hold(s) { let t = 0; yield; while (t < s && !(t > 0.35 && tap('next'))) { t += G.dt; yield; } }

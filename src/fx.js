@@ -107,7 +107,7 @@ function updateShafts() {
 // ---------- Pust og bål ----------
 let breath = 0;
 function updateBreath(dt) {
-  if (G.inside) return; breath -= dt; const c = G.camera.position; if (breath <= 0 && U.snow.value + U.night.value > 0.4) { breath = 0.16; for (const p of G.people) if (!p.car && !p.hidden && Math.abs(p.x - c.x) < 13 && Math.abs(p.z - c.z) < 13 && Math.sin(G.t * 1.9 + p.seed * 7) > 0.55) { const s = Math.sin(p.h), k = Math.cos(p.h); puff(p.x + s * 0.2, p.y + 1.58 * (p.look.size || 1), p.z + k * 0.2, { color: U.lamp.value > 0.5 ? 0xa8adbd : 0xe4ebf5, alpha: 0.17, vx: s * 0.55 + p.vx * 0.8, vz: k * 0.55 + p.vz * 0.8, vy: 0.22, spread: 0.12, life: 0.85, size: 0.07, size1: 0.34 }); } }
+  if (G.inside) return; breath -= dt; const c = G.camera.position; if (breath <= 0 && U.snow.value + U.night.value > 0.4) { breath = 0.16; for (const p of G.people) if (!p.car && !p.hidden && Math.abs(p.x - c.x) < 13 && Math.abs(p.z - c.z) < 13 && Math.sin(G.t * 1.9 + p.seed * 7) > 0.55) { const s = Math.sin(p.h), k = Math.cos(p.h), nd = Math.min(1, Math.hypot(p.x - c.x, p.z - c.z) / 5); puff(p.x + s * 0.24, p.y + 1.55 * (p.look.size || 1), p.z + k * 0.24, { color: U.lamp.value > 0.5 ? 0xa8adbd : 0xe4ebf5, alpha: 0.03 + 0.12 * nd * nd, vx: s * 0.55 + p.vx * 0.8, vz: k * 0.55 + p.vz * 0.8, vy: 0.22, spread: 0.12, life: 0.85, size: 0.07, size1: 0.34 }); } }
   for (const [x, z] of fires) if (Math.abs(x - c.x) < 60 && Math.abs(z - c.z) < 60 && Math.random() < dt * 14) puff(x + rand(-0.2, 0.2), 0.85, z + rand(-0.2, 0.2), Math.random() < 0.25 ? { color: 0xffb040, vy: 2.6, spread: 0.7, life: 1.3, size: 0.05, glow: 3 } : { color: 0xff7a20, vy: 1.3, spread: 0.25, life: 0.55, size: 0.42, size1: 0.05, glow: 1.6, alpha: 0.7 });
 }
 
