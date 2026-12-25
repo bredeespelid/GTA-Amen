@@ -149,7 +149,7 @@ function updateDrive(dt) {
   if (I.gas || I.brake || Math.abs(I.x) > 0.35 || I.hand) { stopDrive('overta'); return; } if (tap('swap')) { stopDrive(); return; }
   if (a.A.done) { const stop = a.A.stop; stopDrive('framme'); if (!stop) { popup(`Framme: ${a.name}`, '#9dffb0'); warm(1, 'tur'); } return; } if (a.t > 12) remark('tur');
 }
-const goals = () => { const t = G.target, L = DRIVES(); return [...(t && dist(t, G.focus) > 60 ? [{ id: 'mål', name: 'neste oppdrag', x: t.x, z: t.z }] : []), ...L]; };
+const goals = () => { const t = G.target, L = DRIVES(), q = G.save.pin; return [...(q && dist(q, G.focus) > 40 ? [{ id: 'merke', name: q.name || 'merket på kartet', x: q.x, z: q.z }] : []), ...(t && dist(t, G.focus) > 60 ? [{ id: 'mål', name: 'neste oppdrag', x: t.x, z: t.z }] : []), ...L]; };
 
 // ---------- Knappene ----------
 function options() {

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { I } from './input.js';
-import { G, clamp, wrap } from './util.js';
-import { MAP, drawMap, route, district, PLACES } from './world.js';
+import { G, clamp, wrap, writeSave } from './util.js';
+import { MAP, drawMap, route, district, PLACES, groundH, blocked } from './world.js';
+import { sfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 let map, mini, mctx, bubbles = [], lastD = '', distT = 0, lastCar = null, carT = 0;
@@ -52,11 +53,22 @@ export function updateHud(dt) {
   $('hp').style.width = G.hp + '%'; $('armor').style.width = (s.armor || 0) + '%'; $('armor').parentNode.hidden = !(s.armor > 0); $('hp').classList.toggle('low', G.hp < 30);
   const w = WEAPONS[G.weapon], conf = G.kind && G.weapon === 3; set('wicon', conf ? '🎉' : w.icon); set('wname', conf ? 'Konfettikanon' : w.name); set('wammo', G.weapon === 1 ? `${s.waffles} vafler` : G.weapon === 2 ? `${Math.round(G.water100)} % vann` : G.weapon === 3 ? `${s.booms} ${conf ? 'konfetti' : 'amen'}` : '∞');
   const c = G.car; $('speed').classList.toggle('on', !!c); if (c) { set('kmh', String(Math.round(Math.hypot(c.vx, c.vz) * 3.6))); $('chp').style.width = clamp(c.hp, 0, 100) + '%'; $('nit').style.width = Math.round((G.nitro ?? 1) * 100) + '%'; $('speed').classList.toggle('nitro', !!c.nitro); } document.body.classList.toggle('driving', !!c);
-  distT -= dt; const d = G.inside ? G.inside.name : district(f.x, f.z); if (d !== lastD) { lastD = d; set('district', d); distT = 4; } $('district').classList.toggle('on', distT > 0);
+  arrive(); distT -= dt; const d = G.inside ? G.inside.name : district(f.x, f.z); if (d !== lastD) { lastD = d; set('district', d); distT = 4; } $('district').classList.toggle('on', distT > 0);
   carT -= dt; if (c !== lastCar) { lastCar = c; if (c) { set('carname', c.T.name); carT = 3.5; } } $('carname').classList.toggle('on', carT > 0 && !!c);
   for (const b of bubbles) { b.t -= dt; const p = b.p; let on = b.t > 0 && p && !p.gone; if (on) { v.set(p.x, p.y + 2.25, p.z).project(G.camera); on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.hypot(p.x - f.x, p.z - f.z) < 45; if (on) b.e.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2) * innerWidth}px,${((1 - v.y) / 2) * innerHeight}px)`; } b.e.style.opacity = on ? 1 : 0; }
   drawMini();
 }
+// ---------- Eget merke på kartet ----------
+// Grønt og formet som en nål, så det ikke forveksles med de runde, rosa oppdragsmarkørene. Lagres med spillet.
+export const PIN = '#8dff3a';
+const dry = (x, z) => groundH(x, z) > -0.4 && !blocked(x, z);
+export function setPin(p) {
+  if (!p) { delete G.save.pin; writeSave(); sfx('ui'); return true; } let q = null; // traff man et hus eller vannet, flyttes merket til nærmeste sted man kan stå
+  for (let r = 0; r <= 48 && !q; r += 3) for (let i = 0; i < (r ? 16 : 1) && !q; i++) { const x = p.x + Math.sin(i * 0.3927) * r, z = p.z + Math.cos(i * 0.3927) * r; if (dry(x, z)) q = { x, z }; }
+  if (!q) { sfx('fail'); return false; } G.save.pin = { x: Math.round(q.x * 10) / 10, z: Math.round(q.z * 10) / 10, name: p.name || '' }; writeSave(); sfx('coin'); return true;
+}
+function arrive() { const p = G.save.pin; if (!p || G.inside || G.over || G.mode !== 'play' || Math.hypot(p.x - G.focus.x, p.z - G.focus.z) > 9) return; popup(p.name ? `Framme: ${p.name}` : 'Framme ved merket ditt', PIN); setPin(null); }
+const pinShape = (g, x, y, r) => { g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - r * 0.5, y - r * 0.9, x - r, y - r * 1.2, x - r, y - r * 1.8); g.arc(x, y - r * 1.8, r, Math.PI, 0); g.bezierCurveTo(x + r, y - r * 1.2, x + r * 0.5, y - r * 0.9, x, y); g.closePath(); g.fillStyle = PIN; g.fill(); g.strokeStyle = '#12230a'; g.lineWidth = 2; g.stroke(); g.beginPath(); g.arc(x, y - r * 1.8, r * 0.38, 0, 7); g.fillStyle = '#12230a'; g.fill(); };
 export const SIDE = []; // sideaktiviteter: { x, z, icon, color, name }
 const blips = () => {
   const L = []; for (const c of G.cars) if (c.driver === 'verge') L.push([c, Math.floor(G.t * 5) % 2 ? '#c58bff' : '#fff', 5]); else if (c.driver === 'mammon') L.push([c, '#ffd23f', 7]); else if (c.driver === 'racer') L.push([c, '#4fd8c4', 6]);
@@ -67,12 +79,14 @@ const FIX = [['church', '✝', '#d8336f'], ['confess', '!', '#8a4bd8'], ['gas', 
 function drawMini() {
   const g = mctx, W = mini.width, H = mini.height, f = G.inside ? { ...G.inside.out, h: G.player.h } : G.focus, sp = G.car ? Math.abs(G.car.f || 0) : 0, z = (G.miniZ = (G.miniZ || 2) + ((2.1 - clamp(sp / 40, 0, 1) * 0.9) - (G.miniZ || 2)) * 0.05), cx = W / 2, cy = H * 0.62, yaw = G.cam.yaw;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#244a68'; g.fillRect(0, 0, W, H); g.translate(cx, cy); g.rotate(yaw + Math.PI); g.scale(z, z); g.translate(-f.x, -f.z); g.drawImage(map, MAP.x0, MAP.z0);
+  const line = (T, c, w) => { g.strokeStyle = c; g.lineWidth = w / z; g.lineJoin = 'round'; g.beginPath(); route(f, T).forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); }, pin = G.save.pin; if (pin) line(pin, PIN, G.target ? 11 : 6.5); // bredere enn oppdragsruta, så begge synes der de følger samme vei
   const T = G.target; if (T) { const r = route(f, T); g.strokeStyle = T.color || '#ff5db1'; g.lineWidth = 5 / z * 1.3; g.lineJoin = 'round'; g.beginPath(); r.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); }
   g.setTransform(1, 0, 0, 1, 0, 0); const a = yaw + Math.PI, co = Math.cos(a), si = Math.sin(a), at = (p, edge) => { let x = (p.x - f.x) * z, y = (p.z - f.z) * z; [x, y] = [x * co - y * si, x * si + y * co]; x += cx; y += cy; if (edge) { x = clamp(x, 12, W - 12); y = clamp(y, 12, H - 12); } else if (x < 0 || y < 0 || x > W || y > H) return null; return [x, y]; };
   for (const [k, t, c] of FIX) { const q = at(PLACES[k]); if (q) icon(g, ...q, t, 9, c); }
   for (const s of SIDE) { const q = at(s); if (q) icon(g, ...q, s.icon, 10, s.color); }
   for (const m of G.markers) { const q = at(m, m === T); if (q) { g.beginPath(); g.arc(...q, 7, 0, 7); g.fillStyle = m.color || '#ff5db1'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); } }
   if (T && !G.markers.includes(T)) { const q = at(T, true); g.beginPath(); g.arc(...q, 7, 0, 7); g.fillStyle = T.color || '#ff5db1'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+  if (pin) { const q = at(pin, true); q[1] = Math.max(q[1], 26); pinShape(g, ...q, 8); }
   for (const [p, c, r] of blips()) { const q = at(p); if (q) { g.beginPath(); g.arc(...q, r, 0, 7); g.fillStyle = c; g.fill(); } }
   const n = at({ x: f.x, z: f.z - 9999 }, true); g.font = '700 17px "Barlow Condensed"'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText('N', n[0], n[1] + 5);
   g.translate(cx, cy); g.rotate(-wrap(f.h - yaw)); g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1.5; g.stroke();
@@ -81,16 +95,27 @@ function drawMini() {
 const me = () => (G.inside ? G.inside.out : G.focus);
 const view = { x: 0, z: 0, s: 1 };
 export function initBigMap(cv) {
-  let drag = null; cv.style.touchAction = 'none';
-  cv.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove', (e) => { if (!drag) return; view.x -= (e.clientX - drag[0]) / view.s; view.z -= (e.clientY - drag[1]) / view.s; drag = [e.clientX, e.clientY]; drawBigMap(cv); });
-  for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => (drag = null));
+  let drag = null, moved = 0; cv.style.touchAction = 'none';
+  cv.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; moved = 0; try { cv.setPointerCapture(e.pointerId); } catch { /* fingeren er alt løftet */ } });
+  cv.addEventListener('pointermove', (e) => { if (!drag) return; moved += Math.hypot(e.clientX - drag[0], e.clientY - drag[1]); if (moved < 7) return; view.x -= (e.clientX - drag[0]) / view.s; view.z -= (e.clientY - drag[1]) / view.s; drag = [e.clientX, e.clientY]; drawBigMap(cv); });
+  cv.addEventListener('pointerup', (e) => { if (drag && moved < 7) tapMap(cv, e); drag = null; }); cv.addEventListener('pointercancel', () => (drag = null));
+  $('unpin').onclick = () => { setPin(null); drawBigMap(cv); };
   cv.addEventListener('wheel', (e) => { view.s = clamp(view.s * (e.deltaY > 0 ? 0.87 : 1.15), 0.35, 3); drawBigMap(cv); }, { passive: true });
 }
+// Et trykk setter merket. Treffer man et ikon eller et navn, festes det dit, og et trykk på merket fjerner det.
+function tapMap(cv, e) {
+  const r = cv.getBoundingClientRect(), s = view.s, x = e.clientX - r.left, y = e.clientY - r.top, W = r.width, H = r.height, at = (p) => [W / 2 + (p.x - view.x) * s, H / 2 + (p.z - view.z) * s], p = G.save.pin;
+  if (p) { const [a, b] = at(p); if (Math.abs(x - a) < 16 && y < b + 10 && y > b - 36) { setPin(null); drawBigMap(cv); return; } }
+  let hit = null, m = 18; for (const q of [...PLACED(), ...SIDE]) { const [a, b] = at(q), d = Math.hypot(a - x, b - y); if (d < m) { m = d; hit = q; } } if (!hit) { const l = cv.labels?.find(({ b }) => x > b[0] && x < b[2] && y > b[1] && y < b[3]); if (l) hit = [...PLACED(), ...SIDE].find((q) => q.name === l.name); }
+  const ok = setPin(hit || { x: (x - W / 2) / s + view.x, z: (y - H / 2) / s + view.z }); drawBigMap(cv); if (!ok) $('pinhint').textContent = 'Der er det bare vann. Velg et sted på land.';
+}
+const PLACED = () => Object.values(PLACES).filter((p) => p.name);
 export function drawBigMap(cv, reset) {
   const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2), W = r.width, H = r.height; if (reset) { view.x = me().x; view.z = me().z; view.s = Math.max(0.85, W / 700); }
   view.x = clamp(view.x, -330, 330); view.z = clamp(view.z, -540, 380); if (cv.width !== Math.round(W * dpr)) cv.width = Math.round(W * dpr); if (cv.height !== Math.round(H * dpr)) cv.height = Math.round(H * dpr);
   const g = cv.getContext('2d'), s = view.s, at = (p) => [W / 2 + (p.x - view.x) * s, H / 2 + (p.z - view.z) * s]; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#244a68'; g.fillRect(0, 0, W, H); g.drawImage(map, ...at({ x: MAP.x0, z: MAP.z0 }), MAP.w * s, MAP.h * s);
+  const pin = G.save.pin, path = (T, w) => { g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); route(me(), T).forEach((p, i) => { const q = at({ x: p[0], z: p[1] }); i ? g.lineTo(...q) : g.moveTo(...q); }); g.stroke(); }; if (pin) { g.strokeStyle = PIN; path(pin, G.target ? 10 : 5); }
+  $('unpin').hidden = !pin; $('pinhint').textContent = pin ? `${pin.name || 'Merket ditt'}: ${Math.round(route(me(), pin).reduce((n, p, i, a) => n + (i ? Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0), 0) / 10) * 10} m` : 'Trykk på kartet for å merke et sted du vil til';
   const T = G.target; if (T) { g.strokeStyle = '#ff5db1'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); route(me(), T).forEach((p, i) => { const q = at({ x: p[0], z: p[1] }); i ? g.lineTo(...q) : g.moveTo(...q); }); g.stroke(); }
   for (const [k, t, c] of FIX) icon(g, ...at(PLACES[k]), t, 10, c); for (const s of SIDE) icon(g, ...at(s), s.icon, 12, s.color); g.font = '700 16px "Barlow Condensed"'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 3;
   const names = [...['church', 'park', 'mammon', 'gas', 'stave', 'ark', 'bonnpris', 'remi', 'nadesen', 'kana', 'aldershjem', 'bedehus', 'beach', 'jump'].map((k) => PLACES[k]), ...SIDE], dots = [...FIX.map((f) => PLACES[f[0]]), ...SIDE].map(at);
@@ -103,5 +128,6 @@ export function drawBigMap(cv, reset) {
     }
   }
   if (T) { g.beginPath(); g.arc(...at(T), 8, 0, 7); g.fillStyle = '#ff5db1'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+  if (pin) pinShape(g, ...at(pin), 11);
   g.translate(...at(me())); g.rotate(Math.PI - G.focus.h); g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 6); g.lineTo(-10, 11); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke();
 }

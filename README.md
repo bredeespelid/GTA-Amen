@@ -22,6 +22,8 @@ Innhold: 12 oppdrag, 8 bilmodeller, 4 våpen, 4 radiokanaler, 24 gullsalmebøker
 
 Oppdrag er frivillige. Still deg i den rosa markøren, trykk E, og velg **Godta** eller **Avslå**. Fullførte oppdrag kan spilles om igjen for halv belønning. Mislykkes et oppdrag, kan du prøve igjen fra siste sjekkpunkt.
 
+Trykk på kartet (M) for å merke et sted du vil til. Merket og ruta er grønne, oppdragene er rosa. Makkeren kan også kjøre deg dit.
+
 Gå rett mot en dør for å gå inn, og ut igjen på samme måte. Hver butikk, hvert hotell og hver kirke har sitt eget rom, og trehusene har seks typer hjem med hver sin beboer. Kontor- og leilighetsblokkene er låst. Tom for ammunisjon? **Amen-Nation** på bedehuset selger vafler, amen, «Åndens fulle rustning» og en større døpefont.
 
 **Fikenbladet** (F på kartet, rett nord for bilbutikken) selger klær, hodeplagg og tilbehør til Jonas og Lydia. Klærne blir med inn i filmscenene, og alt dere eier ligger i skapet hjemme. **Damaskus Bil** (D på kartet, vest for Kollektivet) selger ni biler. Kjør inn på det gule feltet for å bygge om en egen bil: lakk, felger, striper, vinge, tak, understellslys, motor, nitrotank, dekk og horn. Egne biler står utenfor Kollektivet, og nøklene henger inne.

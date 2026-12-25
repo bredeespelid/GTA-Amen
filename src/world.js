@@ -474,9 +474,11 @@ export function drawMap() {
 }
 // GPS: langs veinettet fra a til b.
 export function route(a, b) {
-  const near = (p) => { const i = clamp(Math.round(p.x / PITCH) + 4, 0, 8), j = clamp(Math.round(p.z / PITCH) + 4, 0, 8); return p.z < -300 ? [4, 0] : [i, j]; };
-  const [ai, aj] = near(a), [bi, bj] = near(b), pts = [[a.x, a.z]];
-  const vertical = Math.abs(a.x - roadPos(ai)) < Math.abs(a.z - roadPos(aj));
-  if (Math.hypot(a.x - b.x, a.z - b.z) > 45) { pts.push([roadPos(ai), roadPos(aj)], vertical ? [roadPos(ai), roadPos(bj)] : [roadPos(bi), roadPos(aj)], [roadPos(bi), roadPos(bj)]); }
-  pts.push([b.x, b.z]); return pts;
+  if (Math.hypot(a.x - b.x, a.z - b.z) < 45) return [[a.x, a.z], [b.x, b.z]];
+  const R = Array.from({ length: 9 }, (_, i) => roadPos(i)), end = R[8], near = (v) => R.reduce((p, q) => (Math.abs(q - v) < Math.abs(p - v) ? q : p));
+  // Fra stedet og rett ut på nærmeste vei: v går nord–sør, ellers øst–vest. Brygga og Den smale vei er forlengelser nordover og sørover.
+  const out = (p) => { if (p.z < -end - 6) return { v: true, x: 0, z: p.z }; if (p.z > end && Math.abs(p.x - PIER.x) < 14) return { v: true, x: PIER.x, z: p.z }; const x = near(p.x), z = near(p.z), v = Math.abs(p.z) <= end && (Math.abs(p.x) > end || Math.abs(p.x - x) < Math.abs(p.z - z)); return v ? { v, x, z: p.z } : { v, x: clamp(p.x, -end, end), z }; };
+  const A = out(a), B = out(b), via = (p, q) => R.reduce((m, r) => (Math.abs(r - p) + Math.abs(r - q) < Math.abs(m - p) + Math.abs(m - q) ? r : m)), mid = [];
+  if (A.v && B.v) { if (A.x !== B.x) { const z = via(A.z, B.z); mid.push([A.x, z], [B.x, z]); } } else if (!A.v && !B.v) { if (A.z !== B.z) { const x = via(A.x, B.x); mid.push([x, A.z], [x, B.z]); } } else mid.push(A.v ? [A.x, B.z] : [B.x, A.z]);
+  return [[a.x, a.z], [A.x, A.z], ...mid, [B.x, B.z], [b.x, b.z]];
 }
