@@ -20,7 +20,7 @@ Innhold: 12 oppdrag, 8 bilmodeller, 4 nådegaver, 4 radiokanaler, 24 gullsalmeb�
 
 ## Bibelhistorier
 
-Sju sideoppdrag lar deg gå inn i boka og spille fortellingen selv: David og Goliat, den barmhjertige samaritan, fem brød og to fisk, Jeriko, Daniel, Moses og den bortkomne sønnen. Se etter 📖 i byen, eller åpne fanen **Bibelen** i pausemenyen. Hver historie slutter med et spørsmål, hvor den står, og hva spillet har diktet til.
+Sju sideoppdrag lar deg gå inn i boka og spille fortellingen selv: David og Goliat, den barmhjertige samaritan, fem brød og to fisk, Jeriko, Daniel, Moses og den bortkomne sønnen. Gå til **Nådevik bibliotek**, rett vest for Allmennkirken (📖 på kartet). Midt i rommet ligger en stor, oppslått Bibel. Trykk **Åpne Bibelen** og velg en fortelling, eller lukk boka igjen. Når historien er slutt, eller du avslutter den, er du tilbake ved boka. Fanen **Bibelen** i pausemenyen viser hva du har spilt og veien til biblioteket. Hver historie slutter med et spørsmål, hvor den står, og hva spillet har diktet til.
 
 Jonas og Lydia lærer noe av hver fortelling, og hver av dem har fem egenskaper: **mot** (tåler mer), **nestekjærlighet** (Halleluja rekker lenger), **gavmildhet** (vaflene varer lenger), **utholdenhet** (løper raskere) og **tilgivelse** (vergene glemmer fortere). Den som spiller, lærer alt, og den andre lærer halvparten.
 
@@ -36,7 +36,7 @@ Gå rett mot en dør for å gå inn, og ut igjen på samme måte. Hver butikk, h
 
 ## Musikk
 
-All musikk lages i nettleseren. Til fots følger den stedet: egne låter for dag, natt, jakt, butikker og hjemmet, og orgel i kirkene. I bilen er det fire radiokanaler. Q bytter kanal, også til fots.
+All musikk spilles i nettleseren, med innspilte instrumenter: piano, strykere, orgel, harpe, horn og trompet. Til fots følger den stedet: egne låter for dag, natt, jakt, butikker og hjemmet, og orgel i kirkene. I bilen er det fire radiokanaler. Q bytter kanal, også til fots.
 
 ## Historien
 
@@ -128,6 +128,7 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/body.js` | Formene til kropp, klær, hender og sko |
 | `src/stats.js` | Egenskapene man får av bibelhistoriene |
 | `src/bible.js` | Bibelhistoriene og scenen de spilles på |
+| `src/library.js` | Biblioteket, og boka man velger bibelhistorie fra |
 | `src/ark.js` | Rommet inne i Arken |
 | `src/shops.js`, `salon.js` | Klesbutikken, bilbutikken og kjøpspanelet |
 | `src/wardrobe.js`, `garage.js` | Klærne og bilene man eier, og ombygging |
@@ -141,4 +142,4 @@ Et nytt oppdrag er en generatorfunksjon i `MISSIONS`, der `yield*` venter på at
 
 Dette er en parodi. Den er ikke tilknyttet, godkjent av eller laget med materiale fra Rockstar Games, Take-Two eller noe kirkesamfunn. Alle modeller, teksturer og lyder lages av koden. Melodiene (Amazing Grace, When the Saints, Glade jul) er falt i det fri.
 
-[Three.js](https://threejs.org) er MIT-lisensiert. Skriftene Anton og Barlow Condensed har SIL Open Font License. Lisensene ligger i `vendor/`.
+[Three.js](https://threejs.org) er MIT-lisensiert. Skriftene Anton og Barlow Condensed har SIL Open Font License. De myke skyggene på høy grafikk er laget med [N8AO](https://github.com/N8python/n8ao) (CC0). Lisensene ligger i `vendor/`. Instrumentene er fra [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (CC0), se `musikk/`.

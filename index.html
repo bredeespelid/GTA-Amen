@@ -81,7 +81,7 @@
     <div class="tabs"><button data-tab="t-map" class="sel">Kart</button><button data-tab="t-story">Historien</button><button data-tab="t-bible">Bibelen</button><button data-tab="t-keys">Styring</button><button data-tab="t-set">Innstillinger</button></div>
     <div id="t-map" class="tab on"><canvas id="bigmap" width="840" height="1020"></canvas><div id="pinbar"><span id="pinhint"></span><button id="unpin" hidden>Fjern merket</button></div></div>
     <div id="t-story" class="tab"><p id="sgoal"></p><div id="slist"></div><button id="sway">Vis vei til oppdraget</button><button id="sagain">Se åpningen igjen</button></div>
-    <div id="t-bible" class="tab"><div id="traits"></div><p id="bcount"></p><div id="blist"></div></div>
+    <div id="t-bible" class="tab"><div id="traits"></div><p id="bcount"></p><button id="bway">Vis vei til biblioteket</button><div id="blist"></div></div>
     <div id="t-keys" class="tab">
       <dl>
         <dt>WASD / piler</dt><dd>Gå, eller gass, brems og sving</dd><dt>Mus</dt><dd>Se deg rundt</dd><dt>Venstre museknapp</dt><dd>Velsign / skyt</dd><dt>1–4 / musehjul</dt><dd>Nådegaver: Halleluja, Vaffelkaster, Dåpskanon, Amen-bazooka</dd><dt>F / Enter</dt><dd>Inn og ut av bil</dd><dt>Mellomrom</dt><dd>Hopp, eller håndbrekk</dd><dt>Shift</dt><dd>Spring, eller nitro i bil (N går også)</dd><dt>Tab</dt><dd>Bytt mellom Jonas og Lydia</dd><dt>E</dt><dd>Knappen på skjermen når du er nær noe</dd><dt>E nær makkeren</dt><dd>Snakk, syng, gi en klem eller hold hånda. I bilen kan makkeren kjøre. Eller bare stopp og snu deg mot hverandre</dd><dt>1–9</dt><dd>Velg når det er flere knapper</dd><dt>H</dt><dd>Halleluja ut av bilvinduet</dd><dt>Q</dt><dd>Bytt radiokanal, også til fots</dd><dt>T</dt><dd>Pilegrimstaxi (i bil)</dd><dt>X</dt><dd>Avslutt vaffelbod, billøp eller fisking</dd><dt>M / P / Esc</dt><dd>Kart og pause</dd>
@@ -107,6 +107,7 @@
 <section id="sideboard" class="panel">
   <div class="sheet small"><header><h2 id="sidename"></h2><p id="sidesub"></p></header><div id="siderows"></div><footer><button id="sideagain">En gang til</button><button id="sideclose" class="primary">Ferdig</button></footer></div>
 </section>
+<section id="bok" class="panel"><div id="bokark"></div></section>
 <section id="salon" class="panel"><div id="salbox"><header><h2 id="salname"></h2><p id="salsub"></p><b id="salkr"></b></header><div id="saltabs"></div><div id="salitems"></div><footer><button id="salbuy" class="primary" hidden></button><button id="salclose">Ferdig</button></footer></div></section>
 <section id="organ" class="panel"><canvas id="organcv"></canvas><button id="oquit">Avslutt</button>
   <div id="oresult" class="sheet small" hidden><h2 id="otitle"></h2><div id="ostars"></div><p id="ostats"></p><p id="opay"></p><footer><button id="oback">Tilbake</button><button id="oagain" class="primary">Spill igjen</button></footer></div>
