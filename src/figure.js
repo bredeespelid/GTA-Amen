@@ -4,6 +4,7 @@ import { G, clamp, damp } from './util.js';
 import { Batch, fx } from './gfx.js';
 import { groundH } from './world.js';
 import * as K from './body.js';
+import { avatarFor, tegnAvatar, flushAvatars, fjern } from './avatar.js';
 import { headGeo, beardGeo, HAIR, lipsGeo, openGeo, faceZ } from './face.js';
 
 // Tegner menneskene. Alle deler er instansierte former, og skjelettet regnes ut her.
@@ -88,15 +89,16 @@ const depth = (l, k, f) => THIGH * Math.cos(l) + SHIN * Math.cos(l + k) + FOOT +
 
 // Strekker armen til et punkt i verden, så to hender kan møtes. grip: { s: -1 | 1, x, y, z, k: styrke 0–1 }
 const inv = new THREE.Matrix4(), aim = { r: 0, z: 0, e: 0 };
-function reach(g, sx, a0, z0, e0) {
-  aim.r = a0; aim.z = z0; aim.e = e0; if (!g || !(g.k > 0.01)) return aim; pv.set(g.x, g.y, g.z).applyMatrix4(inv.copy(B).invert()); const x = pv.x - sx, y = pv.y - 0.5, z = pv.z, l1 = 0.29, l2 = 0.31, d = clamp(Math.hypot(x, y, z), 0.12, l1 + l2 - 0.006), f = d / (Math.hypot(x, y, z) || 1);
+export function reach(g, sx, a0, z0, e0, base = B, sy = 0.5, l1 = 0.29, l2 = 0.31) {
+  aim.r = a0; aim.z = z0; aim.e = e0; if (!g || !(g.k > 0.01)) return aim; pv.set(g.x, g.y, g.z).applyMatrix4(inv.copy(base).invert()); const x = pv.x - sx, y = pv.y - sy, z = pv.z, d = clamp(Math.hypot(x, y, z), 0.12, l1 + l2 - 0.006), f = d / (Math.hypot(x, y, z) || 1);
   const e = -Math.acos(clamp((d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1)), a = l1 + l2 * Math.cos(e), b = -l2 * Math.sin(e), rz = Math.asin(clamp((x * f) / Math.max(a, 0.05), -1, 1)); let rx = Math.atan2(z * f, y * f) - Math.atan2(b, -a * Math.cos(rz)); rx = Math.atan2(Math.sin(rx), Math.cos(rx)); if (rx > 1.4) rx -= Math.PI * 2;
   aim.r = a0 + (rx - a0) * g.k; aim.z = z0 + (rz - z0) * g.k; aim.e = e0 + (e - e0) * g.k; return aim;
 }
 // Uttrykk: stemning (2 er latter), brynenes høyde og helning, munnens bue og bredde
 const FEEL = { rolig: [0, 0, -0.1, 0.02, 0.075], varm: [1, 0.004, -0.2, 0.05, 0.092], glad: [1, 0.012, -0.14, 0.068, 0.1], ler: [2, 0.014, -0.16, 0.07, 0.1], alvor: [0, -0.004, 0.04, 0.008, 0.07], trist: [0, 0.006, -0.42, -0.034, 0.07], sint: [0, -0.012, 0.36, -0.016, 0.075], undrer: [0, 0.024, -0.24, 0.014, 0.05] };
 export function drawPerson(p, d = 0) {
-  const k = p.look, t = G.t + p.seed, sp = Math.hypot(p.vx, p.vz), near = d < 17, mid = d < 45, st = pose(p, t, sp), j = p.j, sit = st.k === 'sit', fat = k.wide || 1, robe = k.robe, skirt = k.skirt, her = k.her ?? (k.long || ['long', 'bob', 'bun', 'braids'].includes(k.hs)), hi = her ? 1 : 0;
+  const av = avatarFor(p, d), k = av ? p.look : fjern(p), t = G.t + p.seed, sp = Math.hypot(p.vx, p.vz), near = d < 17, mid = d < 45, st = pose(p, t, sp), j = p.j, sit = st.k === 'sit', fat = k.wide || 1, robe = k.robe, skirt = k.skirt, her = k.her ?? (k.long || ['long', 'bob', 'bun', 'braids'].includes(k.hs)), hi = her ? 1 : 0;
+  if (av) { tegnAvatar(av, p, st, t, sp); if (p.blessed || p.halo || k.halo) put(halos, av.hodeM, 0, 0.27 + Math.sin(t * 3) * 0.02, 0, 0.8, 0.8, 0.8, 0xffffff); if (st.act === 'phone') { M.copy(av.haandM); put(boxes, av.haandM, ...av.tlf, 0.012, 0.145, 0.07, 0x15151a); } return; }
   // Hoftene følger det beinet som står på bakken, så føttene verken svever eller synker.
   let hip = sit ? 0.47 : st.k === 'fall' || st.k === 'air' ? 0.9 : Math.max(depth(j[LL], j[KL], j[FL]), depth(j[LR], j[KR], j[FR])); if (st.k === 'go') hip += Math.abs(Math.cos(p.phase)) * 0.07 * clamp((sp - 2.5) / 4, 0, 1); if (st.k === 'dance') hip += Math.abs(Math.sin(t * 9)) * 0.05;
   E.set(0, p.h + j[TW] * 0.3, 0); qa.setFromEuler(E); root.compose(pv.set(p.x, p.y, p.z), qa, sv.setScalar(k.size || 1));
@@ -160,4 +162,4 @@ function hair(k, mid, near, hw) {
 export const drawBall = (x, y, z, sx, sy, sz, c, r = 0) => { E.set(r, r * 0.7, 0); qa.setFromEuler(E); M.compose(pv.set(x, y, z), qa, sv.set(sx, sy, sz)); balls.add(M, col(c)); };
 export const drawBox = (x, y, z, sx, sy, sz, c, r = 0, ry = 0) => { E.set(r, ry, 0); qa.setFromEuler(E); M.compose(pv.set(x, y, z), qa, sv.set(sx, sy, sz)); boxes.add(M, col(c)); };
 export const figureLoad = () => all.map((b) => [b.m.count, b.max]);
-export function flushPeople() { for (const b of all) b.flush(); }
+export function flushPeople() { for (const b of all) b.flush(); flushAvatars(); }

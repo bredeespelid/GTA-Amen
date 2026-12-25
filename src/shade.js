@@ -168,7 +168,7 @@ function patch(s) {
         reflectedLight.indirectDiffuse+=diffuseColor.rgb*lamp;
         #endif
         ${o.rim ? 'reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.15,.125,.11)*uNight;' : ''} // folk skal synes om natta
-        ${o.rim && L ? 'vec3 rv=normalize(cameraPosition-wP); float rm=pow(1.-max(dot(rv,wN),0.),2.6); reflectedLight.indirectDiffuse+=(uSunCol*uSunI*.16*(.35+.65*max(dot(-rv,uSunDir),0.))+lamp*.35+uHor*.08)*rm*(.35+diffuseColor.rgb);' : ''}
+        ${o.rim && L ? `vec3 rv=normalize(cameraPosition-wP); float rd=dot(rv,wN), rm=${o.rim === 2 ? 'pow(max(1.-abs(rd),0.),2.6)*aRim' : 'pow(1.-max(rd,0.),2.6)'}; reflectedLight.indirectDiffuse+=(uSunCol*uSunI*.16*(.35+.65*max(dot(-rv,uSunDir),0.))+lamp*.35+uHor*.08)*rm*(${o.rim === 2 ? '.1' : '.35'}+diffuseColor.rgb);` : ''}
       }`)
       .replace('#include <opaque_fragment>', `
       ${o.ground && (L || o.ground < 3) ? `if(gWet>.015&&uOut>.5){ vec3 V=normalize(wP-cameraPosition); float D=distance(wP,cameraPosition); 
