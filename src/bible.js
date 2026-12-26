@@ -273,7 +273,7 @@ const VERKTOY = { X, BO, S, at, sky, get scene() { return { dome, ground }; }, e
 const alle = new Map([...GAMLE, ...NYE, ...SISTE].map((s) => [s.id, s]));
 export const STORIES = ['skapelse', 'noah', 'josef', 'moses', 'jericho', 'gideon', 'david', 'elia', 'jona', 'ester', 'daniel', 'jul', 'fangst', 'storm', 'bread', 'samaritan', 'sauen', 'son', 'sakkeus', 'paske', 'fengsel'].map((id, i) => Object.assign(alle.get(id), { del: i < 11 ? 'G' : 'N' }));
 // Lønna for å fullføre en fortelling: mest første gang, litt når den spilles om igjen, og ekstra for rett svar på første forsøk og for hver hele del.
-export const LONN = { forst: 500, igjen: 150, svar: 100, del: 1000, alle: 3000 };
+export const LONN = { forst: 1500, igjen: 500, svar: 500, del: 3000, alle: 10000 };
 const read = () => (G.save.bible ||= {}), count = () => STORIES.filter((s) => read()[s.id]).length;
 function* tell(s) { Object.assign(S, { story: s, solids: [], beasts: [], kulisser: [], bom: 0, trail: [], tick: null, bound: null, done: false, lift: false, goal: null, meter: null, quiz: null }); const art = TRENGS[s.id]; if (art && !/[?&]manual/.test(location.search)) for (let t = 0; t < 8 && !dyrKlar(...[art].flat()); t += G.dt) yield; yield* along((function* () { yield* s.play(); G.player.cue = undefined; yield* quiz(s.quiz); })(), () => { if (G.inside?.id === 'bibel') frame(); }); }
 function start(s) { runSide(s.name, tell(s), { stop() {}, done: () => finish(s) }); }

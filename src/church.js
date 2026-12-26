@@ -40,7 +40,7 @@ export function updateChurch(dt) {
   const cw = near && has('kor') && !G.finale ? 5 : 0; while (choir.length < cw) { const i = choir.length, p = makePerson('flock', -44.5 + i * 1.3, -16.2, { ...LOOKS.kor, hair: pick([0x3a2618, 0xe8cf8a, 0xb8622e, 0x1c1614]) }); p.state = p.base = 'idle'; p.h = 0; p.home = { x: p.x, z: p.z }; choir.push(p); } while (choir.length > cw) removePerson(choir.pop());
   for (const p of [...flock, ...choir]) { if (p.state !== 'fall' && p.dance <= 0 && Math.random() < dt * 0.05) p.dance = 2.5; if (p.goal && dist(p, p.goal) < 1.2) p.goal = null; else if (!p.goal && dist(p, p.home) > 2.5) { p.goal = p.home; p.goalSpeed = 2; p.goalR = 0.8; } }
 }
-G.collection = () => { const n = Math.min(has('tak') ? 160 : 80, Math.floor(members() * 0.5) * (has('tak') ? 2 : 1)); if (n > 0) { G.save.kr += n; popup(`Kollekt: +${n} kr`, '#a9f0b0'); } };
+G.collection = () => { const n = Math.min(has('tak') ? 480 : 240, Math.floor(members() * 1.5) * (has('tak') ? 2 : 1)); if (n > 0) { G.save.kr += n; popup(`Kollekt: +${n} kr`, '#a9f0b0'); } };
 export function spawnBus() { if (has('buss') && !G.cars.some((c) => c.type === 'buss' && c.boost)) makeCar('buss', -78, -36, Math.PI, { keep: { x: -78, z: -36 }, boost: 1.55, color: 0xffd8ea }); }
 // Knappene ved orgelet og kollektbøssa
 export const organMenu = () => [

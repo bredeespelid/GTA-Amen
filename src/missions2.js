@@ -251,11 +251,11 @@ function* concert() {
 }
 
 export const MORE = [
-  { name: 'Full neddykking', desc: 'Døp fem personer i fjorden ved Solstranda. Ta med Dåpskanonen.', sub: 'Alt skal bli vått', kr: 600, pts: 200, play: baptism },
-  { name: 'Den femte sauen', desc: 'Gjet sauene inn i folden i Edens hage, og finn den som mangler.', sub: 'Fire er ikke fem', kr: 700, pts: 250, play: lost },
-  { name: 'Den smale vei', desc: 'Kjør om kapp med Magnus til Stavkirken, og hent julestjerna.', sub: 'De siste skal bli de første', kr: 900, pts: 300, play: race },
-  { name: 'Krybbemysteriet', desc: 'Snakk med vitnene, samle spor og finn den som tok Jesusbarnet.', sub: 'Spør pent, det er alltid en grunn', kr: 800, pts: 300, play: mystery },
-  { name: 'Måker i nød', desc: 'Måkene angriper julevaflene på Arkebrygga. Mett dem før de når bordet.', sub: 'To av hvert slag, og ti til', kr: 900, pts: 300, play: gulls },
-  { name: 'Julekonserten', desc: 'Få stjerna på treet, led en lysprosesjon til kirken og spill «Glade jul» på orgelet.', sub: 'Alt er klart, bortsett fra alt', kr: 2412, pts: 600, play: concert },
+  { name: 'Full neddykking', desc: 'Døp fem personer i fjorden ved Solstranda. Ta med Dåpskanonen.', sub: 'Alt skal bli vått', kr: 2000, pts: 200, play: baptism },
+  { name: 'Den femte sauen', desc: 'Gjet sauene inn i folden i Edens hage, og finn den som mangler.', sub: 'Fire er ikke fem', kr: 2000, pts: 250, play: lost },
+  { name: 'Den smale vei', desc: 'Kjør om kapp med Magnus til Stavkirken, og hent julestjerna.', sub: 'De siste skal bli de første', kr: 2500, pts: 300, play: race },
+  { name: 'Krybbemysteriet', desc: 'Snakk med vitnene, samle spor og finn den som tok Jesusbarnet.', sub: 'Spør pent, det er alltid en grunn', kr: 2500, pts: 300, play: mystery },
+  { name: 'Måker i nød', desc: 'Måkene angriper julevaflene på Arkebrygga. Mett dem før de når bordet.', sub: 'To av hvert slag, og ti til', kr: 2500, pts: 300, play: gulls },
+  { name: 'Julekonserten', desc: 'Få stjerna på treet, led en lysprosesjon til kirken og spill «Glade jul» på orgelet.', sub: 'Alt er klart, bortsett fra alt', kr: 24120, pts: 600, play: concert },
 ];
 MISSIONS.push(...MORE);

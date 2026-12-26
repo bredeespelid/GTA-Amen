@@ -17,9 +17,9 @@ const N = (i, j) => ({ x: roadPos(i), z: roadPos(j) });
 const home = [{ x: SX, z: LINE }, { x: SX, z: 152 }];
 // Hjørnene er kryss i veinettet. fart: toppfart og svingfart for den raskeste motstanderen.
 export const COURSES = [
-  { id: 'runden', name: 'Søndagsrunden', sub: 'En rolig tur rundt sentrum, med stoppeklokke', way: [N(5, 5), N(3, 5), N(3, 3), N(6, 3), N(6, 7), N(5, 7), ...home], pay: [150, 80, 40], v: 22, cs: 10.5, foes: [['Diakon Diesel', 'valfart', 0x3f5f7d], ['Søster Turbo', 'frelsevogn', 0xe07a3f], ['Konfirmant Kim', 'bobla', 0xffd166]] },
-  { id: 'smal', name: 'Den smale vei', sub: 'Fra byen til Stavkirken. Fjorden venter på begge sider.', way: [N(5, 5), N(7, 5), N(7, 2), N(5, 2), N(5, 0), N(4, 0), { x: 0, z: -436 }, { x: 0, z: -452 }], pay: [220, 120, 60], v: 25, cs: 11.5, foes: [['Rallypresten', 'testament', 0x20242a], ['Søster Turbo', 'frelsevogn', 0xe07a3f], ['Kantor Klutsj', 'valfart', 0x7a2f2a]] },
-  { id: 'store', name: 'Den store misjonsreisen', sub: 'Halve Nådevik på halvannet minutt', way: [N(5, 2), N(2, 2), N(2, 4), N(4, 4), N(4, 6), N(1, 6), N(1, 7), ...[N(5, 7)], ...home], pay: [300, 160, 80], v: 28, cs: 12.5, foes: [['Prost Pedal', 'lam', 0xf7f4ee], ['Rallypresten', 'testament', 0x20242a], ['Diakon Diesel', 'valfart', 0x3f5f7d]] },
+  { id: 'runden', name: 'Søndagsrunden', sub: 'En rolig tur rundt sentrum, med stoppeklokke', way: [N(5, 5), N(3, 5), N(3, 3), N(6, 3), N(6, 7), N(5, 7), ...home], pay: [600, 300, 150], v: 22, cs: 10.5, foes: [['Diakon Diesel', 'valfart', 0x3f5f7d], ['Søster Turbo', 'frelsevogn', 0xe07a3f], ['Konfirmant Kim', 'bobla', 0xffd166]] },
+  { id: 'smal', name: 'Den smale vei', sub: 'Fra byen til Stavkirken. Fjorden venter på begge sider.', way: [N(5, 5), N(7, 5), N(7, 2), N(5, 2), N(5, 0), N(4, 0), { x: 0, z: -436 }, { x: 0, z: -452 }], pay: [900, 500, 250], v: 25, cs: 11.5, foes: [['Rallypresten', 'testament', 0x20242a], ['Søster Turbo', 'frelsevogn', 0xe07a3f], ['Kantor Klutsj', 'valfart', 0x7a2f2a]] },
+  { id: 'store', name: 'Den store misjonsreisen', sub: 'Halve Nådevik på halvannet minutt', way: [N(5, 2), N(2, 2), N(2, 4), N(4, 4), N(4, 6), N(1, 6), N(1, 7), ...[N(5, 7)], ...home], pay: [1200, 650, 300], v: 28, cs: 12.5, foes: [['Prost Pedal', 'lam', 0xf7f4ee], ['Rallypresten', 'testament', 0x20242a], ['Diakon Diesel', 'valfart', 0x3f5f7d]] },
 ];
 export const race = { COURSES, get state() { return R; }, path, brain, spot: null };
 let R = null; const STEP = 2;

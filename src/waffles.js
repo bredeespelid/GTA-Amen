@@ -75,7 +75,7 @@ export function initStall() {
   addEventListener('keydown', (e) => { if (!S || S.over || G.mode !== 'play' || e.repeat) return; const k = /^(Digit|Numpad)([1-5])$/.exec(e.code); if (k) toggle(k[2] - 1); else if (['Space', 'KeyE', 'Enter'].includes(e.code)) { e.preventDefault(); serve(); } });
 }
 function open() {
-  const b = G.save.side.waffle; offer({ name: 'Vaffelrush', sub: 'Køen er lang, og alle er sultne', desc: `Halvannet minutt bak disken på Torget. Legg på det kunden vil ha, og server før tålmodigheten tar slutt. ${G.touch ? 'Trykk på pålegget, så «Server».' : 'Tastene 1–5 for pålegg, mellomrom for å servere.'} Går ${MAXLOST} kunder, stenger boden.`, reward: `2–6 kr per vaffel, mer for flere riktige på rad${b.best ? `. Rekord: ${nok(b.best)}` : ''}`, yes: start });
+  const b = G.save.side.waffle; offer({ name: 'Vaffelrush', sub: 'Køen er lang, og alle er sultne', desc: `Halvannet minutt bak disken på Torget. Legg på det kunden vil ha, og server før tålmodigheten tar slutt. ${G.touch ? 'Trykk på pålegget, så «Server».' : 'Tastene 1–5 for pålegg, mellomrom for å servere.'} Går ${MAXLOST} kunder, stenger boden.`, reward: `8–25 kr per vaffel, mer for flere riktige på rad${b.best ? `. Rekord: ${nok(b.best)}` : ''}`, yes: start });
 }
 function start() {
   S = { t: 0, kr: 0, n: 0, lost: 0, combo: 0, best: 0, queue: [], gone: [], tops: new Set(), next: 0, over: false, last: null }; const me = S;
@@ -84,7 +84,7 @@ function start() {
     done() { result(me); }, fail(why) { const kr = pay(me); toast('Vaffelrush avsluttet', `${why === 'Avbrutt' ? 'Du hengte fra deg forkleet' : why}. ${kr ? `+${nok(kr)}` : ''}`, 3000); },
   });
 }
-const pay = (s) => { const kr = Math.min(220, Math.round(s.kr)), w = G.save.side.waffle; G.save.kr += kr; w.served += s.n; const rec = kr > w.best; if (rec) w.best = kr; if (s.n) addPoints(Math.min(40, s.n), true); writeSave(); s.rec = rec; return kr; };
+const pay = (s) => { const kr = Math.min(1000, Math.round(s.kr)), w = G.save.side.waffle; G.save.kr += kr; w.served += s.n; const rec = kr > w.best; if (rec) w.best = kr; if (s.n) addPoints(Math.min(40, s.n), true); writeSave(); s.rec = rec; return kr; };
 function result(s) {
   const old = G.save.side.waffle.best, kr = pay(s); sfx(s.n > 9 ? 'win' : 'coin');
   board({ title: s.lost >= MAXLOST ? 'Køen gikk til pølsebua' : s.n > 27 ? 'Vaffelapostel!' : s.n > 17 ? 'Mett menighet!' : s.n > 9 ? 'Godt stekt!' : 'Litt svidd, men med kjærlighet', sub: s.rec && old ? 'Ny rekord på Torget!' : 'Forkleet er brettet, jernet er varmt', rows: [['Vafler servert', `Til sammen ${G.save.side.waffle.served} gjennom tidene`, String(s.n)], ['Lengste rekke', 'Riktige på rad', String(s.best)], ['Gikk sultne hjem', 'De er tilgitt. Du også.', String(s.lost)], ['Lønn', `Rekord: ${nok(G.save.side.waffle.best)}`, `+${nok(kr)}`]], again: start });
@@ -102,7 +102,7 @@ export function toggle(k) { if (!S || S.over) return; S.tops.has(k) ? S.tops.del
 export function serve() {
   const p = S?.queue[0]; if (!p || S.over || S.t <= 0) return; const got = [...S.tops].sort(), ok = got.join() === p.o.want.join(); G.player.aim = 0.35;
   if (ok) {
-    S.combo++; S.best = Math.max(S.best, S.combo); S.n++; const fast = p.left / p.max > 0.6, kr = (1.6 + got.length * 0.55 + (p.o.riddle ? 1 : 0) + (fast ? 1 : 0)) * (1 + Math.min(S.combo, 10) * 0.05); S.kr += kr; S.last = got; p.dance = 1; bubble(p, pick(HAPPY)); sfx('coin'); feed(`${fast ? 'Kjapt! ' : ''}+${Math.round(kr)} kr${S.combo > 2 ? `  ${S.combo} på rad!` : ''}`, '#a9f0b0'); if (S.combo % 10 === 0) sfx('hallelujah', null, 0.5);
+    S.combo++; S.best = Math.max(S.best, S.combo); S.n++; const fast = p.left / p.max > 0.6, kr = (1.6 + got.length * 0.55 + (p.o.riddle ? 1 : 0) + (fast ? 1 : 0)) * (1 + Math.min(S.combo, 10) * 0.05) * 4; S.kr += kr; S.last = got; p.dance = 1; bubble(p, pick(HAPPY)); sfx('coin'); feed(`${fast ? 'Kjapt! ' : ''}+${Math.round(kr)} kr${S.combo > 2 ? `  ${S.combo} på rad!` : ''}`, '#a9f0b0'); if (S.combo % 10 === 0) sfx('hallelujah', null, 0.5);
     for (let i = 0; i < 8; i++) puff(X - 1, 1.6, Z + 0.2, { color: pick([0xffe08a, 0xffa8d8]), vy: 2, spread: 2, life: 0.6, size: 0.12, glow: 1.6 }); leave(p, true);
   } else { S.combo = 0; p.left -= p.max * 0.22; bubble(p, pick(WRONG)); sfx('bonk'); feed('Feil pålegg!', '#ffb0a8'); }
   S.tops.clear(); drawMine();

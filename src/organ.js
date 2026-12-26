@@ -48,7 +48,7 @@ export function updateOrgan() {
   draw(t, dt); if (t > S.len + 0.8) finish();
 }
 function finish() {
-  S.done = true; const a = S.hit / S.notes.length, st = a >= 0.9 ? 3 : a >= 0.7 ? 2 : a >= 0.45 ? 1 : 0, id = S.h.id + S.lv, old = G.save.organ[id] || 0, kr = Math.round((15 + a * 85) * LEVELS[S.lv].pay), mem = Math.max(0, st - old) * 3 * (S.lv + 1);
+  S.done = true; const a = S.hit / S.notes.length, st = a >= 0.9 ? 3 : a >= 0.7 ? 2 : a >= 0.45 ? 1 : 0, id = S.h.id + S.lv, old = G.save.organ[id] || 0, kr = Math.round((50 + a * 250) * LEVELS[S.lv].pay), mem = Math.max(0, st - old) * 3 * (S.lv + 1);
   G.save.organ[id] = Math.max(old, st); G.save.kr += kr; G.save.points += Math.round(a * 40); G.save.members += mem; writeSave(); sfx(st ? 'win' : 'fail');
   $('otitle').textContent = ['Menigheten klappet høflig', 'Fin andakt!', 'Taket løftet seg!', 'Englene ba om noter!'][st]; $('ostars').innerHTML = [0, 1, 2].map((i) => `<i class="${i < st ? 'on' : ''}">✝</i>`).join('');
   $('ostats').textContent = `${Math.round(a * 100)} % treff · ${S.best} på rad · ${S.score.toLocaleString('nb-NO')} poeng`; $('opay').textContent = `+${kr} kr i kollekt${mem ? ` og +${mem} nye medlemmer` : ''}`; $('oresult').hidden = false; $('oquit').hidden = true;
