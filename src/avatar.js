@@ -235,9 +235,9 @@ function ansikt(a, p, st, t) {
 let bilde_nr = 0, avnr = 0; const kam = new THREE.Frustum(), ku = new THREE.Sphere();
 export function tegnAvatar(a, p, st, t, sp) {
   const j = p.j, L = a.f.L, S = a.f.stell, k = p.look, sit = st.k === 'sit', sc = (k.size || 1) * (a.kvinne ? 1.03 : a.hid[0] === 'f' || k.her ? 0.965 : 1), m = a.m, go = st.k === 'go', C = go ? clamp(sp / 1.4, 0, 1) : 0;
-  let hip = sit ? 0.49 : st.k === 'fall' || st.k === 'air' ? 0.9 : Math.max(dyp(j[0], j[2], j[14]), dyp(j[1], j[3], j[15])); if (go) hip += Math.abs(Math.cos(p.phase)) * 0.07 * clamp((sp - 2.5) / 4, 0, 1); if (st.k === 'dance') hip += Math.abs(Math.sin(t * 9)) * 0.05; hip += L[0][1] - (L1 + L2 + FOTH) - (a.kvinne ? 0.031 : 0);
+  let hip = sit ? 0.49 : st.k === 'fall' || st.k === 'air' ? 0.9 : Math.max(dyp(j[0], j[2], j[14]), dyp(j[1], j[3], j[15])); if (st.gh) hip = st.gh; if (st.k === 'dance') hip += Math.abs(Math.sin(t * 9)) * 0.05; hip = st.hofte(p, hip); hip += L[0][1] - (L1 + L2 + FOTH) - (a.kvinne ? 0.031 : 0);
   // Roten: plass, retning og fall
-  eul(q0, 0, p.h + j[11] * 0.3, 0); m.matrix.compose(v0.set(p.x, p.y, p.z), q0, en.setScalar(sc)); if (p.tilt) { T.makeRotationX((-p.tilt * Math.PI) / 2); T.setPosition(0, p.tilt * 0.15, 0); m.matrix.multiply(T); } m.matrixWorld.copy(m.matrix); m.matrixWorldNeedsUpdate = false;
+  eul(q0, 0, p.h + j[11] * 0.3, 0); m.matrix.compose(v0.set(p.x, p.ys ?? p.y, p.z), q0, en.setScalar(sc)); if (p.tilt) { T.makeRotationX((-p.tilt * Math.PI) / 2); T.setPosition(0, p.tilt * 0.15, 0); m.matrix.multiply(T); } m.matrixWorld.copy(m.matrix); m.matrixWorldNeedsUpdate = false;
   // De som er utenfor bildet eller langt unna, trenger ikke nytt skjelett i hvert bilde.
   if (a.sm === a.f && a.hodeM && p.kind !== 'actor' && !p.grip && !p.car) { if (a.d > 6 && !kam.intersectsSphere(ku.set(v0, 2.6))) return; if (a.d > 22 && (bilde_nr + a.nr) % (a.d > 50 ? 4 : 2)) return; } a.sm = a.f;
   const pust = Math.sin(t * 1.55), sv = Math.sin(p.phase); eul(qb, j[10] + pust * 0.006, j[11], go ? sv * 0.02 * C : 0); eul(R[0], j[10] * 0.15, go ? -sv * 0.07 * C : j[11] * 0.2, go ? -sv * 0.045 * C : 0); PO[0].set(go ? sv * 0.013 * C : 0, hip, 0);
