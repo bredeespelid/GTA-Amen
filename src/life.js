@@ -9,6 +9,7 @@ import { sfx } from './audio.js';
 import { tramAt, STOPS, TRAM_LEN, FLAGS, CAROUSEL } from './winter.js';
 import { water } from './water.js';
 import * as T2 from './utstyr.js';
+import { kaster } from './natur.js';
 
 let glowMat, bodyMat, glassMat, Q = null; const mesh = (g, m, s = true) => { const q = new THREE.Mesh(g.build ? g.build() : g, m); q.castShadow = s; q.receiveShadow = s; return q; };
 
@@ -36,9 +37,10 @@ function moveTram(t, dt) {
 }
 
 // ---------- Båter ----------
+// Hver båt har to utgaver: langt unna holder det med halvparten så fin inndeling (grov).
 const boats = [], fleet = new THREE.Group(); fleet.userData.mirror = 1; let wakeMat;
 function initBoats() {
-  const mk = (build, o) => { const b = new T2.Form(), n = new T2.Form(); build(b, n); if (!n.p.length) n.kule(0, 10.45, 0.6, 0.07, 0xfff0d0, 6); const g = new THREE.Group(); g.add(mesh(b, bodyMat), mesh(n, glowMat, false)); g.rotation.order = 'YXZ'; fleet.add(g); if (o.v) { const w = new THREE.Mesh(new THREE.PlaneGeometry(o.w * 3.4, o.l * 2.6).rotateX(-Math.PI / 2).translate(0, 0, -o.l * 1.25), wakeMat); w.renderOrder = 6; fleet.add(w); o.wake = w; } boats.push({ g, a: rand(0, TAU), ...o }); };
+  const mk = (build, o) => { const b = new T2.Form(), n = new T2.Form(); build(b, n); if (!n.p.length) n.kule(0, 10.45, 0.6, 0.07, 0xfff0d0, 6); const fj = new T2.Form(); fj.grov = 0.5; build(fj, new T2.Form()); const g = new THREE.Group(); g.add(mesh(b, bodyMat), mesh(n, glowMat, false), mesh(fj, bodyMat)); g.children[2].visible = false; g.rotation.order = 'YXZ'; fleet.add(g); if (o.v) { const w = new THREE.Mesh(new THREE.PlaneGeometry(o.w * 3.4, o.l * 2.6).rotateX(-Math.PI / 2).translate(0, 0, -o.l * 1.25), wakeMat); w.renderOrder = 6; fleet.add(w); o.wake = w; } boats.push({ g, a: rand(0, TAU), ...o }); };
   wakeMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: skyUniforms, vertexShader: 'varying vec2 vQ; varying vec3 vW; void main(){ vQ=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec2 vQ; varying vec3 vW; uniform float uSunI; uniform vec3 uAmb; ${SKY_U} void main(){ float k=1.-vQ.y, x=abs(vQ.x-.5)*2., n=texture2D(uNoise,vW.xz*.09+uT*.01).g; float v=smoothstep(.2,.0,abs(x-.12-k*.8))*(1.-k); float c=smoothstep(.34,.0,x)*pow(max(1.-k,0.),1.4); float a=clamp((v+c)*smoothstep(.22,.75,n+.22*(1.-k)),0.,1.)*smoothstep(0.,.04,k)*smoothstep(1.,.93,x); gl_FragColor=vec4((uAmb+uSunCol*uSunI*.8)*vec3(.95,1.,1.02),a*.75); }` });
   mk(T2.ferge, { l: 46, w: 12, v: 5.5, cx: -20, cz: 505, rx: 330, rz: 62, a: 2.75, lights: [[0, 12, 20, 0xffd8a0, 6], [6, 5, 0, 0x50ff80, 3], [-6, 5, 0, 0xff4040, 3], [0, 15, 4, 0xffffff, 5]], name: 'ferge' });
   const sjark = (c) => (b, n) => T2.sjark(b, n, c);
@@ -49,7 +51,7 @@ function moveBoats(dt, light) {
   for (const b of boats) {
     b.g.visible = b.on && !G.inside; if (b.wake) b.wake.visible = b.g.visible; if (!b.g.visible) continue; if (b.v) { b.a += (b.v * dt) / Math.hypot(b.rx * Math.sin(b.a), b.rz * Math.cos(b.a)); b.x = b.cx + Math.cos(b.a) * b.rx; b.z = b.cz + Math.sin(b.a) * b.rz; b.h = Math.atan2(-Math.sin(b.a) * b.rx, Math.cos(b.a) * b.rz); }
     const s = Math.sin(b.h), k = Math.cos(b.h), l = b.l * 0.35, y0 = water.height(b.x, b.z), y1 = water.height(b.x + s * l, b.z + k * l), y2 = water.height(b.x - s * l, b.z - k * l), yr = water.height(b.x + k * b.w * 0.5, b.z - s * b.w * 0.5), yl = water.height(b.x - k * b.w * 0.5, b.z + s * b.w * 0.5); b.g.position.set(b.x, damp(b.g.position.y, (y0 + y1 + y2) / 3, 3, dt), b.z); b.g.rotation.set(clamp(Math.atan2(y2 - y1, l * 2), -0.2, 0.2), b.h, clamp(Math.atan2(yr - yl, b.w) * 0.6, -0.12, 0.12));
-    if (b.wake) { b.wake.position.set(b.x, -0.9 + U.level.value + 0.1, b.z); b.wake.rotation.y = b.h; } const far = Math.hypot(b.x - G.camera.position.x, b.z - G.camera.position.z); if (far < 600) for (const [x, y, z, c, q] of b.lights) light(b.x + k * x + s * z, b.g.position.y + y, b.z - s * x + k * z, q, c, 0.9);
+    if (b.wake) { b.wake.position.set(b.x, -0.9 + U.level.value + 0.1, b.z); b.wake.rotation.y = b.h; } const far = Math.hypot(b.x - G.camera.position.x, b.z - G.camera.position.z); b.g.children[0].visible = !(b.g.children[2].visible = far > 60 + b.l * 2); if (far < 600) for (const [x, y, z, c, q] of b.lights) light(b.x + k * x + s * z, b.g.position.y + y, b.z - s * x + k * z, q, c, 0.9);
   }
 }
 
@@ -67,7 +69,7 @@ function initFlags() {
 }
 function initRide() {
   const b = new T2.Form(), n = new T2.Form(), N = 24; T2.karusell(b); for (let i = 0; i < N; i++) { const a = (i / N) * TAU; T2.paere(n, Math.sin(a) * 2.83, 3.04, Math.cos(a) * 2.83, 0.055, i % 2 ? 0xffc860 : 0xff8060); } for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; T2.paere(n, Math.sin(a) * 0.4, 2.62, Math.cos(a) * 0.4, 0.04, 0xffd890); }
-  n.kule(0, 4.62, 0, 0.13, 0xffd060, 10); ride = new THREE.Group(); ride.add(mesh(b, bodyMat), mesh(n, glowMat, false)); ride.position.set(CAROUSEL.x, 0.32, CAROUSEL.z); ride.userData.mirror = 2; G.scene.add(ride);
+  n.kule(0, 4.62, 0, 0.13, 0xffd060, 10); const sk = new T2.Form(); sk.grov = 0.4; T2.karusell(sk); ride = new THREE.Group(); ride.add(mesh(b, bodyMat), mesh(n, glowMat, false), kaster(sk.build(), bodyMat)); ride.children[0].castShadow = false; ride.position.set(CAROUSEL.x, 0.32, CAROUSEL.z); ride.userData.mirror = 2; G.scene.add(ride);
 }
 
 // ---------- Folk inn og ut av dørene ----------
