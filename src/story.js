@@ -45,16 +45,17 @@ function handover() {
   G.hour = 23.75; G.lastHour = 23; G.save.seen.opening = 1; writeSave(); startCut(SCENES.byen, velkommen); // omvisningen kan hoppes over for seg selv
 }
 function velkommen() {
-  toast('Nådevik er åpen', 'Gjør hva du vil: kjør rundt, fisk, stek vafler, eller ta et oppdrag', 7000); push([[B, 'Er dere hjemme? Stikk innom kirken når det passer. Jeg har noe å fortelle.']], 1.5);
+  hint = null; push([[B, 'Er dere hjemme? Stikk innom kirken når det passer. Jeg har noe å fortelle.']], 3); // bare denne ene meldingen, så spilleren får se byen i fred
 }
-export function startStory() { queue = []; show = 0; hint = ''; readyVoices(); if (!G.save.seen.opening) startCut(SCENES.opening, handover); else { toast('Nådevik', 'Byen er din. Trykk på kartet for å se alt du kan finne på', 6500); } }
+export function startStory() { queue = []; show = 0; hint = ''; readyVoices(); if (!G.save.seen.opening) startCut(SCENES.opening, handover); }
 function push(list, delay = 4.5) { queue.push(...list); wait = delay; }
 function begun(i) { queue = []; show = 0; $('phone').classList.remove('on'); G.date = DAYS[i].date; }
 function finished(i, replay) { if (replay) return; const d = DAYS[i]; addBond(d.bond); push(d.msgs); }
 
 export function updateStory(dt) {
   const run = missionInfo().active, busy = !!run || G.talking || G.mission != null || !!G.hold || G.over; document.body.classList.toggle('telling', busy);
-  if (!busy) { const d = DAYS[G.save.mission], t = d ? `Når du vil: ${d.goal}` : ''; if (hint !== t) { hint = t; hintT = 14; objective(t); } else if (hintT > 0 && (hintT -= dt) <= 0) objective(''); } else hint = null; // et tips som går bort av seg selv
+  // Én tekst om gangen: først meldingene, så et kort tips som går bort av seg selv. Hele målet står under «Historien» i pausemenyen.
+  if (busy) hint = null; else if (show > 0 || queue.length) { if (hintT > 0) { hintT = 0; objective(''); } } else { const t = DAYS[G.save.mission] ? 'Rosa markør: neste oppdrag, når du vil' : ''; if (hint !== t) { hint = t; hintT = 6; objective(t); } else if (hintT > 0 && (hintT -= dt) <= 0) objective(''); }
   if (show > 0) { if ((show -= dt) <= 0) { $('phone').classList.remove('on'); wait = 0.8; } return; }
   if (busy || !queue.length || (wait -= dt) > 0) return;
   const [who, text] = queue.shift(); $('pfrom').textContent = `Melding fra ${who}`; $('ptext').textContent = text; $('phone').classList.add('on'); sfx('ui'); show = 6 + text.length * 0.07;

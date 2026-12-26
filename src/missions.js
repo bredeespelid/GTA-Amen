@@ -73,7 +73,7 @@ export const MISSIONS = [
   { name: 'Kallet', desc: 'Kjør Valfarten til Allmennkirken, og hør hva biskop Bodil vil.', sub: 'Sju ubesvarte anrop', kr: 500, pts: 50, at: PLACES.home, *play() {
     if (at(0)) { const own = G.cars.find((c) => c.ours && c.hp > 40 && dist(c, { x: -126, z: 68 }) < 60), v = own || car('valfart', -126, 68, Math.PI / 2, { color: 0x7a2f2a }); if (own) cleanup.push(() => { own.keep = null; own.left = 90; own.ours = false; });
     yield* say([L, 'Bodil har ringt sju ganger.'], [J, 'Sju? Det er jo et hellig tall.'], [L, 'Det er et irritert tall. Sett deg inn.']);
-    objective(`Sett deg i Valfart 240. ${G.touch ? 'Trykk på «Bil»' : 'Trykk F'}`); const m = mark(v, { r: 0 }); while (!G.car) { m.x = G.car ? 0 : v.x; m.z = v.z; yield; } unmark(m);
+    objective(`Sett deg i Valfart 240${G.touch ? '' : '. Trykk F'}`); const m = mark(v, { r: 0 }); while (!G.car) { m.x = G.car ? 0 : v.x; m.z = v.z; yield; } unmark(m);
     if (G.car !== v) yield* say([L, 'Det der er ikke bilen vår.'], [J, 'Herren sørger for.']); else yield* say([J, '740 000 på telleren. Hvor har du vært?'], [L, 'Her.'], [L, 'Følg den rosa linja. Og kjør pent, kirkevergene er strenge nå.']);
     yield* go({ x: -36, z: 3.5 }, 'Kjør til Allmennkirken', { r: 9, stop: true }); npc(LOOKS.bodil, bodilPos); yield* go(PLACES.church, 'Gå ut og snakk med biskop Bodil', { r: 3, foot: true });
     yield* cut(SCENES.kallet); } else npc(LOOKS.bodil, bodilPos);
