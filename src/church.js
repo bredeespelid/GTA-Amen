@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { G, dist, pick, writeSave } from './util.js';
 import { Geo, U } from './gfx.js';
-import { Form, tingmat, kakebod } from './ting.js';
+import { Form, tingmat, kakebod } from './utstyr.js';
 import { PLACES, addBoxCollider, groundH } from './world.js';
 import { makePerson, removePerson, randomLook, LOOKS } from './people.js';
 import { makeCar } from './cars.js';

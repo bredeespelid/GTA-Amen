@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, clamp, lerp, pick, rand, dist, writeSave } from './util.js';
 import { signTex, puff } from './gfx.js';
-import { ting, vaffelbod } from './ting.js';
+import { ting, vaffelbod } from './utstyr.js';
 import { addBoxCollider, groundH } from './world.js';
 import { makePerson, removePerson, randomLook, LOOKS, addPoints } from './people.js';
 import { bubble, big, toast } from './hud.js';

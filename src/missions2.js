@@ -14,7 +14,7 @@ import { cut, MONSEN } from './cutscene.js';
 import { SCENES, drums } from './scenes.js';
 import { HYMNS, LEVELS, startOrgan, organ } from './organ.js';
 import { MISSIONS, Fail, say, mark, unmark, go, wait, npc, car, key, setTime, setHour, onEnd, at, again, mem } from './missions.js';
-import { delform, stjerne, paraply, hoyball, stall, langbord, vaffelfat } from './ting.js';
+import { delform, stjerne, paraply, hoyball, stall, langbord, vaffelfat } from './utstyr.js';
 
 const J = 'Jonas', L = 'Lydia', B = 'Biskop Bodil', M = 'Magnus', N = 'Noa';
 const bodilPos = { x: -34, z: -13.6 }, NOA = { name: N, skin: 0xc98d62, hair: 0xe9e4da, beard: 0xe9e4da, shirt: 0x7a5a36, jacket: 0x2d5a4a, pants: 0x4a3a2a, lue: 0x1f3557, wide: 1.12 };

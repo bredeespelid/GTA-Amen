@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, clamp, wrap, dist, pick, writeSave } from './util.js';
 import { signTex, puff } from './gfx.js';
-import { Form, tingmat, fagverk } from './ting.js';
+import { Form, tingmat, fagverk } from './utstyr.js';
 import { roadPos, groundH, addBoxCollider } from './world.js';
 import { makeCar, removeCar } from './cars.js';
 import { enterCar } from './player.js';

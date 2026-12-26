@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { G, clamp } from './util.js';
 import { puff, U } from './gfx.js';
-import { ting, sted, bord, trebenk, PLANK } from './ting.js';
+import { ting, sted, bord, trebenk, PLANK } from './utstyr.js';
 import { PLACES, addBoxCollider } from './world.js';
 import { drawBox } from './people.js';
 

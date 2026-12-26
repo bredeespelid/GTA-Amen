@@ -10,7 +10,7 @@ import { puff, signTex } from './gfx.js';
 import { sfx } from './audio.js';
 import { part, sign } from './cutscene.js';
 import { rooms } from './interior.js';
-import { stjerne } from './ting.js';
+import { stjerne } from './utstyr.js';
 
 const PI = Math.PI, $ = (id) => document.getElementById(id), tex = {}, T = (key, ...a) => (tex[key] ||= signTex(...a));
 const winter = (l = randomLook()) => ({ ...l, robe: false, ruff: false, scarf: l.scarf || pick([0xc0392b, 0xe0a83a, 0x2fa39a, 0xf2efe6]), lue: l.lue || (Math.random() < 0.6 ? pick([0xc0392b, 0x1f3557, 0x2f6e4a]) : undefined) });

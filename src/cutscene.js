@@ -13,7 +13,7 @@ import { makeCar, bilKlar } from './cars.js';
 import { sfx, setStation, station } from './audio.js';
 import { here } from './rooms.js';
 import { speak, preload } from './voice.js';
-import { delform } from './ting.js';
+import { delform } from './utstyr.js';
 
 const $ = (id) => document.getElementById(id);
 export const NOA = { name: 'Noa', skin: 0xc98d62, hair: 0xe9e4da, beard: 0xe9e4da, shirt: 0x7a5a36, jacket: 0x2d5a4a, pants: 0x4a3a2a, lue: 0x1f3557, wide: 1.12 };

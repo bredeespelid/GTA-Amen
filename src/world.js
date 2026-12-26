@@ -6,7 +6,7 @@ import { makeWater } from './water.js';
 import { dressCity } from './winter.js';
 import * as F from './fasade.js';
 import * as N from './natur.js';
-import * as TI from './ting.js';
+import * as TI from './utstyr.js';
 
 // Byen: 8x8 kvartaler. Vei nummer i ligger på (i-4)*PITCH i begge retninger.
 // +x er øst, +z er sør.

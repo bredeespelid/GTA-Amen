@@ -11,7 +11,7 @@ import { sfx } from './audio.js';
 import { cut, MONSEN } from './cutscene.js';
 import { SCENES } from './scenes.js';
 import { DAYS } from './story.js';
-import { Form, salmebok } from './ting.js';
+import { Form, salmebok } from './utstyr.js';
 
 class Fail extends Error {}
 let run = null, cleanup = [], failWhy = null, beams = [], left = null, items = [], bookMesh;

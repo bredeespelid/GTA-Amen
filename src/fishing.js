@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { G, clamp, lerp, rand, pick, writeSave } from './util.js';
 import { I, tap } from './input.js';
 import { signTex, puff } from './gfx.js';
-import { Form, ting, sted, tingmat, fiskeplass, fisk, PLANK } from './ting.js';
+import { Form, ting, sted, tingmat, fiskeplass, fisk, PLANK } from './utstyr.js';
 import { groundH, PLACES, WATER } from './world.js';
 import { makePerson, removePerson, randomLook, addPoints } from './people.js';
 import { bubble, popup, toast } from './hud.js';

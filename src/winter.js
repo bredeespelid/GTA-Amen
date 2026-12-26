@@ -3,7 +3,7 @@
 // Torget er arena for flere oppdrag. Disse plassene skal stå fri: krybba (−54, 36), køen ved krybba (−44, 29–44), skyteplassen (−44, 61),
 // vaffelboden og køen dens (−26 til −18, 34–37), og gangen fra Torget til kirken. Biblioteket har kvartalet vest for kirken for seg selv.
 import { TAU } from './util.js';
-import * as T from './ting.js';
+import * as T from './utstyr.js';
 
 // Trikkens løype: en ring rundt de fire sentrumskvartalene, i innerste kjørefelt, med klokka sett ovenfra.
 const E = 68.6, RAD = 7; export const TRAM = [];

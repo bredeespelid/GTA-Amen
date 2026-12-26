@@ -8,7 +8,7 @@ import { makePerson, removePerson, adopt } from './people.js';
 import { sfx } from './audio.js';
 import { tramAt, STOPS, TRAM_LEN, FLAGS, CAROUSEL } from './winter.js';
 import { water } from './water.js';
-import * as T2 from './ting.js';
+import * as T2 from './utstyr.js';
 
 let glowMat, bodyMat, glassMat, Q = null; const mesh = (g, m, s = true) => { const q = new THREE.Mesh(g.build ? g.build() : g, m); q.castShadow = s; q.receiveShadow = s; return q; };
 
