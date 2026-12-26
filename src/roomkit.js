@@ -3,7 +3,7 @@ import { G, clamp, rng } from './util.js';
 import { canvasTex } from './gfx.js';
 import { addBoxCollider } from './world.js';
 import { U, quality } from './shade.js';
-import { Form, flate, I, initInne, inneNiva, settKart, skyggekart, speil } from './inne.js';
+import { Form, flate, I, initInne, inneNiva, settKart, skyggekart, speil, uteMaterial } from './inne.js';
 import { utstyr } from './ting.js';
 import { vareark, SETT, formen, farge, rute, rygg, omslag } from './vare.js';
 
@@ -60,13 +60,8 @@ const mix = (a, b, t) => { const s = (n) => Math.round(((a >> n) & 255) * (1 - t
 const med = (n, e, rest = {}) => { const f = [...flate(n)]; f.e = Math.round(e); return Object.assign(f, rest); }; // overflate med eget tall, for eksempel størrelsen på flisene
 const HEKT = [1, -1, -1, 1]; // fra plass i rommet til plass langs veggen
 
-export function buildRoom(r, S) {
-  const { W, D, H, x: X } = r, g = new Form(quality().lv ? 30000 : 16000), R = rng(S.seed || r.x), signs = [], hull = [[], [], [], []], lys = [], fin = g.fin, wall = S.wall, fl = S.floor, tint = 0xffffff;
-  const raa = (lager) => ({ box: (...a) => { lager(); g.box(...a); }, cyl: (...a) => { lager(); g.cyl(...a); }, quad: (...a) => { lager(); g.quad(...a); }, tri: (...a) => { lager(); g.tri(...a); }, f: g });
-  const k = { g: raa(() => { g.sett(0, 0); g.f = null; g.lys = false; }), n: raa(() => { g.sett(0, 0); g.f = flate('glod'); g.lys = true; }), W, D, H, r, R, fin, mix, med };
-  // Lamper som lyser i rommet: midten, halve størrelsen, vekt og farge
-  k.lys = (x, y, z, w = 0, d = 0, vekt = 1, c = 0xffffff, o = {}) => lys.push({ x, y, z, w: w / 2, d: d / 2, vekt, c, ...o });
-  // En lokal arbeidsflate på (x, z) som vender mot f. a er bortover, y opp og b utover.
+// Lager at() for en Form. En lokal arbeidsflate på (x, z) vender mot f: a er bortover, y opp og b utover.
+function arbeidsflate(g, { X = 0, signs = [], r = null }) {
   const at = (x, z, f = 0) => {
     const o = { F: null, f }, vink = (f * PI) / 2, p = (a, b) => { const q = turn(f, a, b); return [x + q[0], z + q[1]]; }, inn = (F, l) => { g.sett(x, z, vink); g.f = F; g.lys = l; };
     const gjor = (navn, F, l) => (a, y, b, ...rest) => { inn(F ?? o.F, l); g[navn](a, y, b, ...rest); return o; }, G0 = flate('glod');
@@ -75,7 +70,7 @@ export function buildRoom(r, S) {
     o.cyl = (a, y, b, r0, r1, h, c, seg = 10) => { inn(o.F, false); g.cyl(a, y, b, r0, r1, h, seg, c); return o; }; o.bulb = (a, y, b, r0, r1, h, c, seg = 8) => { inn(G0, true); g.cyl(a, y, b, r0, r1, h, seg, c); return o; };
     o.ball = (a, y, b, s, c, sy = 1, n = 0) => { inn(o.F, false); g.ball(a, y, b, s, c, sy, n); return o; }; o.pute = (a, y, b, w, h, d, c, e) => { inn(o.F || flate('stoff'), false); g.pute(a, y, b, w, h, d, c, e); return o; };
     o.drei = (a, y, b, P, c, seg, e) => { inn(o.F, false); g.drei(a, y, b, P, c, seg, e); return o; }; o.lysdrei = (a, y, b, P, c, seg) => { inn(G0, true); g.drei(a, y, b, P, c, seg, { lett: true }); return o; };
-    o.ror = (P, r0, c, seg, rundt) => { inn(o.F, false); g.ror(P, r0, c, seg, rundt); return o; }; o.nett = (P, nu, nv, c, e) => { inn(o.F, false); g.nett(P, nu, nv, c, e); return o; }; o.flat = (A, B, C, E, c, uv) => { inn(o.F, false); g.quad(A, B, C, E, c, uv); return o; };
+    o.ror = (P, r0, c, seg, rundt) => { inn(o.F, false); g.ror(P, r0, c, seg, rundt); return o; }; o.nett = (P, nu, nv, c, e) => { inn(o.F, false); g.nett(P, nu, nv, c, e); return o; }; o.flat = (A, B, C, E, c, uv) => { inn(o.F, false); g.quad(A, B, C, E, c, uv); return o; }; o.tri = (A, B, C, c) => { inn(o.F, false); g.tri(A, B, C, c); return o; };
     o.skra = (a, b, v, fn) => { const q = p(a, b), F = o.F, ny = at(q[0], q[1], 0); ny.F = F; const s = g.sett; g.sett = function (X0, Z0, A) { return s.call(this, X0, Z0, A + vink + v); }; fn(ny); g.sett = s; return o; }; // en ting satt på skrå
     o.shadow = () => o; // skyggene regnes ut av formene, se skyggekart() i inne.js
     o.block = (a, b, w, d, h) => { const q = p(a, b); addBoxCollider(X + q[0], q[1], f % 2 ? d : w, f % 2 ? w : d, h); return o; };
@@ -87,6 +82,22 @@ export function buildRoom(r, S) {
     o.seat = (a, b, tag = '') => { const q = p(a, b); r.seatList.push({ x: X + q[0], z: q[1], h: (f * PI) / 2, tag }); return o; };
     return o;
   };
+  return at;
+}
+// Løse ting utenfor rommene, bygget med det samme settet: ting3d((o, k) => k.gitar(o, 0, 0, 0)) gir ett nett. nokkel: gjenbruk formen neste gang.
+const former = new Map();
+export function ting3d(fn, nokkel) {
+  let geo = nokkel && former.get(nokkel); if (!geo) { const g = new Form(3000), at = arbeidsflate(g, {}), k = { g, at, on: at, R: rng(7), fin: g.fin, mix, med, lys() {}, H: 4 }; g.spor = () => {}; utstyr(k); fn(at(0, 0), k); geo = g.build(); geo.computeBoundingSphere(); if (nokkel) former.set(nokkel, geo); }
+  const m = new THREE.Mesh(geo, uteMaterial()); m.castShadow = m.receiveShadow = true; return m;
+}
+
+export function buildRoom(r, S) {
+  const { W, D, H, x: X } = r, g = new Form(quality().lv ? 30000 : 16000), R = rng(S.seed || r.x), signs = [], hull = [[], [], [], []], lys = [], fin = g.fin, wall = S.wall, fl = S.floor, tint = 0xffffff;
+  const raa = (lager) => ({ box: (...a) => { lager(); g.box(...a); }, cyl: (...a) => { lager(); g.cyl(...a); }, quad: (...a) => { lager(); g.quad(...a); }, tri: (...a) => { lager(); g.tri(...a); }, f: g });
+  const k = { g: raa(() => { g.sett(0, 0); g.f = null; g.lys = false; }), n: raa(() => { g.sett(0, 0); g.f = flate('glod'); g.lys = true; }), W, D, H, r, R, fin, mix, med };
+  // Lamper som lyser i rommet: midten, halve størrelsen, vekt og farge
+  k.lys = (x, y, z, w = 0, d = 0, vekt = 1, c = 0xffffff, o = {}) => lys.push({ x, y, z, w: w / 2, d: d / 2, vekt, c, ...o });
+  const at = arbeidsflate(g, { X, signs, r });
   const on = (f, u = 0) => at(...(f === 0 ? [u, -D / 2] : f === 1 ? [-W / 2, u] : f === 2 ? [u, D / 2] : [W / 2, u]), f);
   k.at = at; k.on = on; k.solid = (x, z, w, d, h, c, y) => at(x, z).solid(0, 0, w, d, h, c, y);
   k.point = (x, z, label, fn, rad = 1.6, menu = false) => r.pointList.push({ x: X + x, z, r: rad, label, fn, menu });

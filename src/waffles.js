@@ -1,7 +1,8 @@
 // Vaffelrush på Torget: legg riktig pålegg på vaffelen før kunden går lei.
 import * as THREE from 'three';
 import { G, clamp, lerp, pick, rand, dist, writeSave } from './util.js';
-import { Geo, signTex, puff } from './gfx.js';
+import { signTex, puff } from './gfx.js';
+import { ting3d } from './roomkit.js';
 import { addBoxCollider, groundH } from './world.js';
 import { makePerson, removePerson, randomLook, LOOKS, addPoints } from './people.js';
 import { bubble, big, toast } from './hud.js';
@@ -49,10 +50,23 @@ export function drawWaffle(cv, tops, mystery) {
 
 // ---------- Boden ----------
 export function initStall() {
-  const g = new Geo(), y = 0.15; g.box(X, y, Z, 0.9, 1.05, 4.6, 0x8a5a36); g.box(X, y + 1.05, Z, 1.1, 0.07, 4.8, 0xfff2d8); for (let i = 0; i < 6; i++) g.box(X - 0.46, y + 0.1, Z - 1.9 + i * 0.76, 0.03, 0.85, 0.38, i % 2 ? 0xffc04d : 0xd8336f);
-  for (const a of [-0.45, 2.3]) for (const b of [-2.3, 2.3]) g.box(X + a, y, Z + b, 0.1, 2.75, 0.1, 0xffffff); g.gable(X + 0.9, y + 2.75, Z, 5, 0.9, 3.3, 0xd8336f, 'z', 0xd8336f, 0.25);
-  g.box(X + 0.1, y + 1.12, Z - 1.6, 0.6, 0.16, 0.6, 0x2a2c30); g.box(X + 0.1, y + 1.28, Z - 1.6, 0.56, 0.05, 0.56, 0xd99a3f); g.cyl(X + 0.1, y + 1.12, Z - 0.75, 0.13, 0.13, 0.28, 10, 0xc4122f); g.box(X + 0.1, y + 1.12, Z - 0.3, 0.3, 0.18, 0.22, 0x7d4218); g.cyl(X + 0.1, y + 1.12, Z + 1.35, 0.15, 0.15, 0.22, 10, 0xf6f6ff); g.box(X + 0.1, y + 1.12, Z + 1.75, 0.3, 0.12, 0.2, 0xffd93b); g.cyl(X + 0.1, y + 1.12, Z + 2.05, 0.1, 0.1, 0.24, 8, 0xffffff);
-  G.scene.add(g.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }))); const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.8), new THREE.MeshBasicMaterial({ map: signTex('VAFFELRUSH', '', '#241637', '#ffe08a', 1024, 178) })); sign.rotation.y = -Math.PI / 2; sign.position.set(X - 0.56, y + 2.62, Z); G.scene.add(sign);
+  const y = 0.15, bod = ting3d((o, k) => { // o: a langs disken mot −z, b ut mot kundene er −x
+    o = k.at(0, 0, 3); const { mix } = k, tre = 0x8a5a36;
+    o.m('gtre').box(0, 0, 0, 4.6, 0.08, 0.86, mix(tre, 0, 0.45)).box(0, 0.08, 0, 4.56, 0.97, 0.82, tre); for (let i = 0; i < 12; i++) o.m('gtre').box((i - 5.5) * 0.375, 0.12, 0.42, 0.355, 0.88, 0.035, i % 2 ? 0xffc04d : 0xd8336f); o.box(0, 0.1, 0.44, 4.62, 0.09, 0.05, 0xfff2d8).box(0, 0.94, 0.44, 4.62, 0.1, 0.05, 0xfff2d8).m('tre').box(0, 1.05, 0, 4.8, 0.07, 1.1, 0xf0dcb4);
+    for (const a of [-2.3, 2.3]) { for (const b of [0.45, -2.3]) o.m('gtre').box(a, 0, b, 0.1, 2.75, 0.1, 0xfff6e8).box(a, 0, b, 0.15, 0.12, 0.15, 0xd8336f); o.box(a, 2.68, -0.92, 0.09, 0.1, 2.9, 0xfff6e8); } for (const b of [0.45, -2.3]) o.box(0, 2.68, b, 4.7, 0.1, 0.09, 0xfff6e8);
+    // Stripete duk på taket, med bølgekant
+    for (const s of [-1, 1]) for (let i = 0; i < 10; i++) { const a0 = -2.62 + i * 0.524, c = i % 2 ? 0xfff2e4 : 0xd8336f, R0 = (a, v) => [a, 3.65 - v * 0.9 - Math.sin(v * Math.PI) * 0.05, -0.92 + s * v * 1.75]; o.m('stoff').nett((u, v) => R0(a0 + u * 0.524, v), 2, 5, c, { snu: s > 0 }).nett((u, v) => { const q = R0(a0 + u * 0.524, v); q[1] -= 0.012; return q; }, 2, 5, mix(c, 0, 0.25), { snu: s < 0 }); for (const e of [0, 1]) o.nett((u, v) => { const q = R0(a0 + u * 0.524, 1); return [q[0], q[1] - v * (0.12 + 0.13 * Math.sin(u * Math.PI)), q[2] + s * e * 0.006]; }, 6, 1, e ? c : mix(c, 0, 0.25), { snu: (s > 0) === (e > 0) }); }
+    for (const a of [-2.6, 2.6]) for (const e of [-1, 1]) o.nett((u, v) => [a + e * 0.004, 2.75 + (0.9 - Math.abs(u - 0.5) * 1.8) * v, -0.92 + (u - 0.5) * 3.5], 8, 1, 0xd8336f, { snu: e * 1 > 0 }); o.m('gtre').box(0, 3.62, -0.92, 5.3, 0.06, 0.08, 0xfff6e8);
+    k.lenke(o, 23, (i) => [-2.3 + i * 0.21, 2.62 - Math.abs(Math.sin((i / 22) * Math.PI * 3)) * 0.16, 0.53], [0xffd166, 0xff7ab0, 0x7cd8ff, 0x9df58a]);
+    // Disken: to jern, vafler på fat, og pålegget
+    const t = 1.12; k.vaffeljern(o, 1.85, t, 0.0); k.vaffeljern(o, 1.38, t, -0.05); o.m('porselen').drei(0.95, t, 0.1, [[0.1, 0], [0.17, 0.02], [0.175, 0.026], [0, 0.018]], 0xf6f4ee, 22, { lett: 1 }); for (let i = 0; i < 5; i++) o.skra(0.95, 0.1, i * 0.7, (q) => { for (let h = 0; h < 5; h++) { const v = h * 1.2566; q.m('kake').pute(Math.sin(v) * 0.075, t + 0.02 + i * 0.018, Math.cos(v) * 0.075, 0.1, 0.02, 0.1, i % 2 ? 0xdc9d42 : 0xcf8e36, { m: 3, n: 3 }); } });
+    const glass = (a, c, r = 0.075) => o.m('glass').drei(a, t, 0.05, [[r * 0.9, 0], [r, 0.02], [r, 0.15], [r * 0.85, 0.18], [r * 0.86, 0.2]], c, 18).m('stoff').drei(a, t + 0.195, 0.05, [[r * 1.15, -0.02], [r * 0.95, 0.012], [0, 0.02]], 0xf6f0e0, 18, { lett: 1 }).m('papir').box(a, t + 0.05, 0.05 + r, 0.08, 0.06, 0.004, 0xfff6e0);
+    glass(0.62, 0xb01028); glass(0.44, 0xb01028); o.m('tre').box(0.12, t, 0.02, 0.36, 0.02, 0.24, 0xc49a64).m('kake').box(0.08, t + 0.02, 0.02, 0.2, 0.12, 0.13, 0x8a4c1e).m('metall').skra(0.25, 0.06, 0.4, (q) => q.box(0, t + 0.022, 0, 0.04, 0.008, 0.16, 0xc8ccd0)).m('tre').drei(0.27, t + 0.02, 0.13, [[0.012, 0], [0.012, 0.09]], 0x4a2f1c, 8);
+    o.m('porselen').drei(-1.35, t, 0.04, [[0.09, 0], [0.13, 0.05], [0.155, 0.13], [0.16, 0.15], [0.148, 0.15], [0.135, 0.11]], 0xdfe8f4, 22).m('malt').drei(-1.35, t + 0.105, 0.04, [[0.138, 0], [0.09, 0.03], [0.05, 0.05], [0.012, 0.085], [0, 0.09]], 0xffffff, 18, { lett: 1 }).m('krom').ror([[-1.29, t + 0.12, 0.06], [-1.2, t + 0.24, 0.1]], 0.007, 0xd0d4d8, 6); o.m('porselen').box(-1.75, t, 0.04, 0.3, 0.018, 0.18, 0xf6f4ee).m('plast').box(-1.75, t + 0.018, 0.04, 0.22, 0.07, 0.11, 0xffd94a, { r: 0.012 }); o.m('porselen').drei(-2.05, t, 0.04, [[0.07, 0], [0.085, 0.05], [0.08, 0.12], [0.06, 0.15]], 0xf6f4ee, 16).m('krom').drei(-2.05, t + 0.15, 0.04, [[0.062, 0], [0.05, 0.03], [0, 0.04]], 0xc8ccd0, 14, { lett: 1 });
+    for (let i = 0; i < 6; i++) o.m('papir').drei(-0.45, t + i * 0.012, 0.05, [[0.09, 0], [0.12, 0.012]], i % 2 ? 0xffffff : 0xf0e8d8, 18, { lett: 1 }); for (let i = 0; i < 5; i++) o.m('papir').drei(-0.82, t + i * 0.03, 0.05, [[0.032, 0], [0.043, 0.09]], 0xd8336f, 14);
+    o.m('lakk').box(1.6, 0, -1.95, 0.9, 1.7, 0.6, 0xf0f0ec).m('krom').box(1.24, 0.9, -1.64, 0.03, 0.5, 0.03, 0xc8ccd0); for (let i = 0; i < 3; i++) o.m('gtre').box(-1.5, i * 0.3, -1.9, 0.7, 0.28, 0.5, [0xb08450, 0x9a7040, 0xc49a64][i]);
+  }); bod.position.set(X, y, Z); G.scene.add(bod);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.8), new THREE.MeshBasicMaterial({ map: signTex('VAFFELRUSH', '', '#241637', '#ffe08a', 1024, 178) })); sign.rotation.y = -Math.PI / 2; sign.position.set(X - 0.62, y + 3.02, Z); G.scene.add(sign);
   addBoxCollider(X, Z, 1, 4.7, 1.25);
   waffle.spot = addSpot({ x: X - 2.4, z: Z, r: 2.2, up: 4.6, icon: '🧇', color: '#d98a1f', name: 'Vaffelrush', ask: 'Ta en vakt i vaffelboden', open });
   TOPPINGS.forEach(([n], k) => { const b = document.createElement('button'), c = document.createElement('canvas'), i = document.createElement('i'), s = document.createElement('span'); c.width = c.height = 72; topping(c.getContext('2d'), k, 36, 36, 32); i.textContent = k + 1; s.textContent = n; b.append(c, s, i); b.onpointerdown = (e) => { e.preventDefault(); toggle(k); }; $('stops').append(b); });
