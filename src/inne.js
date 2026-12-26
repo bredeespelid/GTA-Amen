@@ -6,7 +6,7 @@ import { U, SKY_U, quality } from './shade.js';
 
 // ---------- Overflater ----------
 // Tallet er plassen i shaderen. Rekkefølgen etter navnet: nummer, ruhet, metall.
-const FLATE = { malt: [0, 0.55, 0], lakk: [0, 0.22, 0], plast: [0, 0.38, 0], papir: [0, 0.9, 0], porselen: [0, 0.12, 0], glass: [0, 0.05, 0], metall: [0, 0.34, 1], krom: [0, 0.12, 1], gull: [0, 0.26, 1], jern: [0, 0.6, 1],
+const FLATE = { malt: [0, 0.55, 0], lakk: [0, 0.22, 0], plast: [0, 0.38, 0], papir: [0, 0.9, 0], porselen: [0, 0.12, 0], glass: [0, 0.05, 0], metall: [0, 0.34, 1], krom: [0, 0.12, 1], gull: [0, 0.32, 0.72], jern: [0, 0.6, 1],
   tre: [1, 0.42, 0], matt: [1, 0.7, 0], stoff: [2, 0.95, 0], teppe: [3, 0.98, 0], puss: [4, 0.92, 0], skinn: [5, 0.42, 0], stein: [6, 0.85, 0], tapet: [7, 0.85, 0], gtre: [8, 0.75, 0], marmor: [9, 0.2, 0], gulv: [10, 0.36, 0], parkett: [11, 0.3, 0], ull: [12, 0.98, 0],
   panel: [13, 0.4, 0], perle: [14, 0.45, 0], logg: [15, 0.7, 0], flis: [16, 0.24, 0], himling: [17, 0.95, 0], glod: [18, 1, 0], rute: [19, 0.1, 0], glassmaleri: [20, 0.3, 0], skilt: [21, 0.6, 0], vare: [22, 0.45, 0], vann: [23, 0.03, 0], lov: [24, 0.5, 0], bord: [25, 0.6, 0], kake: [26, 0.8, 0], disko: [27, 0.15, 0] };
 export const flate = (n) => FLATE[n];
@@ -95,7 +95,9 @@ export class Form {
     seg = this.runde(Array.isArray(r) ? r[0] : r, seg); this.velg(col, 1); const n = P.length, k = this.k, d = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(); let p = null;
     for (let i = 0; i < n; i++) { const A = P[lukket ? (i + n - 1) % n : Math.max(0, i - 1)], B = P[lukket ? (i + 1) % n : Math.min(n - 1, i + 1)], R = Array.isArray(r) ? r[Math.min(i, r.length - 1)] : r; d.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize(); a.copy(p || (Math.abs(d.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0))); a.addScaledVector(d, -a.dot(d)).normalize(); p = a.clone(); b.crossVectors(d, a);
       for (let s = 0; s <= seg; s++) { const q = (s / seg) * Math.PI * 2, S = Math.sin(q), C = Math.cos(q), X = a.x * C + b.x * S, Y = a.y * C + b.y * S, Z = a.z * C + b.z * S; this.v(P[i][0] + X * R, P[i][1] + Y * R, P[i][2] + Z * R, X, Y, Z, col, s / seg, i); } }
-    const m = lukket ? n : n - 1; for (let i = 0; i < m; i++) for (let s = 0; s < seg; s++) { const A = k + i * (seg + 1) + s, B = k + ((i + 1) % n) * (seg + 1) + s; this.fir(A, A + 1, B + 1, B); } return this;
+    const m = lukket ? n : n - 1; for (let i = 0; i < m; i++) for (let s = 0; s < seg; s++) { const A = k + i * (seg + 1) + s, B = k + ((i + 1) % n) * (seg + 1) + s; this.fir(A, A + 1, B + 1, B); }
+    if (!lukket && !Array.isArray(r) && r >= 0.012) for (const e of [0, n - 1]) { const A = P[e], B = P[e ? e - 1 : 1], q = [A[0] - B[0], A[1] - B[1], A[2] - B[2]], c = this.v(...A, ...q, col), i0 = this.k; for (let s = 0; s <= seg; s++) { const j = k + e * (seg + 1) + s, x0 = this.p[j * 3] - this.x, z0 = this.p[j * 3 + 2] - this.z; this.v(x0 * this.C - z0 * this.S, this.p[j * 3 + 1], x0 * this.S + z0 * this.C, ...q, col); } for (let s = 0; s < seg; s++) e ? this.tr(c, i0 + s, i0 + s + 1) : this.tr(c, i0 + s + 1, i0 + s); }
+    return this;
   }
   // Flate av et rutenett: P(u, v) gir punktet for u og v fra 0 til 1
   nett(P, nu, nv, col, o = {}) {
