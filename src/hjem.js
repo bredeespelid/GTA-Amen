@@ -1,4 +1,4 @@
-// Fredheim: huset Jonas og Lydia kan kjøpe, og garasjen der bilene deres står. Kjøpet og bilene styres av garage.js.
+// Fredheim: huset Jonas og Lydia kan flytte inn i, og garasjen der bilene deres står. Innflytting og bilene styres av garage.js.
 import { G } from './util.js';
 import { addBoxCollider } from './world.js';
 import { ROOMS, nap, here } from './rooms.js';

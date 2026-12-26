@@ -34,7 +34,7 @@ Gå rett mot en dør for å gå inn, og ut igjen på samme måte. Hver butikk, h
 
 **Fikenbladet** (F på kartet, rett nord for bilbutikken) selger klær, hodeplagg og tilbehør til Jonas og Lydia. Klærne blir med inn i filmscenene, og alt dere eier ligger i skapet hjemme. **Damaskus Bil** (D på kartet, vest for Kollektivet) selger ni biler. Kjør inn på det gule feltet for å bygge om en egen bil: lakk, felger, striper, vinge, tak, understellslys, motor, nitrotank, dekk og horn. Egne biler står utenfor Kollektivet, og nøklene henger inne.
 
-**Fredheim** (🏡 på kartet, rett vest for Damaskus Bil) er huset Jonas og Lydia kan kjøpe for 4 000 kr. Det har peis, senger, klesskap og en garasje til ti biler. Kjør inn foran portene for å sette fra dere bilen, og gå bort til en bil inne for å kjøre ut, reparere eller bygge om. Egne biler forsvinner aldri: de står der dere forlot dem (🚗 på kartet), og havner de i vannet eller blir forlatt som vrak, taues de hjem. Skader følger bilen til den blir reparert, i garasjen, i verkstedet, på Sirkel Nåde eller med et Halleluja.
+**Fredheim** (🏡 på kartet, rett vest for Damaskus Bil) er huset Jonas og Lydia kan flytte inn i, helt gratis. Det har peis, senger, klesskap og en garasje til ti biler. Kjør inn foran portene for å sette fra dere bilen, og gå bort til en bil inne for å kjøre ut, reparere eller bygge om. Egne biler forsvinner aldri: de står der dere forlot dem (🚗 på kartet), og havner de i vannet eller blir forlatt som vrak, taues de hjem. Skader følger bilen til den blir reparert, i garasjen, i verkstedet, på Sirkel Nåde eller med et Halleluja.
 
 ## Musikk
 

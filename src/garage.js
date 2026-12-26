@@ -1,9 +1,9 @@
 // Damaskus Bil: kjøp egne biler, bygg dem om i verkstedet og hent dem fram. Bilene ligger i G.save.garage.
-// Fredheim: huset man kan kjøpe (G.save.hus). Da står bilene i garasjen der, ellers utenfor Kollektivet.
+// Fredheim: huset de kan flytte inn i, gratis (G.save.hus). Da står bilene i garasjen der, ellers utenfor Kollektivet.
 // En egen bil forsvinner aldri: havner den i vannet eller blir forlatt som vrak, blir den tauet hjem, og kan repareres.
 import { G, writeSave } from './util.js';
 import { TYPES, makeCar, removeCar, setMod, showCar, unshow } from './cars.js';
-import { addSpot, fade, nok, offer } from './side.js';
+import { addSpot, fade, nok } from './side.js';
 import { openSalon, redraw } from './salon.js';
 import { enterCar, leaveCar } from './player.js';
 import { popup, toast } from './hud.js';
@@ -11,7 +11,7 @@ import { sfx, hornTune } from './audio.js';
 
 export const SALE = [['valfart', 700, 'Rust er bare bilens skriftemål'], ['bobla', 900, 'Liten, rund og alltid glad'], ['frelsevogn', 1200, 'Plass til hele bandet'], ['noah', 2600, 'Flyter ikke, men prøver'], ['testament', 2900, 'Stille som en bønn'], ['apostel', 3600, 'V8 med tolv disipler under panseret'], ['lam', 6500, 'Saktmodig navn. Usaktmodig bil.'], ['kalv', 7800, 'Gull. Moses er skuffet.'], ['seraf', 9900, 'Seks vinger, null bagasjerom']];
 const HOME = [[-105, 68], [-98, 68], [-91, 68], [-84, 68], [-112, 68], [-119, 68]], LOT = [-187, 51]; // plassene utenfor Kollektivet, og henteplassen ved butikken
-export const HUS = 4000, BAAS = [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5].map((x) => [x, -6.4, 0]).concat([-12.5, -7.4, 7.4, 12.5].map((x) => [x, 4.9, Math.PI])); // prisen på Fredheim, og de ti båsene i garasjen
+export const BAAS = [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5].map((x) => [x, -6.4, 0]).concat([-12.5, -7.4, 7.4, 12.5].map((x) => [x, 4.9, Math.PI])); // de ti båsene i garasjen
 const PORT = { x: -240.4, z: 57.2 }, UT = [[-240.4, 63.2], [-245.8, 63.2], [-235, 63.2]]; // foran portene, og der bilene kjøres ut
 const plasser = () => (G.save.hus ? (G.save.lamgitt ? 10 : 9) : 5); // én bås holdes av til gaven fra Magnus
 const PAINT = [['Kirkehvit', 0xf4f2ec, 'blank', 60], ['Sort får', 0x15161a, 'blank', 60], ['Pinserød', 0xc01822, 'blank', 80], ['Fjordblå', 0x1f5fa8, 'blank', 80], ['Edens grønne', 0x2f7a45, 'blank', 80], ['Vaffelgul', 0xf2b32e, 'blank', 80], ['Rosa nåde', 0xff5db1, 'blank', 120], ['Dåpsblå metallic', 0x4aa8d8, 'metallic', 180], ['Vinrød metallic', 0x7a1230, 'metallic', 180], ['Sølv, 30 av dem', 0xb8bec6, 'metallic', 180], ['Askeonsdag, matt', 0x3a3c42, 'matt', 260], ['Olivenberg, matt', 0x5a6238, 'matt', 260], ['Bispelilla perle', 0x7a3ad0, 'perle', 340], ['Nordlys perle', 0x20c8a0, 'perle', 340], ['Krom', 0xe8ecf2, 'krom', 700], ['Gullkalvgull', 0xffc030, 'krom', 1200]];
@@ -27,7 +27,7 @@ function park(o, x, z, h) { // setter en egen bil på plass, og rydder unna det 
   if (!c || c.gone) { c = makeCar(o.type, x, z, h, { mod: o, color: o.paint, keep }); c.mine = o; } else Object.assign(c, { x, z, h, y: 0.2, vx: 0, vz: 0, vy: 0, yaw: 0, f: 0, pitch: 0, roll: 0, driver: null }); c.keep = keep; c.hp = o.hp ?? 100; c.told = c.hp <= 0; return c;
 }
 const hjemme = (o) => { const c = live(o); if (G.save.hus) { if (c) { if (G.car === c) leaveCar(true); removeCar(c, true); } stall(); } else park(o, ...HOME[Math.max(0, garage().indexOf(o))], Math.PI / 2); };
-export function spawnGarage() { for (const c of [...G.cars]) if (c.mine && !garage().includes(c.mine)) removeCar(c, true); G.fredheim?.(!!G.save.hus); if (!G.save.hus) garage().forEach((o, i) => { if (!live(o)) park(o, ...HOME[i], Math.PI / 2); }); }
+export function spawnGarage() { if (G.save.hus === 1) { G.save.hus = 2; G.save.kr += 4000; popup('Fredheim er blitt gratis: +4 000 kr tilbake', '#9dffb0'); } for (const c of [...G.cars]) if (c.mine && !garage().includes(c.mine)) removeCar(c, true); G.fredheim?.(!!G.save.hus); if (!G.save.hus) garage().forEach((o, i) => { if (!live(o)) park(o, ...HOME[i], Math.PI / 2); }); }
 // Gaven fra Magnus etter oppdrag 6 er en egen bil som alle andre.
 export function gave() { if (!G.save.unlocked || G.save.lamgitt) return; G.save.lamgitt = 1; const o = { type: 'lam', paint: TYPES.lam.cols[0], own: {} }; garage().push(o); park(o, ...HOME[4], Math.PI / 2); }
 G.berg = (c, hvorfor) => { // bergingsbilen henter en egen bil
@@ -46,10 +46,9 @@ const fiksValg = (o, hj, navn) => { const t = tilstand(o); return { label: navn 
 export const carMenu = (shop) => { const L = garage(); return L.length ? L.map((o, i) => ({ label: TYPES[o.type].name, sub: shop ? 'kjør fram' : 'sett utenfor', fn: () => { park(o, ...(shop ? [LOT[0] - (i % 5) * 5, LOT[1] + (i > 4 ? 9 : 0)] : HOME[i % 6]), shop ? 0 : Math.PI / 2); sfx('door'); popup(shop ? 'Bilen står klar utenfor' : 'Bilen står utenfor Kollektivet', '#9dffb0'); } })).concat(shop ? [] : L.filter((o) => tilstand(o) < 100).map((o) => fiksValg(o, true, true))) : [{ label: 'Ingen egne biler ennå', sub: 'Damaskus Bil selger', off: true }]; };
 
 // ---------- Fredheim ----------
-G.kjopHus = () => {
-  if (G.save.hus) return; const m = HUS - G.save.kr; if (m > 0) { toast(`Fredheim koster ${nok(HUS)}`, `Dere mangler ${nok(m)}. Bibelhistorier, vaffelboden og løpene gir penger.`, 5200); sfx('fail'); return; }
-  offer({ name: 'Fredheim', sub: 'Eget hus med garasje', desc: 'Peis, to senger og plass til ti biler. Bilene dere eier, flyttes rett inn i garasjen.', reward: `Pris: ${nok(HUS)}`, yes: () => {
-    G.resume(); if (G.save.hus || G.save.kr < HUS) return; G.save.kr -= HUS; G.save.hus = 1; for (const o of garage()) { const c = live(o); if (c) o.hp = Math.max(0, Math.round(c.hp)); if (c && G.car !== c) removeCar(c, true); } G.fredheim?.(true); sfx('hallelujah'); toast('Velkommen hjem til Fredheim', 'Døra er åpen, og bilene står i garasjen.', 5200); writeSave(); } });
+G.flyttInn = () => { // huset er gratis: ett trykk, så bor de der
+  if (G.save.hus) return; G.save.hus = 2; for (const o of garage()) { const c = live(o); if (c) o.hp = Math.max(0, Math.round(c.hp)); if (c && G.car !== c) removeCar(c, true); }
+  G.fredheim?.(true); sfx('hallelujah'); toast('Velkommen hjem til Fredheim', 'Døra er åpen, og bilene deres står i garasjen.', 5200); writeSave();
 };
 let inne = []; const garasjen = () => G.inside?.id === 'garasje';
 export function stall() { // bilene som står i garasjen. En tom bås er bare gulv
@@ -63,7 +62,7 @@ function kjorUt(o) {
 }
 function kjorInn(c) { const o = c.mine; leaveCar(true); o.hp = Math.max(0, Math.round(c.hp)); removeCar(c, true); G.enterRoom('garasje'); sfx('door'); writeSave(); }
 const portMeny = () => {
-  if (!G.save.hus) return [{ label: 'Kjøp Fredheim', sub: nok(HUS), fn: G.kjopHus }]; const c = G.car; if (!c) return [{ label: 'Gå inn i garasjen', sub: `${garage().length} av 10 plasser`, fn: () => G.enterRoom('garasje') }];
+  if (!G.save.hus) return [{ label: 'Flytt inn', sub: 'gratis', fn: G.flyttInn }]; const c = G.car; if (!c) return [{ label: 'Gå inn i garasjen', sub: `${garage().length} av 10 plasser`, fn: () => G.enterRoom('garasje') }];
   return c.mine ? [{ label: 'Kjør inn', sub: TYPES[c.type].name, fn: () => kjorInn(c) }] : [{ label: 'Bare egne biler', sub: 'Denne må tilbake til noen', off: true }];
 };
 

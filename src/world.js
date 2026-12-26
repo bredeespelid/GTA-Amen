@@ -285,7 +285,7 @@ export function buildWorld() {
   const wreath = (x, y, z, s) => kranser.push({ x, y, z: z + s * 0.02, r: s > 0 ? 0 : Math.PI }); wreath.lykt = kranser;
   const kit = { solid, wood, win, neon, snowG, paint, ground, shop, board, snowRoof, shopWin, wreath, glow, halo, window, R: R2, scene, lamps, makeInst, addBoxCollider, roadPos, blockPos, spruce, birch };
 
-  // Fredheim: huset Jonas og Lydia kan kjøpe, med mellombygg og garasje med tre porter (se garage.js og hjem.js)
+  // Fredheim: huset Jonas og Lydia kan flytte inn i, med mellombygg og garasje med tre porter (se garage.js og hjem.js)
   const BRUKT = [192, 462], fredheim = (x, z) => {
     const V = 0x3f4d52, H = 0xf4f1e8, EIK = 0x9a6236, TAK = 0x2b2f33, hx = x - 11, hz = z + 12, gx = PLACES.fredheim.x, gz = z + 11.5, gf = gz + 5.25, lag = LAY.panel;
     house(hx, hz, 15, 9.5, 'x', V, 2); Object.assign(doors.at(-1), { key: 'fredheim', id: 'fredheim', name: 'Fredheim', egen: true });
@@ -301,7 +301,7 @@ export function buildWorld() {
     // Lyslenker langs takskjeggene
     for (const [a, b, y, q] of [[gx - 9.1, gx + 9.1, 3.16, gf + 0.58], [mx - mw / 2, mx + mw / 2, 4.06, mz + 3.12]]) for (let p = a, k = 0; p <= b; p += 0.45, k++) TI.paere(neon, p, y - Math.abs(Math.sin(k * 0.52)) * 0.09, q, 0.045, 0xffd890);
     // Innkjørsel, gangvei, skilt og hage
-    med(ground, TI.BRO, () => { ground.box(gx, 0.1, z + 21.1, 16.8, 0.09, 8.2, 0x8f8a84); ground.box(hx, 0.1, z + 21.2, 2, 0.09, 6.8, 0xa49a8c); }); const sx = x - 4.2, sz = z + 23.2, tex = [signTex('TIL SALGS', 'Fredheim. Garasje til ti biler.', '#f4f1e8', '#a8322a', 512, 174), signTex('FREDHEIM', 'Jonas & Lydia', '#2c3a3e', '#ffe0a0', 512, 174)]; solid.ved(sx, 0.72, sz - 0.1, () => TI.stolpeskilt(solid, 2.9, 0.98)); const m = board(sx, 1.44, sz, 2.9, 0.98, 0, tex[0]); G.fredheim = (solgt) => { m.material.map = m.material.emissiveMap = tex[+solgt]; }; glow(sx, sz + 1.5, 4, 0xffc890, 0.5);
+    med(ground, TI.BRO, () => { ground.box(gx, 0.1, z + 21.1, 16.8, 0.09, 8.2, 0x8f8a84); ground.box(hx, 0.1, z + 21.2, 2, 0.09, 6.8, 0xa49a8c); }); const sx = x - 4.2, sz = z + 23.2, tex = [signTex('LEDIG', 'Fredheim. Nøkkelen ligger under matta.', '#f4f1e8', '#a8322a', 512, 174), signTex('FREDHEIM', 'Jonas & Lydia', '#2c3a3e', '#ffe0a0', 512, 174)]; solid.ved(sx, 0.72, sz - 0.1, () => TI.stolpeskilt(solid, 2.9, 0.98)); const m = board(sx, 1.44, sz, 2.9, 0.98, 0, tex[0]); G.fredheim = (solgt) => { m.material.map = m.material.emissiveMap = tex[+solgt]; }; glow(sx, sz + 1.5, 4, 0xffc890, 0.5);
     for (const q of [x - 23.6, x + 23.7]) hedges.push({ x: q, z: z + 15.5, s: 1 }); for (const [a, b, s] of [[-20.6, 21.5, 0.62], [-7, 21.8, 0.42]]) { spruce.push({ x: x + a, z: z + b, r: s, s }); addBoxCollider(x + a, z + b, 0.5, 0.5, 6); } benches.push({ x: hx - 4, z: z + 18.6, r: 0, c: EIK }); birch.push({ x: x + 0.4, z: z + 1.5, r: 2, s: 1.05 }); addBoxCollider(x + 0.4, z + 1.5, 0.5, 0.5, 6);
     doors.push({ key: 'garasje', x: gx, z: gf + 1.25, id: 'garasje', name: 'Garasjen på Fredheim', egen: true });
   };

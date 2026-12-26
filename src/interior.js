@@ -71,7 +71,7 @@ export function updateInterior(dt) {
   }
   if (G.car || p.state === 'fall') return; for (const d of doors) {
     const dx = Math.abs(d.x - p.x), dir = d.back ? 1 : -1, a = (p.z - d.z) * dir; if (dx > 1.7 || a < -1.7 || a > 2.8) continue; // a: hvor langt inn mot veggen
-    if (d.egen && !G.save.hus) { prompt(key('Kjøp Fredheim')); if (tap('use')) G.kjopHus(); return; }
+    if (d.egen && !G.save.hus) { prompt(key('Flytt inn på Fredheim')); if (tap('use')) G.flyttInn(); return; }
     prompt(key(`Gå inn: ${d.name}`)); if (tap('use') || (dx < 1.4 && a > 0 && pushing(p, dir) && blocked(p.x, p.z + dir * 0.6))) enterRoom(d); return;
   }
 }
