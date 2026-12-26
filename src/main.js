@@ -30,6 +30,7 @@ import { initActivities, updateActivities, side } from './activities.js';
 import { initOrgan, updateOrgan, organ, chart, press, HYMNS } from './organ.js';
 import { updateMissions, missionInfo, abortMission, unlocks, MISSIONS, startMission, initOffer, checkpoint } from './missions.js';
 import { loadDetail } from './shade.js';
+import { initDyr, oppdaterDyr, dyr } from './dyr.js';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), canvas = $('game');
 let composer, plain, ao = null, aoLoad = null, bloom, head, flash, slow = 0, frames = 0, fpsT = 0;
@@ -55,7 +56,7 @@ async function boot() {
   try { G.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { $('loading').textContent = 'Nettleseren din støtter ikke WebGL. Prøv en nyere Chrome, Edge, Firefox eller Safari.'; return; }
   const r = G.renderer; r.toneMapping = THREE.NoToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
   G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 4000);
-  initVoice(); initSky(); buildWorld(); initParticles(); initWeather(); initFigures(); initCars(); initParking(); initPlayer(); initHud(); initInput(canvas); initChurch(); initInterior(); initSalon(); initGarage(() => enterRoom(doors.find((d) => d.key === 'bil'))); initActivities(); initCut(); initStory(); initCompanion(); initFx(); initOrgan(); initOffer(); initAvatars(LOOKS);
+  initVoice(); initSky(); buildWorld(); initParticles(); initWeather(); initFigures(); initCars(); initParking(); initPlayer(); initHud(); initInput(canvas); initChurch(); initInterior(); initSalon(); initGarage(() => enterRoom(doors.find((d) => d.key === 'bil'))); initActivities(); initCut(); initStory(); initCompanion(); initFx(); initOrgan(); initOffer(); initAvatars(LOOKS); initDyr();
   head = new THREE.SpotLight(0xffedc4, 0, 60, 0.55, 0.7, 1.1); G.scene.add(head, head.target); flash = new THREE.PointLight(0xffd890, 0, 60, 1.4); G.scene.add(flash);
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); composer = new EffectComposer(r, rt); plain = new RenderPass(G.scene, G.camera); composer.addPass(plain); bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.36, 0.5, 1.45); composer.addPass(bloom); composer.addPass(new GradePass());
   initBigMap($('bigmap')); addEventListener('resize', resize); resize(); updateWeather(); updateSky(G.player); updateWorldLights(); G.warm = 2; updateFx(0); precompile(); ui(); $('loading').remove(); $('title').classList.add('on'); if (!q.has('manual')) requestAnimationFrame(loop); window.__gta.ready = true;
@@ -80,7 +81,7 @@ export function step(real) {
     if (playing) { const m = tap('map'); if (tap('pause') || m) { if (m) document.querySelector('[data-tab=t-map]').click(); pause(); endInput(); return; } if (G.cut) ; else if (G.hold && !G.over) G.hold(dt); else updatePlayer(dt); }
     const film = playing && !!G.cut; if (!film) { updatePeople(dt); if (!G.inside) updateCars(dt); updateShots(dt); } updateProps(dt); updateParticles(dt); if (film) { updateCut(dt); updateInterior(dt); } else if (playing) { updateMissions(dt); updateInterior(dt); updateActivities(dt); updateStory(dt); updateCompanion(dt); } updateFx(dt); if (!film) updateChurch(dt); G.warm -= dt;
     if (playing) { if (G.cut) G.cut.view(real); else if (G.view) G.view(real); else updateCamera(real); if (!G.cut) updateHud(real); } else { const a = G.t * 0.05 + 0.75; G.camera.position.set(-36 + Math.sin(a) * 78, 30 + Math.sin(a * 0.7) * 7, -20 + Math.cos(a) * 78); G.camera.lookAt(-36 + Math.cos(a) * 8, 17, -24); G.cam.yaw = a + Math.PI; }
-    updateWeather(); updateSky(playing ? G.focus : { x: -36, z: 0 }); updateWorldLights(); lights(dt); renderPeople(); if (!G.cut) drawShots(); renderCars(); flushPeople();
+    updateWeather(); updateSky(playing ? G.focus : { x: -36, z: 0 }); updateWorldLights(); lights(dt); oppdaterDyr(dt); renderPeople(); if (!G.cut) drawShots(); renderCars(); flushPeople();
   }
   updateAudio(); endInput();
 }
@@ -110,5 +111,5 @@ function ui() {
 }
 setInterval(() => { if (G.mode === 'play') writeSave(); }, 15000);
 // Krok for testene i test/smoke.mjs.
-window.__gta = { avatarer, G, side, companion, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: draw, setQuality: (k) => { G.settings.quality = k; applyQuality(); syncUi(); }, STATIONS, addPeople: makePerson, organ, chart, press, HYMNS, members, doors, enterRoom, leaveRoom, rooms, randomLook, LOOKS, figureLoad, nowPlaying, audioLevel, initAudio, startCut, SCENES, openCars, openWorkshop, openWardrobe, spawnGarage, dress, startStory, checkpoint };
+window.__gta = { avatarer, dyr, G, side, companion, step, I, startMission, MISSIONS, makeCar, blocked, groundH, books, PLACES, render: draw, setQuality: (k) => { G.settings.quality = k; applyQuality(); syncUi(); }, STATIONS, addPeople: makePerson, organ, chart, press, HYMNS, members, doors, enterRoom, leaveRoom, rooms, randomLook, LOOKS, figureLoad, nowPlaying, audioLevel, initAudio, startCut, SCENES, openCars, openWorkshop, openWardrobe, spawnGarage, dress, startStory, checkpoint };
 boot();
