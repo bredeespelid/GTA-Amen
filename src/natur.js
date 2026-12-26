@@ -96,11 +96,11 @@ export function epler() { // tolv røde og ett av gull, med stilk
 const flokker = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), PM = new THREE.Matrix4(), FR = new THREE.Frustum(), KULE = new THREE.Sphere(), C1 = new THREE.Color();
 export const lodmat = (lag, k) => [lag(k), lag(-k)]; // to materialer som blender over i hverandre
 export class Flokk {
-  constructor(list, naer, fjern, [m1, m2], { k = 1, maks = 1e9, r = 3, h = 2, skygge = true, vis = null, fjernskygge = false } = {}) {
+  constructor(list, naer, fjern, [m1, m2], { k = 1, maks = 1e9, r = 3, h = 2, skygge = true, vis = null, fjernskygge = false, lett = false } = {}) { // lett: småting som ikke kaster skygge langt unna
     Object.assign(this, { list, n: list.length, k, maks, r, h, vis, m: new Float32Array(list.length * 16), x: new Float32Array(list.length), z: new Float32Array(list.length), y: new Float32Array(list.length), dirty: true, userData: {} }); const farge = list.some((o) => o.c !== undefined); this.c = farge ? new Float32Array(this.n * 3) : null;
     list.forEach((o, i) => { this.setMatrixAt(i, M.compose(P.set(o.x, o.y ?? 0.15, o.z), Q.setFromAxisAngle(OPP, o.r || 0), S.set(o.s || 1, (o.s || 1) * (o.sy || 1), o.s || 1))); if (farge) C1.set(o.c ?? 0xffffff).toArray(this.c, i * 3); });
     const lag = (g, m, sk) => { if (!g) return null; const q = new THREE.InstancedMesh(g, m, this.n); q.count = 0; q.frustumCulled = false; q.castShadow = sk; q.receiveShadow = true; q.userData.mirror = 2; if (farge) q.setColorAt(0, C1); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.scene.add(q); return q; };
-    this.a = lag(naer, m1, skygge); this.b = lag(fjern, m2, fjernskygge); this.fjernskygge = skygge; flokker.push(this);
+    this.a = lag(naer, m1, skygge); this.b = lag(fjern, m2, fjernskygge); this.fjernskygge = skygge && !lett; flokker.push(this);
     const self = this; this.instanceMatrix = { set needsUpdate(v) { self.dirty = true; } }; // samme grep som InstancedMesh, for ting som kan veltes
   }
   setMatrixAt(i, m) { m.toArray(this.m, i * 16); this.x[i] = m.elements[12]; this.y[i] = m.elements[13]; this.z[i] = m.elements[14]; this.dirty = true; }
@@ -151,7 +151,7 @@ export function fjell() {
     float bratt=1.-N.y, H=P.y+(n0.r-.5)*90.+(n1.g-.5)*46.; vec3 berg=mix(vec3(.17,.175,.18),vec3(.30,.285,.265),n1.r)*(.55+.9*r1.r)*(.7+.6*r2.r);
     float eng=smoothstep(.62,.36,bratt)*smoothstep(235.,130.,H); vec3 lyng=mix(vec3(.11,.135,.05),vec3(.17,.13,.07),n1.b)*(.75+.5*n2.r); float skog=smoothstep(158.,104.,H+(n2.g-.5)*34.)*smoothstep(.74,.52,bratt+(n1.r-.5)*.22); vec3 tre=mix(vec3(.018,.042,.022),vec3(.05,.085,.03),smoothstep(.35,.7,n2.r))*(.62+.76*texture2D(uNoise,P.xz*.083).g);
     vec3 c=mix(berg,lyng,eng); c=mix(c,tre,skog); c=mix(vec3(.13,.125,.115)*(.6+.8*r2.r),c,smoothstep(-1.,7.+n2.r*5.,P.y)); g*=1.-.6*max(eng,skog); g+=(vec2(n2.b,n2.r)-.5)*skog*.55;
-    float grense=mix(205.,-60.,uSnow), sn=smoothstep(0.,46.,H-grense+(r1.r-.5)*40.)*smoothstep(.80,.50,bratt+(r1.r-.5)*.34-uSnow*.05); sn*=1.-skog*(.78-.3*uSnow*n2.g); c=mix(c,vec3(.72,.78,.87)*(.92+.12*n1.r),clamp(sn,0.,1.)); g*=1.-.72*sn;
+    float grense=mix(222.,-60.,uSnow), sn=smoothstep(0.,46.,H-grense+(r1.r-.5)*40.)*smoothstep(.62,.36,bratt+(r1.r-.5)*.5+(r2.r-.5)*.22-uSnow*.12); sn*=1.-skog*(.78-.3*uSnow*n2.g); c=mix(c,vec3(.72,.78,.87)*(.92+.12*n1.r),clamp(sn,0.,1.)); g*=1.-.72*sn;
     vec3 M=normalize(N+T*g.x*.8+B*g.y*.8); float d=max(dot(M,uSunDir),0.), sk=clamp(.62+.38*M.y,0.,1.); vec3 L=uAmb*1.25*sk+uSunCol*uSunI*.92*d*(1.-uCover*.35); gl_FragColor=vec4(air(c*L,P),1.); }` });
   for (let s = 0; s < SEK; s++) { const w = NA / SEK, p = [], n = [], ix = []; for (let j = 0; j <= NR; j++) for (let i = 0; i <= w; i++) { p.push(...G0[j * (NA + 1) + ((s * w + i) % NA)]); n.push(...nor((s * w + i) % NA, j)); } for (let j = 0; j < NR; j++) for (let i = 0; i < w; i++) { const a = j * (w + 1) + i; ix.push(a, a + w + 1, a + 1, a + 1, a + w + 1, a + w + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); const q = new THREE.Mesh(g, m); q.userData.mirror = 1; q.matrixAutoUpdate = false; G.scene.add(q); }
 }

@@ -10,6 +10,7 @@ import { puff, signTex } from './gfx.js';
 import { sfx } from './audio.js';
 import { part, sign } from './cutscene.js';
 import { rooms } from './interior.js';
+import { stjerne } from './ting.js';
 
 const PI = Math.PI, $ = (id) => document.getElementById(id), tex = {}, T = (key, ...a) => (tex[key] ||= signTex(...a));
 const winter = (l = randomLook()) => ({ ...l, robe: false, ruff: false, scarf: l.scarf || pick([0xc0392b, 0xe0a83a, 0x2fa39a, 0xf2efe6]), lue: l.lue || (Math.random() < 0.6 ? pick([0xc0392b, 0x1f3557, 0x2f6e4a]) : undefined) });
@@ -239,7 +240,7 @@ export const SCENES = {
     S.cu('b', 'j', { yaw: 0.25 }); yield* S.say('b', 'Dere er voksne mennesker.', { feel: 'rolig', act: '' }); S.two(['j', 'l'], { side: 1, d: 2.4, bias: 0.45 }); S.look('l', 'j'); yield* S.say('j', 'Ikke i dag!', { feel: 'glad' });
   } },
   taggen: { hour: 19.7, music: 'minne', focus: [0, -485], *play(S) {
-    const y = groundH(0, -483), st = S.prop((g) => { for (let k = 0; k < 5; k++) { const a = (k / 5) * PI * 2; part(g, 'cone', 0xffd23f, Math.sin(a) * 0.3, Math.cos(a) * 0.3, 0, 0.3, 0.52, 0.14, { rz: -a, glow: 1.4 }); } part(g, 'ball', 0xffe89a, 0, 0, 0, 0.36, 0.36, 0.18, { glow: 1.4 }); }); S.cast('j', -1.1, -481.6, 'm0', { act: 'baere' }); S.cast('m', 0.6, -481.6, 'j', { look2: 'j', feel: 'trist' }); S.cast('l', -0.3, -483, 0, { look2: 'm', feel: 'varm' }); S.face('j', 'm'); S.look('j', 'm'); S.hold2(st, 'j', 'R', [-0.15, 0, 0.4], [1.5, 0.35, 0]);
+    const y = groundH(0, -483), st = S.prop((g) => { g.add(stjerne(0.56, 1.4)); }); S.cast('j', -1.1, -481.6, 'm0', { act: 'baere' }); S.cast('m', 0.6, -481.6, 'j', { look2: 'j', feel: 'trist' }); S.cast('l', -0.3, -483, 0, { look2: 'm', feel: 'varm' }); S.face('j', 'm'); S.look('j', 'm'); S.hold2(st, 'j', 'R', [-0.15, 0, 0.4], [1.5, 0.35, 0]);
     S.pan([7, y + 1.4, -470], [5, y + 1.6, -473], [0, y + 4, -486], [0, y + 3, -486], { fov: 52, up: 0 }); yield* S.hold(2); S.cam({ see: ['j', 'l', 'm'], fov: 38, tau: 8, at: (q) => [[-0.3, y + 1.6, -478 - q * 0.3], [-0.3, y + 1.35, -482]] }); yield* S.say('m', 'Jeg … puh … kom på andreplass.', { act: 'ned' }); yield* S.say('l', 'Du bremset på Den smale vei.', { feel: 'varm' }); yield* S.say('m', 'Det satt et ekorn der. Med familie.', { act: 'skuld', feel: 'alvor' });
     S.cam({ see: ['j', 'm'], fov: 32, tau: 8, at: (q) => [[1.5 - q * 0.2, y + 1.55, -478.6], [-0.3, y + 1.35, -481.7]] }); yield* S.say('j', 'Du kan holde den ene taggen.', { act: 'baere', feel: 'varm' }); S.cu('m', 'j', { yaw: 0.4 }); S.act('m', 'rekk'); S.feel('m', 'undrer'); yield* S.hold(1.1); yield* S.say('m', 'Dette er den fineste taggen jeg har holdt.', { act: 'rekk', feel: 'varm' });
     S.act('m', ''); S.cam({ see: ['j', 'l', 'm'], fov: 38, tau: 8, at: (q) => [[1.8, y + 1.6, -478.2 - q * 0.3], [-0.3, y + 1.35, -482]] }); S.look('m', [0, y - 3, -300]); yield* S.say('m', 'Vet dere hva jeg savnet mest? Ikke musikken. Kranglingen i bilen hjem.', { feel: 'varm' }); S.feel('l', 'glad'); S.feel('j', 'glad'); yield* S.hold(1);
