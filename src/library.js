@@ -73,16 +73,20 @@ function ART_ARK(c, w, h) { c.fillStyle = '#f3d9a8'; c.fillRect(0, 0, w, h); c.f
 
 // ---------- Boka man velger fra ----------
 const shown = () => $('bok').classList.contains('on');
+// Filtrene øverst i boka. Hvert filter er et navn og en regel for hvilke fortellinger som blir med.
+const med = (...L) => (s) => L.includes(s.id), FILTER = [['Alle', () => true], ['Ikke spilt', (s) => !B.read()[s.id]], ['Det gamle', (s) => s.del === 'G'], ['Det nye', (s) => s.del === 'N'], ['Under', med('moses', 'jericho', 'jona', 'daniel', 'storm', 'bread')], ['Lignelser', med('samaritan', 'sauen', 'son')], ['Modige folk', med('david', 'ester', 'daniel', 'moses')], ['Med dyr', med('noah', 'jona', 'daniel', 'jul', 'sauen', 'son', 'samaritan')], ['Til sjøs', med('noah', 'moses', 'jona', 'storm')]]; let valgt = 0;
 function openBook() {
   if ((G.mission ?? null) !== null) { popup('Gjør ferdig det du holder på med først', '#ffe08a'); return; } if (G.sin >= 1) { popup('Rist av deg kirkevergene først', '#ffe08a'); return; }
   const L = $('bokark'), n = count(), done = B.read(); L.textContent = ''; G.mode = 'shop'; document.exitPointerLock?.();
   const head = el('header', ''), shut = el('button', 'lukk', 'Lukk boka'); shut.onclick = shutBook; if (!G.touch) shut.append(el('kbd', '', 'X')); head.append(el('h2', '', 'Bibelen'), el('p', '', `${n} av ${B.STORIES.length} fortellinger spilt. Velg én, og gå inn i den. En ny fortelling gir ${B.LONN.forst} kr.`), shut); L.append(head);
-  B.STORIES.forEach((s, i) => {
-    if (s.del !== B.STORIES[i - 1]?.del) L.append(el('h3', s.del === 'G' ? 'gt' : 'nt', s.del === 'G' ? 'Det gamle testamentet' : 'Det nye testamentet'));
+  const nav = el('nav', ''), liste = B.STORIES.filter(FILTER[valgt][1]); FILTER.forEach(([navn, regel], i) => { const c = el('button', '', navn); c.append(el('small', '', B.STORIES.filter(regel).length)); c.setAttribute('aria-pressed', i === valgt); c.onclick = () => { valgt = i; const x = nav.scrollLeft; openBook(); const n = L.querySelector('nav'); n.scrollLeft = x; n.children[i].focus({ preventScroll: true }); n.children[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); }; nav.append(c); }); L.append(nav); L.classList.toggle('filt', valgt > 0);
+  if (!liste.length) L.append(el('p', 'tom', 'Du har spilt alle. Velg «Alle» for å spille en om igjen.'));
+  liste.forEach((s, i) => {
+    if (!valgt && s.del !== liste[i - 1]?.del) L.append(el('h3', s.del === 'G' ? 'gt' : 'nt', s.del === 'G' ? 'Det gamle testamentet' : 'Det nye testamentet'));
     const b = el('button', `${s.del === 'G' ? 'gt' : 'nt'}${done[s.id] ? ' lest' : ''}`), t = el('b', '', s.name); if (!G.touch && i < 9) t.prepend(el('kbd', '', i + 1));
     b.append(t, el('em', '', s.ref), el('span', '', s.idea), el('i', '', s.teaser), el('small', '', done[s.id] ? `✓ Fullført. ${B.LONN.igjen} kr for å spille den om igjen` : `${B.LONN.forst} kr, 60 nåde og ${teaches(s.id)}`)); b.onclick = () => choose(s); L.append(b);
   });
-  $('bok').classList.add('on'); L.scrollTop = 0; (L.querySelector('button:not(.lest):not(.lukk)') || shut).focus({ preventScroll: true }); sfx('ui');
+  $('bok').classList.add('on'); L.scrollTop = 0; { const c = nav.children[valgt]; nav.scrollLeft = c.offsetLeft - (nav.clientWidth - c.offsetWidth) / 2; } (L.querySelector(':scope>button:not(.lest)') || shut).focus({ preventScroll: true }); sfx('ui');
 }
 function shutBook() { I.hit.clear(); G.resume(); sfx('ui'); }
 function choose(s) { shutBook(); B.start(s); }
@@ -90,7 +94,7 @@ export function initLibrary(o) {
   B = o; $('bok').addEventListener('click', (e) => { if (e.target === $('bok')) shutBook(); });
   // 1–9 velger, pilene flytter, X, E og Esc lukker. Enter og mellomrom trykker på den som er merket.
   addEventListener('keydown', (e) => {
-    if (!shown()) return; const L = [...$('bokark').querySelectorAll('button:not(.lukk)')], n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code), at = L.indexOf(document.activeElement), step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code]; if (e.code === 'Tab') return; e.stopImmediatePropagation(); if (e.repeat && !step) { e.preventDefault(); return; }
-    if (n) { e.preventDefault(); choose(B.STORIES[n[1] - 1]); } else if (step) { e.preventDefault(); L[(at + step + L.length) % L.length].focus(); } else if (['KeyX', 'KeyE', 'Escape'].includes(e.code)) { e.preventDefault(); shutBook(); }
+    if (!shown()) return; const L = [...$('bokark').querySelectorAll(':scope>button')], n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code), at = L.indexOf(document.activeElement), step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code]; if (e.code === 'Tab') return; e.stopImmediatePropagation(); if (e.repeat && !step) { e.preventDefault(); return; }
+    if (n) { e.preventDefault(); L[n[1] - 1]?.click(); } else if (step) { e.preventDefault(); L[(at + step + L.length) % L.length]?.focus(); } else if (['KeyX', 'KeyE', 'Escape'].includes(e.code)) { e.preventDefault(); shutBook(); }
   }, true);
 }

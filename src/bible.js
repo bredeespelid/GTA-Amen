@@ -272,7 +272,7 @@ const NYE = flereHistorier({ X, BO, S, at, sky, get scene() { return { dome, gro
 const alle = new Map([...GAMLE, ...NYE].map((s) => [s.id, s]));
 export const STORIES = ['noah', 'moses', 'jericho', 'david', 'jona', 'ester', 'daniel', 'jul', 'storm', 'bread', 'samaritan', 'sauen', 'son', 'sakkeus'].map((id, i) => Object.assign(alle.get(id), { del: i < 7 ? 'G' : 'N' }));
 // Lønna for å fullføre en fortelling: mest første gang, litt når den spilles om igjen, og ekstra for rett svar på første forsøk og for hver hele del.
-export const LONN = { forst: 300, igjen: 75, svar: 50, del: 500, alle: 1500 };
+export const LONN = { forst: 500, igjen: 150, svar: 100, del: 1000, alle: 3000 };
 const read = () => (G.save.bible ||= {}), count = () => STORIES.filter((s) => read()[s.id]).length;
 function* tell(s) { Object.assign(S, { story: s, solids: [], beasts: [], kulisser: [], bom: 0, trail: [], tick: null, bound: null, done: false, lift: false, goal: null, meter: null, quiz: null }); const art = TRENGS[s.id]; if (art && !/[?&]manual/.test(location.search)) for (let t = 0; t < 8 && !dyrKlar(...[art].flat()); t += G.dt) yield; yield* along((function* () { yield* s.play(); G.player.cue = undefined; yield* quiz(s.quiz); })(), () => { if (G.inside?.id === 'bibel') frame(); }); }
 function start(s) { runSide(s.name, tell(s), { stop() {}, done: () => finish(s) }); }
