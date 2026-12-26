@@ -1,4 +1,4 @@
-// Bibelhistoriene: tjueen sideoppdrag (sju her, sju i bible2.js og sju i bible3.js) der spilleren går inn i boka og gjør det fortellingen handler om.
+// Bibelhistoriene: tjueåtte sideoppdrag (sju her og sju i hver av bible2.js, bible3.js og bible4.js) der spilleren går inn i boka og gjør det fortellingen handler om.
 // Alt foregår på én scene langt øst for byen, som kles om for hver historie. Mål er i meter fra midten av scenen, −z er framover.
 // Historiene er gjenfortalt med egne ord. Det spillet har diktet til, står i «made» og vises for spilleren til slutt.
 import { learn, drawStats } from './stats.js';
@@ -24,6 +24,7 @@ import { U } from './shade.js';
 import { uteMat } from './inne.js';
 import { flereHistorier } from './bible2.js';
 import { sisteHistorier } from './bible3.js';
+import { nyeHistorier } from './bible4.js';
 
 const X = INSIDE_X + 4200, R = 30, BO = 'Biskop Bodil', S = {}; let dome, ground;
 const at = (x, z) => ({ x: X + x, z });
@@ -269,9 +270,9 @@ const GAMLE = [
   { id: 'son', name: 'Den bortkomne sønnen', ref: 'Lukas 15,11–32', play: son, teaser: 'Fra fest til grisebinge og hjem igjen.', what: 'En sønn krever arven, sløser bort alt og ender som grisepasser. Når han går hjem for å be om unnskyldning, løper faren ham i møte og lager fest.', idea: 'Jesus fortalte dette for å vise hvordan Gud tar imot den som kommer tilbake.', made: 'I Bibelen snakker ikke de to brødrene sammen, og vi får ikke vite hva storebror gjorde.', quiz: { q: 'Hva gjorde faren da han så sønnen langt borte?', a: ['Lukket døra', 'Ba ham vente ute', 'Løp ham i møte'], r: 2, hint: 'Han var raskere enn man skulle tro' } },
 ];
 // Rekkefølgen i boka: Det gamle testamentet på venstre side, Det nye på høyre.
-const VERKTOY = { X, BO, S, at, sky, get scene() { return { dome, ground }; }, enter, put, robe, role, cast, anyone, walk, there, follow, animal, kulisse, dressing, vm, tone, tree, rock, tuft, tent, house, solid, goTo, act, gather, ask, beat, DONKEY }, [HJELP, NYE] = flereHistorier(VERKTOY), SISTE = sisteHistorier(VERKTOY, HJELP);
-const alle = new Map([...GAMLE, ...NYE, ...SISTE].map((s) => [s.id, s]));
-export const STORIES = ['skapelse', 'noah', 'josef', 'moses', 'jericho', 'gideon', 'david', 'elia', 'jona', 'ester', 'daniel', 'jul', 'fangst', 'storm', 'bread', 'samaritan', 'sauen', 'son', 'sakkeus', 'paske', 'fengsel'].map((id, i) => Object.assign(alle.get(id), { del: i < 11 ? 'G' : 'N' }));
+const VERKTOY = { X, BO, S, at, sky, get scene() { return { dome, ground }; }, enter, put, robe, role, cast, anyone, walk, there, follow, animal, kulisse, dressing, vm, tone, tree, rock, tuft, tent, house, solid, goTo, act, gather, ask, beat, DONKEY }, [HJELP, NYE] = flereHistorier(VERKTOY), SISTE = sisteHistorier(VERKTOY, HJELP), FJERDE = nyeHistorier(VERKTOY, HJELP);
+const alle = new Map([...GAMLE, ...NYE, ...SISTE, ...FJERDE].map((s) => [s.id, s]));
+export const STORIES = ['skapelse', 'noah', 'babel', 'josef', 'moses', 'jericho', 'gideon', 'rut', 'david', 'elia', 'jona', 'ester', 'ovnen', 'daniel', 'jul', 'kana', 'fangst', 'taket', 'storm', 'bread', 'husene', 'samaritan', 'sauen', 'son', 'sakkeus', 'paske', 'pinse', 'fengsel'].map((id, i) => Object.assign(alle.get(id), { del: i < 14 ? 'G' : 'N' }));
 // Lønna for å fullføre en fortelling: mest første gang, litt når den spilles om igjen, og ekstra for rett svar på første forsøk og for hver hele del.
 export const LONN = { forst: 1500, igjen: 500, svar: 500, del: 3000, alle: 10000 };
 const read = () => (G.save.bible ||= {}), count = () => STORIES.filter((s) => read()[s.id]).length;
@@ -280,7 +281,7 @@ function start(s) { runSide(s.name, tell(s), { stop() {}, done: () => finish(s) 
 function finish(s) {
   const first = !read()[s.id], grew = learn(s.id); read()[s.id] = 1; const n = count(), all = first && n === STORIES.length, del = first && STORIES.every((q) => q.del !== s.del || read()[q.id]), svar = !S.bom, kr = (first ? LONN.forst : LONN.igjen) + (svar ? LONN.svar : 0) + (del ? LONN.del : 0) + (all ? LONN.alle : 0), nåde = first ? 60 : 20;
   G.save.kr += kr; addPoints(nåde, true); writeSave(); sfx('win'); popup(`+${kr} kr`, '#ffd23f'); const next = STORIES.find((q) => !read()[q.id]);
-  board({ title: s.name, sub: `Står i ${s.ref}. +${kr} kr og ${nåde} nåde`, rows: [[first ? 'Fortelling fullført' : 'Spilt om igjen', svar ? `Rett svar på første forsøk gir ${LONN.svar} kr ekstra` : 'Rett svar på første forsøk gir litt ekstra', `+${(first ? LONN.forst : LONN.igjen) + (svar ? LONN.svar : 0)} kr`], ...(del ? [[s.del === 'G' ? 'Hele Det gamle testamentet!' : 'Hele Det nye testamentet!', 'Alle på denne siden av boka', `+${LONN.del} kr`]] : []), ...(all ? [['Alle tjueen fortellingene!', 'Du er nå offisiell bibelkjenner i Nådevik', `+${LONN.alle} kr`]] : []), ...(grew.length ? [[`${G.duo[G.active].name} har lært noe`, grew.join(', '), '']] : []), ['Dette skjer', s.what, ''], ['Tanken bak', s.idea, ''], ['Bibelen og spillet', s.made, ''], [`${n} av ${STORIES.length} fortellinger`, next ? `Neste kan være «${next.name}»` : 'Du har spilt alle', '']], again: () => start(s) });
+  board({ title: s.name, sub: `Står i ${s.ref}. +${kr} kr og ${nåde} nåde`, rows: [[first ? 'Fortelling fullført' : 'Spilt om igjen', svar ? `Rett svar på første forsøk gir ${LONN.svar} kr ekstra` : 'Rett svar på første forsøk gir litt ekstra', `+${(first ? LONN.forst : LONN.igjen) + (svar ? LONN.svar : 0)} kr`], ...(del ? [[s.del === 'G' ? 'Hele Det gamle testamentet!' : 'Hele Det nye testamentet!', 'Alle på denne siden av boka', `+${LONN.del} kr`]] : []), ...(all ? [['Alle tjueåtte fortellingene!', 'Du er nå offisiell bibelkjenner i Nådevik', `+${LONN.alle} kr`]] : []), ...(grew.length ? [[`${G.duo[G.active].name} har lært noe`, grew.join(', '), '']] : []), ['Dette skjer', s.what, ''], ['Tanken bak', s.idea, ''], ['Bibelen og spillet', s.made, ''], [`${n} av ${STORIES.length} fortellinger`, next ? `Neste kan være «${next.name}»` : 'Du har spilt alle', '']], again: () => start(s) });
 }
 function shelf(done) { // fanen «Bibelen» i pausemenyen
   const L = $('blist'); L.textContent = ''; drawStats(); $('bcount').textContent = `${count()} av ${STORIES.length} fortellinger spilt. Bibelen ligger oppslått i Nådevik bibliotek, rett vest for Allmennkirken (📖 på kartet). Der velger du selv hvilken fortelling du vil inn i. Hver ny fortelling gir ${LONN.forst} kr.`; $('bway').onclick = () => { setPin(PLACES.bibliotek); done(); };
