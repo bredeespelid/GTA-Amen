@@ -30,9 +30,10 @@ import { initActivities, updateActivities, side } from './activities.js';
 import { initOrgan, updateOrgan, organ, chart, press, HYMNS } from './organ.js';
 import { updateMissions, missionInfo, abortMission, unlocks, MISSIONS, startMission, initOffer, checkpoint } from './missions.js';
 import { loadDetail } from './shade.js';
+import { LinsePass } from './linse.js';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), canvas = $('game');
-let composer, plain, ao = null, aoLoad = null, bloom, head, flash, slow = 0, frames = 0, fpsT = 0;
+let linse, composer, plain, ao = null, aoLoad = null, bloom, head, flash, slow = 0, frames = 0, fpsT = 0;
 const hasSave = loadSave(); G.markers = []; G.target = null;
 G.touch = matchMedia('(pointer: coarse)').matches; if (G.touch) { document.body.classList.add('touch'); if (!hasSave) G.settings.quality = 'medium'; }
 if (q.has('q')) G.settings.quality = q.get('q'); if (q.has('hour')) G.hour = +q.get('hour'); if (q.has('weather')) G.settings.weather = q.get('weather');
@@ -46,7 +47,7 @@ function applyQuality() {
 // Myke skygger i kroker og under ting (N8AO). Hentes bare på høy og ultra, og tar over for det vanlige tegnepasset.
 function shade(Q) {
   if (Q.ao && !aoLoad) aoLoad = import('../vendor/n8ao/N8AO.js').then(({ N8AOPass }) => { const r = G.renderer.getPixelRatio(); ao = new N8AOPass(G.scene, G.camera, innerWidth * r, innerHeight * r); ao.beautyRenderTarget.samples = 4; ao.autoDetectTransparency = false; Object.assign(ao.configuration, { gammaCorrection: false, transparencyAware: false, aoRadius: 1.5, distanceFalloff: 1, intensity: 2.2, color: new THREE.Color(0x06060c) }); composer.insertPass(ao, 0); shade(quality()); }).catch(() => {});
-  if (!ao) return; ao.enabled = !!Q.ao; plain.enabled = !Q.ao; if (Q.ao) { ao.setQualityMode(Q.ao); ao.configuration.halfRes = Q.ao === 'Medium'; }
+  if (!ao) return; linse.ao = ao; ao.enabled = !!Q.ao; plain.enabled = !Q.ao; if (Q.ao) { ao.setQualityMode(Q.ao); ao.configuration.halfRes = Q.ao === 'Medium'; }
 }
 function resize() { G.camera.aspect = innerWidth / innerHeight; G.camera.updateProjectionMatrix(); applyQuality(); }
 
@@ -57,7 +58,7 @@ async function boot() {
   G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 4000);
   initVoice(); initSky(); buildWorld(); initParticles(); initWeather(); initFigures(); initCars(); initParking(); initPlayer(); initHud(); initInput(canvas); initChurch(); initInterior(); initSalon(); initGarage(() => enterRoom(doors.find((d) => d.key === 'bil'))); initActivities(); initCut(); initStory(); initCompanion(); initFx(); initOrgan(); initOffer(); initAvatars(LOOKS);
   head = new THREE.SpotLight(0xffedc4, 0, 60, 0.55, 0.7, 1.1); G.scene.add(head, head.target); flash = new THREE.PointLight(0xffd890, 0, 60, 1.4); G.scene.add(flash);
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); composer = new EffectComposer(r, rt); plain = new RenderPass(G.scene, G.camera); composer.addPass(plain); bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.36, 0.5, 1.45); composer.addPass(bloom); composer.addPass(new GradePass());
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); composer = new EffectComposer(r, rt); plain = new RenderPass(G.scene, G.camera); composer.addPass(plain); linse = new LinsePass(); composer.addPass(linse); bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.36, 0.5, 1.45); composer.addPass(bloom); composer.addPass(new GradePass());
   initBigMap($('bigmap')); addEventListener('resize', resize); resize(); updateWeather(); updateSky(G.player); updateWorldLights(); G.warm = 2; updateFx(0); precompile(); ui(); $('loading').remove(); $('title').classList.add('on'); if (!q.has('manual')) requestAnimationFrame(loop); window.__gta.ready = true;
 }
 
@@ -65,7 +66,7 @@ async function boot() {
 let last = 0;
 function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (raw > 0.001) { step(Math.min(raw, 0.05)); watchFps(raw); } if (G.mode !== 'organ') draw(); }
 let level = null, swap = [];
-function draw() { for (let i = 0; i < 2 && swap.length; i++) swap.pop().needsUpdate = true; renderMirror(); composer.render(); }
+function draw() { for (let i = 0; i < 2 && swap.length; i++) swap.pop().needsUpdate = true; renderMirror(); linse.stillInn(); const uten = plain.enabled; if (linse.enabled) plain.enabled = false; bloom.enabled = quality().bloom || (!!G.cut && quality().lv > 0); composer.render(); plain.enabled = uten; }
 // Alle shadere lages før spillet starter, også for ting som er skjult akkurat nå (regn, tåke, lys, rom).
 function precompile() { const off = []; G.renderer.setRenderTarget(composer.readBuffer); // samme fargerom som når det tegnes, ellers lages alt to ganger
   G.scene.traverse((o) => { if (!o.visible) { off.push(o); o.visible = true; } }); G.renderer.compile(G.scene, G.camera); G.renderer.setRenderTarget(null); for (const o of off) o.visible = false; }
@@ -80,13 +81,14 @@ export function step(real) {
     if (playing) { const m = tap('map'); if (tap('pause') || m) { if (m) document.querySelector('[data-tab=t-map]').click(); pause(); endInput(); return; } if (G.cut) ; else if (G.hold && !G.over) G.hold(dt); else updatePlayer(dt); }
     const film = playing && !!G.cut; if (!film) { updatePeople(dt); if (!G.inside) updateCars(dt); updateShots(dt); } updateProps(dt); updateParticles(dt); if (film) { updateCut(dt); updateInterior(dt); } else if (playing) { updateMissions(dt); updateInterior(dt); updateActivities(dt); updateStory(dt); updateCompanion(dt); } updateFx(dt); if (!film) updateChurch(dt); G.warm -= dt;
     if (playing) { if (G.cut) G.cut.view(real); else if (G.view) G.view(real); else updateCamera(real); if (!G.cut) updateHud(real); } else { const a = G.t * 0.05 + 0.75; G.camera.position.set(-36 + Math.sin(a) * 78, 30 + Math.sin(a * 0.7) * 7, -20 + Math.cos(a) * 78); G.camera.lookAt(-36 + Math.cos(a) * 8, 17, -24); G.cam.yaw = a + Math.PI; }
-    updateWeather(); updateSky(playing ? G.focus : { x: -36, z: 0 }); updateWorldLights(); lights(dt); renderPeople(); if (!G.cut) drawShots(); renderCars(); flushPeople();
+    updateWeather(); if (film) G.cut?.himmel(); updateSky(playing ? G.focus : { x: -36, z: 0 }); updateWorldLights(); lights(dt); renderPeople(); if (!G.cut) drawShots(); renderCars(); flushPeople();
   }
   updateAudio(); endInput();
 }
 function lights(dt) {
-  const c = G.car; if (c && G.night > 0.05) { const s = Math.sin(c.h), k = Math.cos(c.h); head.position.set(c.x + s * c.T.L * 0.42, c.y + 0.9, c.z + k * c.T.L * 0.42); head.target.position.set(c.x + s * 18, c.y - 0.6, c.z + k * 18); head.intensity = 130 * G.night; } else head.intensity = 0;
+  const c = G.car || G.cut?.lykt; if (c && G.night > 0.05) { const s = Math.sin(c.h), k = Math.cos(c.h); head.position.set(c.x + s * c.T.L * 0.42, c.y + 0.9, c.z + k * c.T.L * 0.42); head.target.position.set(c.x + s * 18, c.y - 0.6, c.z + k * 18); head.intensity = 130 * G.night; } else head.intensity = 0;
   const f = G.flash; if (f) { f.t -= dt; flash.position.set(f.x, 3, f.z); flash.intensity = Math.max(0, f.t) * 300; if (f.t <= 0) G.flash = null; } else if (G.finale) { flash.position.set(-36, 9, -8); flash.intensity = 200; } else flash.intensity = 0;
+  const R = G.cut?.rim; if (R && !f) { flash.position.set(R.x, R.y, R.z); flash.color.set(R.c); flash.intensity = R.i; } else flash.color.set(0xffd890);
 }
 function watchFps(raw) { if (q.has('q') || document.hidden || G.mode !== 'play') { fpsT = frames = 0; return; } frames++; fpsT += raw; if (fpsT > 3) { const fps = frames / fpsT; frames = fpsT = 0; slow = fps < 27 ? slow + 1 : 0; if (slow > 1 && G.settings.quality !== 'low') { G.settings.quality = { ultra: 'high', high: 'medium', medium: 'low' }[G.settings.quality] || 'low'; slow = 0; applyQuality(); syncUi(); toast('Grafikk justert', 'Litt enklere grafikk for jevnere spill. Kan endres i menyen.', 3000); } } }
 

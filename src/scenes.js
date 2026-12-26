@@ -4,7 +4,8 @@ import { tap } from './input.js';
 import * as THREE from 'three';
 import { G, clamp, rand, pick } from './util.js';
 import { LOOKS, randomLook } from './people.js';
-import { splash } from './cars.js';
+import { splash, bilKlar } from './cars.js';
+import { figurKlar } from './avatar.js';
 import { groundH } from './world.js';
 import { puff, signTex } from './gfx.js';
 import { sfx } from './audio.js';
@@ -19,7 +20,7 @@ const GUNVOR = { skin: 0xeabb96, hair: 0xe9e4da, hs: 'bun', glasses: true, shirt
 export const guitar = (strings) => (g) => { part(g, 'ball', 0xb5702c, 0, -0.42, 0, 0.42, 0.46, 0.13); part(g, 'ball', 0xb5702c, 0, -0.1, 0, 0.32, 0.36, 0.12); part(g, 'cyl', 0x1a100a, 0, -0.24, 0.062, 0.13, 0.02, 0.13, { rx: PI / 2 }); part(g, 'box', 0x4a2a16, 0, 0.36, 0.02, 0.06, 0.74, 0.05); part(g, 'box', 0x2a1810, 0, 0.8, 0.01, 0.1, 0.18, 0.04); part(g, 'box', 0x2a1810, 0, -0.52, 0.07, 0.17, 0.03, 0.02); if (strings) for (let i = 0; i < 6; i++) part(g, 'box', 0xf4ead0, -0.021 + i * 0.0085, 0.13, 0.078, 0.003, 1.32, 0.003, { glow: 1.1 }); };
 // Nattbussen er samme modell som Menighetsbussen, men større, blå og med egne skilt. x og z flyttes av scenen, og hjulene ruller med.
 const nattbuss = (S, x, z, h, til = 'NÅDEVIK') => {
-  const c = S.car('nattbuss', x, z, h), g = c.g, k = 1.3; g.scale.setScalar(k); sign(g, T('buss' + til, til, '', '#0a0a0a', '#ffb648', 512, 90), 0, 2.51, 3.89, 1.2, 0.216); for (const s of [-1, 1]) sign(g, T('busss', 'NATTBUSS', 'Oslo – Voss – Nådevik', '#1d3f78', '#ffffff', 512, 128), s * 1.136, 0.816, 0.28, 1.84, 0.37, { ry: (s * PI) / 2 });
+  const c = S.car('nattbuss', x, z, h), g = c.g, k = 1.3; g.scale.setScalar(k); sign(g, T('buss' + til, til, '', '#0a0a0a', '#ffb648', 512, 90), 0, 2.51, 3.89, 1.2, 0.216); for (const s of [-1, 1]) sign(g, T('busss', 'NATTBUSS', 'Oslo – Voss – Nådevik', '#1d3f78', '#ffffff', 512, 128), s * 1.136, 0.816, 0.28, 1.84, 0.37, { ry: (s * PI) / 2 }).material.side = THREE.FrontSide;
   // Varmt lys i kupeen
   for (const s of [-1, 1]) { part(g, 'box', 0xffe2b0, s * 0.5, 2.56, -0.2, 0.09, 0.03, 6.6, { glow: 1.5 }); const v = new THREE.Mesh(new THREE.PlaneGeometry(6.9, 0.95), new THREE.MeshBasicMaterial({ color: 0xffc887, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); v.rotation.y = PI / 2; v.position.set(s, 1.95, -0.1); g.add(v); }
   return { c, position: { get x() { return c.x; }, set x(v) { c.spin += (Math.abs(v - c.x) < 3 ? v - c.x : 0) / (c.T.r * k); c.x = v; }, get y() { return c.y; }, set y(v) { c.y = v; }, get z() { return c.z; } } };
@@ -41,26 +42,60 @@ function steps(S, o = {}) {
 const church = (S, near) => S.pan(near ? [-22, 1.5, -1] : [-13, 1.7, 5], near ? [-24, 1.8, -3] : [-17, 2.4, 1], [-35, near ? 5 : 10, -17], [-35, near ? 4 : 9, -17], { fov: near ? 52 : 56 });
 const crowd = (S, spots, look, o = {}) => spots.map(([x, z, h]) => S.extra(x, z, h ?? look, winter(), { look2: typeof look === 'number' ? null : look, feel: pick(['varm', 'glad']), ...o }));
 
+// Slutten på åpningen: bilen starter, og så et glimt av alt som venter, klippet på slaget. Til slutt hoppet, stillheten og tittelen.
+export const SKYGGE = { ...LOOKS.mammon, suit: true, jacket: 0x0b0b10, shirt: 0x0b0b10, pants: 0x08080c, tie: undefined, scarf: 0x101016 }, KOR = [['m4', 0x5c3a28, 0x15100e, 'short'], ['f6', 0xd6a080, 0x7a4a2c, 'long'], ['f7', 0x9a6a42, 0x15100e, 'short'], ['m2', 0xe0ad8c, 0xb89a68, 'short']].map(([hode, skin, hair, hs]) => ({ ...LOOKS.kor, hode, skin, hair, hs }));
+export function* smellet(S, valf) {
+  const kjør = (c, v, dt, skrens = 0) => { c.x += Math.sin(c.h + skrens) * v * dt; c.z += Math.cos(c.h + skrens) * v * dt; c.spin += (v * dt) / c.T.r; }, sprut = (c, v = 3) => { const s = Math.sin(c.h), k = Math.cos(c.h); for (const e of [-1, 1]) puff(c.x - s * 1.8 + k * e * 0.8, c.y + 0.25, c.z - k * 1.8 - s * e * 0.8, { color: 0xeef4ff, alpha: 0.5, vy: 1.6, vx: rand(-v, v), vz: rand(-v, v), spread: 1.6, g: 3, life: 0.8, size: 0.35, size1: 1.3 }); };
+  const klipp = function* (sek, gjør, tick) { S.each = tick || null; gjør(); let t = 0; while (t < sek) { t += G.dt; yield; if (tap('next')) break; } }, sett = (c, x, z, h, y = 0) => Object.assign(c, { x, y, z, h, pitch: 0, roll: 0, steer: 0 }), fri = (P, L, o = {}) => S.cam({ see: [], up: 0, fov: 46, at: (k, t) => [P(t), L(t)], ...o });
+  S.walk('l', -122.4, 66.3, { sp: 1.5 }); S.walk('j', -127.2, 66.2, { sp: 1.5 }); S.pan([-115.5, 1.1, 73.4], [-117.2, 0.8, 71], [-124.5, 1.2, 67.6], [-124.4, 1, 67.8], { fov: 40, tau: 3, up: 0, fokus: [-124.3, 1, 68] }); S.music = null; yield* S.hold(1.5); sfx('door'); S.put('j', 0, -900); S.put('l', 0, -900.8); yield* S.hold(0.55);
+  // Lyktene tennes
+  const [, , , buss] = S.cars, V = [S.car('verge', 0, -700, 0), S.car('verge', 4, -700, 0)]; buss.x = 300; for (const c of [valf, ...V]) c.driver = c === valf ? 'player' : 'verge'; for (const c of V) c.sir?.forEach((q) => (q.visible = true));
+  S.lykt = valf; valf.driver = 'player'; sfx('motor'); S.cam({ see: [], up: 0, fokus: [-124, 0.9, 68], fov: 30, tau: 2, shake: 0.03, at: (k) => [[-116.4 + k * 0.6, 0.55, 69.2], [-124, 0.85, 68]] }); yield* S.hold(1.5); S.music = 'trailer';
+  const kor = [], K = (n, f) => { for (let i = 0; i < n; i++) kor.push(f(i)); };
+  yield* klipp(1, () => { sett(valf, -90, 72, -PI / 2 + 0.5); fri((t) => [-108, 0.4, 76.5], () => [valf.x, 0.9, valf.z], { fov: 40, shake: 0.05, fokus: 12 }); sfx('nitro'); }, (dt) => { kjør(valf, 17, dt, -0.5); valf.h -= dt * 0.35; valf.steer = 0.4; valf.roll = 0.05; sprut(valf, 5); });
+  yield* klipp(1.5, () => { sett(valf, 3, 210, PI); sett(V[0], 0.4, 219, PI); sett(V[1], 5.6, 222.5, PI); fri(() => [valf.x + 1.9, 1.7, valf.z - 7.5], () => [valf.x + 0.4, 0.9, valf.z + 8], { fov: 48, shake: 0.08, fokus: 10, rimlys: (t) => ({ x: valf.x, y: 3, z: valf.z + 7, c: Math.floor(t * 9) % 2 ? 0xb06cff : 0xdfe8ff, i: 26 }) }); }, (dt) => { for (const [i, c] of [valf, ...V].entries()) { kjør(c, 21 + i * 1.6, dt); c.x += Math.sin(S.t * (3 + i)) * dt * 1.4; sprut(c); c.sir?.forEach((q, n) => q.material.color.setHex([0xb06cff, 0xffffff][n]).multiplyScalar(Math.floor(G.t * 7) % 2 === n ? 5 : 0.2)); } });
+  K(7, (i) => S.extra(-39.6 + i * 1.2, -12.6 - (i % 2) * 1.1, 0, KOR[i % KOR.length], { feel: 'glad', y: 0.15 }));
+  yield* klipp(1.5, () => { kor.forEach((p, i) => { p.dance = 9; }); fri((t) => [-36 + 3.4 - t * 1.6, 0.55, -5.4], () => [-36, 2.4, -14], { fov: 54, fokus: 7.5 }); sfx('klapp'); });
+  yield* klipp(1, () => { kor.forEach((p) => S.put(Object.keys(S.a).find((k) => S.a[k] === p), 0, -900)); S.put('l', -36, 21, 0); S.act('l', 'kast'); S.feel('l', 'glad'); S.cu('l', [-35.4, 1.5, 30], { yaw: 0.2, d: 1.7, fov: 34, key: 0.3, rim: 0.5, rimc: 0x9fc4ff }); sfx('throw'); });
+  yield* klipp(1, () => { S.put('l', 0, -900); S.put('m', 22.2, 22.2, Math.atan2(-58, -44)); S.a.m.fy = S.a.m.y = 53.8; S.cam({ see: [], key: 0, up: 0, fokus: 'm', fov: 34, at: (k, t) => [[24.6, 54.5 + t * 0.15, 19.6 + t * 0.3], [21, 55.75, 22.4]] }); sfx('dypt'); });
+  yield* klipp(1, () => { S.put('m', 0, -900); S.put('j', -35.4, 20.5, 0); S.act('j', 'gitar'); S.feel('j', 'glad'); const g = S.props.find((q) => q.held?.k === 'j'); if (g) S.hold2(g, 'j', null, [0.02, 1.08, 0.26], [0.2, 0.1, 1.2]); S.cam({ see: ['j'], fokus: 'j', fov: 40, at: (k, t) => [[-34.4 - t * 0.7, 0.8, 23.2], [-35.4, 1.3, 20.5]] }); });
+  yield* klipp(1, () => { S.put('j', 0, -900); sett(valf, 18, 73, -PI / 2); fri(() => [valf.x - 1.2, 0.5, 69.6], () => [valf.x + 0.6, 0.7, 73], { fov: 58, shake: 0.06, fokus: 3, rimlys: () => ({ x: valf.x - 1, y: 2.4, z: 68.5, c: 0xffc27a, i: 22 }) }); }, (dt) => { kjør(valf, 25, dt); sprut(valf); });
+  // Hoppet, i sakte film
+  let t = 0; sfx('sug'); yield* klipp(1, () => { sett(valf, 236, -252, PI / 2); fri(() => [valf.x - 7.5, valf.y + 2.1, -249.8], () => [valf.x + 8, valf.y + 1.6, -252], { fov: 56, shake: 0.07, fokus: 8 }); }, (dt) => { kjør(valf, 26, dt); valf.y = groundH(valf.x, -252); valf.pitch = -0.28; sprut(valf); });
+  S.music = null; sfx('jump'); yield* klipp(2.9, () => { sett(valf, 265, -252, PI / 2, 9.6); valf.pitch = -0.3; fri((s) => [280 + s * 1.2, 6.2 + s * 0.4, -243.5 + s * 0.8], () => [valf.x + 0.5, valf.y + 1, -252], { fov: 44, fokus: 13 }); }, (dt) => { t += dt * 0.42; valf.x = 265 + t * 17; valf.y = 9.6 + t * 6.4 - t * t * 4.4; valf.pitch = -0.3 + t * 0.34; valf.roll = t * 0.12; valf.spin += dt * 14; for (let i = 0; i < 2; i++) puff(valf.x - 2 + rand(-0.5, 0.5), valf.y + 0.2, -252 + rand(-0.9, 0.9), { color: 0xeef4ff, alpha: 0.5, vy: -0.6, vx: 1.5, spread: 0.7, g: 1.2, life: 1.6, size: 0.14, size1: 0.4 }); });
+  // Tittelen
+  S.lykt = null; S.each = null; valf.x = 300; valf.z = 900; S.fly([[-24, 30, 44], [-22, 44, 62], [-20, 62, 88]], [[-36, 34, -22], [-34, 46, -40], [-30, 78, -60]], 9, { fov: 54, rett: 1 }); S.card('GTA', 'Gospel Treenigheten Allmennkirke', 'logo'); sfx('tittel'); yield* S.hold(4.6); S.fade(1, 0.9); S.music = 'innflyging'; yield* S.hold(0.6); S.card(); yield* S.hold(0.5);
+}
+
 export const SCENES = {
   // ---------- Åpningen ----------
+  // Tre deler: flyturen inn til byen, møtet i snøen, og smellet når bilen starter. Musikken og klippene hører sammen (120 slag i minuttet).
   opening: { hour: 23.7, weather: 'snow', focus: [-122, 70], music: 'innflyging', black: 1, *play(S) {
-    const go = { v: 0 }; S.car('valfart', -126, 68, PI / 2, { color: 0x7a2f2a });
-    S.car('bobla', -72 + 3.4, 40, PI, { color: 0xffd166 }); S.car('testament', -140, 3.4, PI / 2, { color: 0x20242a }); let drive = true; const bus = nattbuss(S, -300, 75.4, PI / 2);
+    const go = { v: 0 }, valf = S.car('valfart', -126, 68, PI / 2, { color: 0x7a2f2a });
+    S.car('bobla', -72 + 3.4, 40, PI, { color: 0xffd166 }); S.car('testament', -140, 3.4, PI / 2, { color: 0x20242a }); let drive = true; const bus = nattbuss(S, -300, 75.4, PI / 2); for (const c of S.cars.slice(1)) c.driver = 'npc'; bus.c.driver = null;
+    bilKlar('verge'); for (const k of [LOOKS.verge, SKYGGE, ...KOR]) figurKlar(k, 5); S.sky = [0.34, 1];
     S.each = (dt) => { bus.position.x += go.v * dt; bus.position.y = go.v ? Math.sin(S.t * 9) * 0.012 : 0; if (drive) S.cars.slice(1, 3).forEach((c) => { c.x += Math.sin(c.h) * 9 * dt; c.z += Math.cos(c.h) * 9 * dt; c.spin += 25 * dt; }); if (go.v > 3) for (const s of [-1, 1]) puff(bus.position.x - 5.6, 0.4, bus.position.z + s, { color: 0xeef4ff, alpha: 0.35, vy: 1, vx: go.v * 0.4, spread: 2, life: 0.9, size: 0.4, size1: 1.4 }); };
     S.cast('l', -124.45, 68.5, 0, { y: 0.52, pose: 'sit', feel: 'alvor', look: { ...LOOKS.lydia, scarf: 0xf2c230 } });
-    S.fade(0, 2.4); S.pan([-430, 26, 236], [-250, 34, 150], [-60, 16, -6], [-40, 22, -10], { fov: 42, tau: 11 }); yield* S.hold(1.4); S.card('1. desember', 'Nådevik, tjue på tolv om natta'); yield* S.hold(3); S.card();
-    yield* S.say('radio', 'God kveld, eller god natt. Det snør i Nådevik, og det har det tenkt å fortsette med.');
-    S.pan([-52, 38, 46], [-56, 25, 30], [-36, 23, -22], [-36, 19, -22], { fov: 46, tau: 9 }); yield* S.say('radio', 'Allmennkirken er solgt. Den skal rives på julaften, klokka fem.');
-    S.pan([2, 2.2, 76], [12, 2.4, 73], [34, 16, 50], [35, 40, 46], { fov: 58, tau: 9 }); yield* S.say('radio', 'Kjøperen vil ikke si hvem han er. Han takket også nei til kaffe.');
-    go.v = 13; bus.position.x = -262; S.cam({ see: [], fov: 40, tau: 8, at: (k) => { const x = bus.position.x; return [[x + 13 - k * 2, 1.5, 70.5 + k], [x + 3, 1.9, 75.4]]; } }); yield* S.hold(1);
-    yield* S.say('radio', 'Til deg som sitter på nattbussen: Ta på deg lua. Du er snart hjemme.'); go.v = 0; bus.position.x = -300; drive = false;
+    // 1: Fra nordlyset, lavt over fjorden, inn mellom husene og opp langs spiret
+    sfx('dypt'); S.fade(0, 1.6); S.fly([[52, 7, 690], [30, 2.6, 560], [12, 1.6, 440], [3, 5, 330], [0, 9, 230], [-1, 8, 130], [-10, 10, 62], [-30, 20, 34], [-52, 40, 14], [-62, 52, -2]], [[-190, 210, 250], [-60, 70, 220], [0, 24, 180], [0, 12, 120], [0, 9, 60], [-14, 9, 20], [-32, 14, -16], [-36, 28, -22], [-36, 44, -22], [-36, 50, -22]], 19, { fov: 62, roll: (k) => Math.sin(k * 9.5) * 0.07 * Math.sin(k * PI) });
+    yield* S.hold(3); S.card('1. desember', 'Nådevik, tjue på tolv om natta'); yield* S.hold(2.6); S.card();
+    yield* S.say('radio', 'God kveld, eller god natt. Det snør i Nådevik, og det har det tenkt å fortsette med.'); yield* S.until(() => S.ct > 12.6, 6);
+    yield* S.say('radio', 'Allmennkirken er solgt. Den skal rives på julaften, klokka fem.'); sfx('bell', null, 0.8);
+    // Kjøperen, høyt over byen. Ansiktet får vi ikke se.
+    S.cast('m', 22.2, 22.2, Math.atan2(-58, -44), { y: 53.8, look: SKYGGE, act: 'lomme' }); S.cam({ see: [], fokus: 'm', key: 0, fov: 38, tau: 7, up: 0, at: (k) => [[25.6 - k * 0.9, 55.9 + k * 0.5, 23.6 + k * 1.6], [4, 50.5, 6]] });
+    yield* S.hold(0.7); yield* S.say('radio', 'Kjøperen vil ikke si hvem han er. Han takket også nei til kaffe.'); S.put('m', 0, -900);
+    // Jonas på nattbussen
+    S.cast('j', -262, 74.6, PI / 2, { y: 0.86, pose: 'sit', look: { ...LOOKS.jonas, scarf: 0x8a2f35 }, feel: 'trist' }); const inn = S.each, plass = () => { const p = S.a.j; p.x = bus.position.x + 0.4; p.z = 76.12; p.y = p.fy = 0.86 + bus.position.y; }; S.each = (dt) => { inn(dt); plass(); };
+    go.v = 13; bus.position.x = -268; plass(); S.look('j', [-150, 1.6, 90]); S.cam({ see: ['j'], warm: 0xffc890, key: 0.8, fov: 24, tau: 6, shake: 0.02, at: (k) => { const x = bus.position.x, y = bus.position.y * 2; return [[x + 2.05 - k * 0.3, 2.2 + y, 74.95 + k * 0.1], [x + 0.4, 2.03 + y * 0.6, 76.1]]; } }); yield* S.hold(1.2);
+    yield* S.say('radio', 'Til deg som sitter på nattbussen: Ta på deg lua. Du er snart hjemme.'); S.feel('j', 'varm'); S.look('j', null); yield* S.hold(0.7);
+    S.each = inn; S.cam({ see: [], fokus: 9, fov: 34, tau: 8, up: 0, at: (k) => { const x = bus.position.x; return [[x + 12.5 - k * 2, 0.55, 72.2 + k], [x + 2, 1.75, 75.4]]; } }); yield* S.hold(1.7); go.v = 0; bus.position.x = -300; drive = false; delete S.a.j; G.people = G.people.filter((p) => p.name !== 'Jonas');
     S.cu('l', [-124.45, 1.2, 90], { yaw: -0.5, d: 1.9, fov: 30 }); S.look('l', [-150, 2, 80]); breath(S, 'l'); yield* S.hold(1.2);
     yield* S.say('radio', 'Her er et band herfra. De ble aldri store. «Bli til det er lyst», med Treenigheten.'); breath(S, 'l');
     S.pan([-119.6, 1.5, 72.6], [-120.4, 1.4, 71.8], [-125, 1.1, 68], [-125, 1.1, 68], { fov: 40, see: ['l'] }); yield* S.hold(1.1); S.look('l', [-126.6, 1, 68]); S.feel('l', 'trist'); yield* S.hold(0.7); S.act('l', 'kast'); yield* S.hold(0.3); sfx('door'); S.music = null; yield* S.hold(1.5); S.act('l', 'varme'); S.look('l', [-150, 2, 80]);
     // Bussen kommer inn og stanser mellom henne og fortauet på andre siden
-    S.cast('j', -122.6, 78.4, PI, { look: { ...LOOKS.jonas, bag: 0x4f5a3a, scarf: 0x8a2f35 }, act: 'lomme', feel: 'alvor' }); const g = S.prop(guitar(false)); S.hold2(g, 'j', null, [0.05, 1.12, -0.36], [0, PI, 0.5]);
-    bus.position.x = -152; S.pan([-126.6, 2.7, 63.6], [-126.2, 2.5, 64], [-124, 1.7, 73], [-122.8, 1.6, 74], { fov: 58, tau: 6, see: [] }); let t = 0; yield* S.until(() => { t += G.dt; go.v = 14 * clamp((-121 - bus.position.x) / 16, 0.03, 1); return bus.position.x > -121.2; }, 7); bus.position.x = -121; go.v = 0; sfx('door'); S.look('l', 'j'); yield* S.hold(1.2);
-    go.v = 0.5; sfx('door'); t = 0; yield* S.until(() => { t += G.dt; go.v = Math.min(15, 0.5 + t * 5); return bus.position.x > -92; }, 5); go.v = 0; bus.position.x = 300; S.music = 'minne'; yield* S.hold(1.2);
+    S.cast('j', -122.6, 78.4, PI, { look: { ...LOOKS.jonas, bag: 0x4f5a3a, scarf: 0x8a2f35 }, act: 'lomme', feel: 'alvor' }); const g = S.prop(guitar(false)); S.hold2(g, 'j', null, [0.05, 1.12, -0.36], [0, PI, 0.5]); S.put('j', 0, -900);
+    bus.position.x = -144; S.cam({ see: [], up: 0, fov: 40, tau: 7, fokus: 'l', at: (k) => [[-125.75 + k * 0.5, 1.75, 65.2 + k * 0.5], [-122.9, 1.5, 76]] }); let t = 0; yield* S.until(() => { t += G.dt; go.v = 15 * clamp((-121 - bus.position.x) / 12, 0.04, 1); return bus.position.x > -121.2; }, 7); bus.position.x = -121; go.v = 0; S.put('j', -122.6, 78.4, PI); sfx('door'); S.look('l', 'j'); yield* S.hold(0.9);
+    go.v = 0.5; sfx('door'); t = 0; yield* S.until(() => { t += G.dt; go.v = Math.min(17, 0.5 + t * 7); if (bus.position.x > -113) S.shot.fokus = 'j'; return bus.position.x > -92; }, 5); go.v = 0; bus.position.x = 300; S.music = 'minne'; yield* S.hold(1.2);
     S.cu('j', 'l', { yaw: -0.3, d: 2.3, fov: 30 }); S.look('j', 'l'); breath(S, 'j'); yield* S.hold(1.7);
     S.cu('l', 'j', { yaw: 0.38, d: 1.6 }); S.act('l', ''); S.feel('l', 'alvor'); breath(S, 'l'); yield* S.hold(1.7);
     S.walk('j', -124.1, 71.1, { sp: 1.35, face: 'l' }); S.act('j', ''); S.cam({ see: ['j', 'l'], fov: 36, tau: 6, at: (k) => [[-111.5 - k * 1.5, 1.6, 71.5 - k * 0.4], [-124.2, 1.35, 72.4]] }); yield* S.until(() => !S.walking('j'), 7);
@@ -81,7 +116,7 @@ export const SCENES = {
     S.two(['l', 'j'], { side: 1, d: 3.6, bias: -0.1 }); yield* S.hold(0.7); S.act('l', 'kast'); let a = null, f = 0; yield* S.hold(0.24); a = S.hand('l'); S.hold2(key); S.act('j', 'fang'); sfx('throw'); const fly = (dt) => { f = Math.min(1, f + dt * 1.25); const b = S.hand('j'); key.position.set(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + Math.sin(f * PI) * 0.36, a[2] + (b[2] - a[2]) * f); key.rotation.set(f * 11, 0, f * 7); }, each = S.each; S.look('j', [-124.2, 2.4, 70.8]); S.each = (dt) => { each(dt); if (f < 1) fly(dt); }; yield* S.until(() => f >= 1, 2); f = 1; S.each = each; S.hold2(key, 'j', 'R', [0, -0.05, 0.03]); sfx('coin'); S.look('j', 'l'); yield* S.hold(0.4);
     S.act('l', ''); S.ots('j', 'l', { side: 1 }); yield* S.say('l', 'Du kjører. Jeg vil se om du fortsatt bremser for katter.', { feel: 'varm' });
     S.act('j', ''); S.cu('j', 'l', { yaw: -0.4 }); yield* S.say('j', 'Det var én gang. Og det var en katt.', { feel: 'glad' }); S.cu('l', 'j', { yaw: 0.4 }); yield* S.say('l', 'Det var en handlepose, Jonas.', { feel: 'glad' });
-    S.music = 'innflyging'; S.walk('l', -122.4, 66.3, { sp: 1.5 }); S.walk('j', -127.2, 66.2, { sp: 1.5 }); S.pan([-114, 1.6, 76], [-116, 6.5, 86], [-124, 1.8, 67], [-122, 10, 60], { fov: 48, tau: 5, up: 0 }); yield* S.hold(2.2); S.fade(0.35, 1); S.card('GTA', 'Gospel Treenigheten Allmennkirke', 'logo'); sfx('amen'); yield* S.hold(4.2); S.fade(1, 0.7); S.card(); yield* S.hold(0.8);
+    yield* smellet(S, valf);
   } },
 
   // ---------- 1: Kallet ----------

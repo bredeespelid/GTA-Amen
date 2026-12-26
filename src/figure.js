@@ -60,7 +60,7 @@ function gesture(p, a, t) {
 }
 function pose(p, t, sp) {
   q.fill(0); q[KL] = q[KR] = 0.05; q[AL] = q[AR] = 0.05; q[EL] = q[ER] = -0.22; q[ZL] = q[ZR] = 0.1; let k = 'idle';
-  if (p.pose === 'sit' && !(p.dance > 0)) { k = 'sit'; q[LL] = q[LR] = -1.45; q[KL] = q[KR] = 1.3; q[AL] = q[AR] = p.car ? -1.1 : -0.55; q[EL] = q[ER] = p.car ? -0.35 : -0.9; q[HY] = p.car ? 0 : Math.sin(t * 0.5) * 0.3; } else if (p.state === 'fall') { k = 'fall'; q[LL] = Math.sin(t * 9) * 0.5; q[LR] = -q[LL]; q[AL] = -2.4; q[AR] = -2; q[ZL] = q[ZR] = 0.7; } else if (p.state === 'dance' || p.dance > 0) {
+  if (p.pose === 'sit' && !(p.dance > 0)) { k = 'sit'; q[LL] = q[LR] = p.car ? -1.6 : -1.45; q[KL] = q[KR] = p.car ? 0.3 : 1.3; q[AL] = q[AR] = p.car ? -1.1 : -0.55; q[EL] = q[ER] = p.car ? -0.35 : -0.9; q[HY] = p.car ? 0 : Math.sin(t * 0.5) * 0.3; } else if (p.state === 'fall') { k = 'fall'; q[LL] = Math.sin(t * 9) * 0.5; q[LR] = -q[LL]; q[AL] = -2.4; q[AR] = -2; q[ZL] = q[ZR] = 0.7; } else if (p.state === 'dance' || p.dance > 0) {
     k = 'dance'; const s = Math.sin(t * 9), v = Math.floor(p.seed) % 3; q[LL] = s * 0.25; q[LR] = -q[LL]; q[KL] = 0.3 + s * 0.25; q[KR] = 0.3 - s * 0.25; q[TW] = s * 0.25; q[HP] = Math.abs(s) * 0.15;
     if (v === 0) { q[AL] = q[AR] = -2.7 + s * 0.25; q[ZL] = q[ZR] = 0.35; q[EL] = q[ER] = -0.3 - s * 0.2; } else if (v === 1) { q[AL] = q[AR] = -1.9; q[ZL] = q[ZR] = 0.05 + Math.abs(s) * 0.35; q[EL] = q[ER] = -0.7; } else { q[AL] = -1.6 + s * 0.9; q[AR] = -1.6 - s * 0.9; q[EL] = q[ER] = -1; q[ZL] = q[ZR] = 0.3; }
   } else if (!p.grounded && p.y > groundH(p.x, p.z) + 0.3) { k = 'air'; q[LL] = -0.7; q[LR] = 0.3; q[KL] = 1; q[KR] = 0.7; q[AL] = -1; q[AR] = -0.8; q[ZL] = q[ZR] = 0.6; } else if (sp > 0.3) {
