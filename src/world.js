@@ -5,6 +5,7 @@ import { Geo, snowy, fx, canvasTex, signTex, U, puff } from './gfx.js';
 import { LM } from './shade.js';
 import { makeWater } from './water.js';
 import { dressCity } from './winter.js';
+import { byggDomkirke, visDomkirke } from './domkirke.js';
 import * as F from './fasade.js';
 
 // Byen: 8x8 kvartaler. Vei nummer i ligger på (i-4)*PITCH i begge retninger.
@@ -304,21 +305,12 @@ export function buildWorld() {
     if (R() < 0.5) benches.push({ x: x + 20 * (R() - 0.5), z: z + 26.6, r: 0, c: 0x8a5a36 });
 
     if (id === '3,3') { // Allmennkirken: tre tårn, ett for hver i Treenigheten
-      lot(0xcfc7b6); const st = 0xf0e9da, cx = x, cz = z - 4; F.kirke({ x: cx, z: cz, st }); solid.lay = LAY.kvader; solid.roof = LAY.skifer;
-      solid.box(cx, 0.15, cz, 18, 14, 36, st); solid.gable(cx, 14.15, cz, 18, 8, 36, 0x4b6f63, 'z', st); solid.box(cx, 0.15, cz - 4, 34, 11, 12, st); solid.gable(cx, 11.15, cz - 4, 34, 5, 12, 0x4b6f63, 'x', st); snowRoof(cx, 14.15, cz, 18, 8, 36, 'z'); snowRoof(cx, 11.15, cz - 4, 34, 5, 12, 'x');
-      // Sokkel, gesims og støttepilarer
-      solid.box(cx, 0.15, cz, 18.5, 0.9, 36.5, 0xb9b0a0); solid.box(cx, 0.15, cz - 4, 34.5, 0.9, 12.5, 0xb9b0a0); for (const s of [-1, 1]) for (const zz of [-16.5, 5.5, 13]) { solid.box(cx + s * 9.3, 0.15, cz + zz, 0.9, 11, 1, 0xe6decb); solid.box(cx + s * 9.5, 0.15, cz + zz, 1.2, 4, 1.2, 0xe6decb); }
-      glow(cx, cz + 28, 13, 0xffd0a0, 0.9); glow(cx, cz + 25, 7, 0xff9ac0, 0.7); for (const s of [-1, 1]) for (let k = 0; k < 4; k++) glow(cx + s * 13, cz - 14 + k * 8 + (k > 1 ? 3 : 0), 4.5, [0xff8a5a, 0x6fc0ff, 0xffd060, 0xc08aff][k], 0.7); halo(cx, 9.6, cz + 22.8, 9, 0xff9ac8);
-      for (const [tx, h, w] of [[0, 32, 8.4], [-10, 20, 6], [10, 20, 6]]) {
-        solid.box(cx + tx, 0.15, cz + 18, w, h, w, st); solid.box(cx + tx, h, cz + 18, w + 0.8, 0.6, w + 0.8, 0xffffff); solid.cyl(cx + tx, h + 0.6, cz + 18, w * 0.72, 0, h * 0.62, 4, 0x3f8a74, Math.PI / 4);
-        cross(neon, cx + tx, h * 1.6 + 0.2, cz + 18, tx ? 2.6 : 4, 0xffe08a); halo(cx + tx, h * 1.6 + 2, cz + 18, tx ? 6 : 10, 0xffd98a); solid.box(cx + tx, h * 0.62, cz + 18, w + 0.4, 0.35, w + 0.4, 0xffffff); solid.box(cx + tx, 0.15, cz + 18, w + 0.5, 1.1, w + 0.5, 0xb9b0a0); for (const f of [0, 1, 2, 3]) for (const yy of [0.45, 0.72]) window(cx + tx + (f === 1 ? w / 2 : f === 3 ? -w / 2 : 0), h * yy, cz + 18 + (f === 0 ? w / 2 : f === 2 ? -w / 2 : 0), f, 1.6, 3.2, 8);
-      }
-      const rose = canvasTex(256, 256, (c) => { c.fillStyle = '#26203a'; c.fillRect(0, 0, 256, 256); const cols = ['#ff5d8f', '#ffd166', '#4cc9f0', '#80ed99', '#b388ff', '#ff9f43']; for (let r = 3; r > 0; r--) for (let k = 0; k < 12; k++) { c.beginPath(); c.moveTo(128, 128); c.arc(128, 128, r * 40, (k / 12) * TAU + 0.04, ((k + 1) / 12) * TAU - 0.04); c.fillStyle = cols[(k + r * 2) % 6]; c.fill(); } c.beginPath(); c.arc(128, 128, 16, 0, TAU); c.fillStyle = '#fff'; c.fill(); });
-      const rm = new THREE.Mesh(new THREE.CircleGeometry(2.9, 28), new THREE.MeshLambertMaterial({ map: rose, emissive: 0xffffff, emissiveMap: rose, emissiveIntensity: 0.5 })); rm.position.set(cx, 9.6, cz + 22.27); scene.add(rm); nightMats.push([rm.material, 1.6, 0.5]);
-      med(solid, LAY.spiler, () => solid.box(cx, 0.15, cz + 22.2, 3.6, 4.6, 0.2, 0x5b3a22)); solid.box(cx, 4.7, cz + 22.3, 4.2, 0.4, 0.5, 0xffffff); for (let k = 0; k < 3; k++) solid.box(cx, 0.1, cz + 23 + k * 0.5, 9 - k, 0.5 - k * 0.14, 1.2, 0xbcb6a8);
-      for (const s of [-1, 1]) for (let k = 0; k < 4; k++) window(cx + s * 9, 3.5, cz - 14 + k * 8 + (k > 1 ? 3 : 0), s > 0 ? 1 : 3, 1.8, 6, 8);
-      addBoxCollider(cx, cz, 18, 36); addBoxCollider(cx, cz - 4, 34, 12); addBoxCollider(cx, cz + 18, 26, 8.6);
-      board(cx, 6.3, cz + 22.36, 7.6, 1.2, 0, signTex('ALLMENNKIRKEN', '', '#1b1430', '#ff8ad1', 1024, 160), 1.5);
+      lot(0xb9b8b0); const cx = x, cz = z - 4; byggDomkirke(cx, cz, nightMats);
+      glow(cx, cz + 28, 13, 0xffd0a0, 0.9); glow(cx, cz + 25, 7, 0xffb070, 0.7); for (const s of [-1, 1]) { for (let k = 0; k < 4; k++) glow(cx + s * (k === 1 ? 20 : 13), cz - 14 + k * 8 + (k > 1 ? 3 : 0), 4.5, [0xff8a5a, 0x6fc0ff, 0xffd060, 0xc08aff][k], 0.7); halo(cx + s * 11.2, 45.4, cz + 18.2, 4, 0xffd98a); }
+      cross(neon, cx, 66.2, cz - 4, 3.2, 0xffe08a); halo(cx, 68, cz - 4, 10, 0xffd98a); halo(cx, 15.1, cz + 22.8, 9, 0xffb890);
+      for (let k = 0; k < 3; k++) solid.box(cx, 0.1, cz + 23 + k * 0.5, 10 - k, 0.5 - k * 0.14, 1.2, 0xbcb6a8);
+      addBoxCollider(cx, cz + 3, 20.6, 30); addBoxCollider(cx, cz - 4, 36.6, 12.4); addBoxCollider(cx, cz + 18, 30.6, 8.8); addBoxCollider(cx, cz - 12.4, 14, 13.6);
+      board(cx, 3.06, cz + 22.47, 3.4, 0.42, 0, signTex('ALLMENNKIRKEN', '', '#4a4538', '#ffd98a', 1024, 128), 1.1);
       for (const s of [-1, 1]) { tree(cx + s * 21, cz + 12, 'b'); tree(cx + s * 21, cz - 18, 'g'); }
       solid.box(x - 16, 0.15, z + 23, 2.6, 2.8, 2, 0x5b3a22); solid.gable(x - 16, 2.95, z + 23, 2.6, 0.9, 2, 0x3a2415, 'x'); neon.box(x - 16, 1, z + 24.02, 0.9, 1.4, 0.06, 0xb06cff); glow(x - 16, z + 26, 5, 0xa060ff, 0.8); halo(x - 16, 1.8, z + 24.3, 3, 0xa060ff); addBoxCollider(x - 16, z + 23, 2.6, 2); solid.lay = 0;
     } else if (id === '4,3') { // Edens hage
@@ -475,7 +467,7 @@ function bakeLights() {
 let lastNight = -1;
 const kit2 = { doors, tiles, nightMats, fresh: () => { lastNight = -1; } };
 export function updateWorldLights() {
-  F.fasader(kit2);
+  F.fasader(kit2); visDomkirke();
   const s = U.snow.value; G.snowCap.visible = s > 0.04; G.snowCap.position.y = (s - 1) * 0.3;
   const n = U.lamp.value; if (Math.abs(n - lastNight) < 0.01) return; lastNight = n;
   for (const [m, k, base = 0] of nightMats) m.emissiveIntensity = base + n * k * 0.85;
