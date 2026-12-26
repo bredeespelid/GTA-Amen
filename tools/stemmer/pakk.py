@@ -21,5 +21,5 @@ for n,ids in B.items():
     open(f'{G}/{n}.mp3','wb').write(d)
 json.dump({'scenes':sc,'secs':secs,'at':at},open(G+'/index.json','w'),separators=(',',':'))
 for f in os.listdir(G):
-    if f not in keep: os.remove(f'{G}/{f}')
+    if f not in keep and not f.startswith("bibel-"): os.remove(f'{G}/{f}')
 print(len(ok),'av',len({l['id'] for l in L}),'replikker i',len(B),'pakker;',sum(os.path.getsize(f'{G}/{f}') for f in os.listdir(G))//1024,'KB'); [print('UTEN LYD',l['scene'],l['who'],R[l['id']]['p'],l['text'],'|',R[l['id']]['h']) for l in L if l['id'] in R and R[l['id']]['p']<.88]

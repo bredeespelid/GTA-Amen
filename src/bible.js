@@ -16,6 +16,7 @@ import { ROOMS, here, fade } from './rooms.js';
 import { say, mark, unmark, wait, key, onEnd } from './missions.js';
 import { thing, part, along, confetti, ROBE } from './missions2.js';
 import { beast, kinds } from './ark.js';
+import { readyBible, bibleReady } from './voice.js';
 import { nyttDyr, fjernDyr, dyrKlar, enkel } from './dyr.js';
 import { $, board, runSide } from './side.js';
 import { BOK, initLibrary } from './library.js';
@@ -278,8 +279,8 @@ export const STORIES = ['skapelse', 'eden', 'noah', 'babel', 'abraham', 'jakob',
 // Lønna for å fullføre en fortelling: mest første gang, litt når den spilles om igjen, og ekstra for rett svar på første forsøk og for hver hele del.
 export const LONN = { forst: 1500, igjen: 500, svar: 500, del: 3000, alle: 10000 };
 const read = () => (G.save.bible ||= {}), count = () => STORIES.filter((s) => read()[s.id]).length;
-function* tell(s) { Object.assign(S, { story: s, solids: [], beasts: [], kulisser: [], bom: 0, trail: [], tick: null, bound: null, done: false, lift: false, goal: null, meter: null, quiz: null }); const art = TRENGS[s.id]; if (art && !/[?&]manual/.test(location.search)) for (let t = 0; t < 8 && !dyrKlar(...[art].flat()); t += G.dt) yield; yield* along((function* () { yield* s.play(); G.player.cue = undefined; yield* quiz(s.quiz); })(), () => { if (G.inside?.id === 'bibel') frame(); }); }
-function start(s) { runSide(s.name, tell(s), { stop() {}, done: () => finish(s) }); }
+function* tell(s) { Object.assign(S, { story: s, solids: [], beasts: [], kulisser: [], bom: 0, trail: [], tick: null, bound: null, done: false, lift: false, goal: null, meter: null, quiz: null }); const art = TRENGS[s.id]; if (art && !/[?&]manual/.test(location.search)) for (let t = 0; t < 8 && !dyrKlar(...[art].flat()); t += G.dt) yield; if (!/[?&]manual/.test(location.search)) for (let t = 0; t < 4 && !bibleReady(); t += G.dt) yield; yield* along((function* () { yield* s.play(); G.player.cue = undefined; yield* quiz(s.quiz); })(), () => { if (G.inside?.id === 'bibel') frame(); }); }
+function start(s) { readyBible(s.id); runSide(s.name, tell(s), { stop() {}, done: () => finish(s) }); }
 function finish(s) {
   const first = !read()[s.id], grew = learn(s.id); read()[s.id] = 1; const n = count(), all = first && n === STORIES.length, del = first && STORIES.every((q) => q.del !== s.del || read()[q.id]), svar = !S.bom, kr = (first ? LONN.forst : LONN.igjen) + (svar ? LONN.svar : 0) + (del ? LONN.del : 0) + (all ? LONN.alle : 0), nåde = first ? 60 : 20;
   G.save.kr += kr; addPoints(nåde, true); writeSave(); sfx('win'); popup(`+${kr} kr`, '#ffd23f'); const next = STORIES.find((q) => !read()[q.id]);

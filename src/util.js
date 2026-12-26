@@ -45,8 +45,7 @@ export const fresh = () => ({ mission: 0, points: 0, kr: 150, bond: 0, talks: {}
 export function loadSave() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch { /* privat modus */ }
-  if (s && !s.story) s.seen = { ...s.seen, opening: 1 }; // lagret før historien kom: ikke tving fram åpningen
-  if (s && !s.mission) s.seen = { ...s.seen, opening: 0 }; // historien har ikke begynt: da begynner den med åpningen
+  if (s && !s.story && s.mission) s.seen = { ...s.seen, opening: 1 }; // lagret før historien kom: ikke tving fram åpningen
   G.save = Object.assign(fresh(), s || {});
   if (s && s.bond === undefined) G.save.bond = Math.min(84, G.save.mission * 7); // eldre lagringer: samholdet følger historien
   if (G.save.settings) Object.assign(G.settings, G.save.settings);

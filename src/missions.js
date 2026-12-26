@@ -9,6 +9,7 @@ import { gave } from './garage.js';
 import { rooms } from './interior.js';
 import { popup, toast, big, bigOff, dialog, objective, timer, prompt, hasPrompt, bubble, RANKS, PIN } from './hud.js';
 import { sfx } from './audio.js';
+import { speakBible, nextBible } from './voice.js';
 import { cut, MONSEN } from './cutscene.js';
 import { SCENES } from './scenes.js';
 import { DAYS } from './story.js';
@@ -21,7 +22,12 @@ const J = 'Jonas', L = 'Lydia', B = 'Biskop Bodil', M = 'Mammon';
 // ---------- Byggeklosser for oppdrag. Hver yield er ett bilde. ----------
 function* say(...lines) {
   G.talking = true;
-  for (const [who, text] of lines) { dialog(who, text, true); let t = 0, blip = 0; yield; while (!(t > 0.35 && tap('next'))) { t += G.dt; blip -= G.dt; if (blip < 0 && t < text.length * 0.03) { sfx('talk'); blip = 0.09; } G.safe = Math.max(G.safe, 0.5); yield; } }
+  // Bibelhistoriene er lest inn: da går samtalen videre av seg selv når replikken er sagt. «Neste» hopper fram som før.
+  for (const [i, [who, text]] of lines.entries()) {
+    dialog(who, text, true); const V = speakBible(who, text); if (lines[i + 1]) nextBible(...lines[i + 1]); let t = 0, blip = 0, gap = 0; yield;
+    while (!(t > 0.35 && tap('next')) && gap < 0.55) { const on = V && !V.failed; t += G.dt; blip -= G.dt; if (on && V.ended) { gap += G.dt; G.speaker = null; } if (!on && blip < 0 && t < text.length * 0.03) { sfx('talk'); blip = 0.09; } G.safe = Math.max(G.safe, 0.5); yield; }
+    V?.stop();
+  }
   dialog(); G.talking = false;
 }
 function mark(p, o = {}) { const m = { x: p.x, z: p.z, r: 3.5, color: '#ff5db1', ...o }; G.markers.push(m); if (!o.quiet) G.target = m; return m; }
@@ -149,7 +155,7 @@ export const buttons = () => { $('oyes').textContent = 'Godta'; $('ono').textCon
 export function initOffer() { $('oyes').onclick = () => { const f = G.onAccept; G.onAccept = null; G.resume(); idle = null; f ? f() : startMission(chosen); }; $('ono').onclick = () => { G.resume(); popup('Kanskje senere', '#cdbfe0'); }; }
 // side: en aktivitet utenom oppdragene, med { name, stop, done, fail }. Den bruker i = -2.
 export function begin(gen, i, side) { end(); cp = failed = null; run = { gen, i, side, from: 0, mem: {} }; G.mission = i; }
-function end() { G.cut?.finish(); G.clock = G.date = null; forceWeather('mission', null); G.played = true; run?.side?.stop(); cleanup.forEach((f) => f()); cleanup = []; items.slice().forEach(drop); left = null; timer(null); objective(''); dialog(); G.talking = false; G.dlgT = 0; G.markers = []; G.target = null; G.onBless = G.onWaffle = G.onRam = G.onHitCar = null; run = null; G.mission = null; G.finale = null; }
+function end() { G.cut?.finish(); G.voice?.stop(); G.clock = G.date = null; forceWeather('mission', null); G.played = true; run?.side?.stop(); cleanup.forEach((f) => f()); cleanup = []; items.slice().forEach(drop); left = null; timer(null); objective(''); dialog(); G.talking = false; G.dlgT = 0; G.markers = []; G.target = null; G.onBless = G.onWaffle = G.onRam = G.onHitCar = null; run = null; G.mission = null; G.finale = null; }
 G.onOver = (cls) => { if (run && cls !== 'dopt') failWhy = cls === 'busted' ? 'Du ble tatt til skriftemål' : 'Du trengte en hvil'; };
 const next = () => (G.save.mission < MISSIONS.length ? MISSIONS[G.save.mission] : null);
 export const missionInfo = () => ({ active: run ? run.side || MISSIONS[run.i] || null : null, side: !!run?.side, next: next() });

@@ -1,9 +1,9 @@
 import { G } from './util.js';
 import { bus } from './audio.js';
 // Stemmene i filmscenene. Lydfilene ligger ferdige i voice/, samlet i én pakke per scene og noen for byen, og lages av tools/stemmer. Mangler en replikk lyd, vises bare teksten.
-let scenes = {}, secs = {}, at = {}; const clips = new Map();
+let scenes = {}, secs = {}, at = {}, bib = {}; const clips = new Map();
 export const voiceId = (who, text) => { let h = 2166136261; for (const c of `${who}|${text}`) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
-export function initVoice() { fetch('voice/index.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) { scenes = j.scenes; secs = j.secs; at = j.at; if (G.cut) preload(G.cut.def.id); else if (G.mode === 'play') readyVoices(); } }).catch(() => {}); }
+export function initVoice() { fetch('voice/index.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) { scenes = j.scenes; secs = j.secs; at = j.at; bib = j.bib || {}; if (G.cut) preload(G.cut.def.id); else if (G.mode === 'play') readyVoices(); } }).catch(() => {}); }
 const on = () => G.settings.voice !== 'off' && G.settings.volume > 0;
 // Lydfilene hentes i det stille mens man spiller, den nærmeste scenen først. Da ligger de klare når oppdraget går over i scenen.
 const files = new Map(), FIRST = ['kallet', 'kaffe', 'koret', 'vekkelse', 'kollekten', 'noklene', 'planen', 'sauene', 'stjerna', 'krybba', 'vaflene', 'julaften'];
@@ -30,3 +30,8 @@ export function speak(who, text) {
   });
   return V;
 }
+// Bibelhistoriene: én pakke per fortelling, hentet når boka åpnes på den. Biskop Bodil er fortelleren.
+const bibel = (who) => `bibel:${who === 'Biskop Bodil' ? 'BO' : who}`;
+let venter = 0; export const readyBible = (id) => { if (on() && bib[id]) { venter++; pack(bib[id]).then(() => venter--); } }, bibleReady = () => !venter;
+export const speakBible = (who, text) => speak(bibel(who), text);
+export const nextBible = (who, text) => { const id = voiceId(bibel(who), text); if (secs[id] && on()) load(id); };
