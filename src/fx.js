@@ -17,17 +17,18 @@ const inst = (geo, n, attrs) => { const g = new THREE.InstancedBufferGeometry();
 const push = (a, n) => { a.clearUpdateRanges(); if (n) { a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } };
 
 // ---------- Glorier ----------
-const HALO_V = `attribute vec4 at; attribute vec4 co; uniform float uT, uLamp, uHaze, uWet, uSnow; varying vec3 vC; varying float vK; void main(){ vec4 m=viewMatrix*vec4(at.xyz,1.); float D=-m.z; gl_Position=projectionMatrix*m; float s=at.w*(1.+uHaze*60.+.35*uWet+.25*uSnow); gl_PointSize=clamp(s*projectionMatrix[1][1]*SCALE/max(D,.5),0.,CAP);
+const PX = { value: 300 }; // halve høyden på bildet i piksler
+const HALO_V = `attribute vec4 at; attribute vec4 co; uniform float uT, uLamp, uHaze, uWet, uSnow, uPx; varying vec3 vC; varying float vK; void main(){ vec4 m=viewMatrix*vec4(at.xyz,1.); float D=-m.z; gl_Position=projectionMatrix*m; float s=at.w*(1.+uHaze*60.+.35*uWet+.25*uSnow); gl_PointSize=clamp(s*projectionMatrix[1][1]*uPx/max(D,.5),0.,CAP);
   float tw=co.w>0.?1.-co.w+co.w*2.*(.5+.5*sin(uT*(2.+fract(at.x*3.1+at.z*7.3)*4.)+at.x*9.+at.y*5.)):1.; vC=co.rgb*tw; vK=uLamp*smoothstep(700.,380.,D)*smoothstep(.4,3.,D); if(gl_PointSize<1.5){ vK*=gl_PointSize/1.5; gl_PointSize=1.5; } if(vK<.01) gl_Position=vec4(2.,2.,2.,1.); }`;
 const HALO_F = 'varying vec3 vC; varying float vK; void main(){ float d=length(gl_PointCoord-.5)*2.; if(d>1.) discard; float a=1.-d; gl_FragColor=vec4(vC*(a*a*a*.5+smoothstep(.2,.0,d)*.55)*vK,1.); }';
 let haloM, dyn, dynN = 0; const DYN = 260;
 export const light = (x, y, z, s, c, k = 1) => { if (dynN >= DYN) return; const a = dyn.geometry.attributes; a.at.array.set([x, y, z, s], dynN * 4); col.set(c); a.co.array.set([col.r * k, col.g * k, col.b * k, 0], dynN * 4); dynN++; };
 function initHalos() {
   const n = halos.length, at = new Float32Array(n * 4), co = new Float32Array(n * 4); halos.forEach(([x, y, z, s, c, tw], i) => { at.set([x, y, z, s], i * 4); col.set(c); co.set([col.r, col.g, col.b, tw], i * 4); });
-  const mk = (a, b) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', a); g.setAttribute('at', a); g.setAttribute('co', b); return new THREE.Points(g, new THREE.ShaderMaterial({ ...ADD, uniforms: skyUniforms, defines: { SCALE: '300.', CAP: '220.' }, vertexShader: HALO_V, fragmentShader: HALO_F })); };
+  const mk = (a, b) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', a); g.setAttribute('at', a); g.setAttribute('co', b); return new THREE.Points(g, new THREE.ShaderMaterial({ ...ADD, uniforms: { ...skyUniforms, uPx: PX }, defines: { CAP: '220.' }, vertexShader: HALO_V, fragmentShader: HALO_F })); };
   haloM = add(mk(new THREE.BufferAttribute(at, 4), new THREE.BufferAttribute(co, 4)), 9, 1); dyn = add(mk(new THREE.BufferAttribute(new Float32Array(DYN * 4), 4).setUsage(THREE.DynamicDrawUsage), new THREE.BufferAttribute(new Float32Array(DYN * 4), 4).setUsage(THREE.DynamicDrawUsage)), 9, 1);
 }
-export function haloSize(h) { for (const m of [haloM, dyn]) { m.material.defines.SCALE = `${(h / 2).toFixed(1)}`; m.material.defines.CAP = quality().lv ? '220.' : '56.'; m.material.needsUpdate = true; } }
+export function haloSize(h) { PX.value = h / 2; const cap = quality().lv ? '220.' : '56.'; for (const m of [haloM, dyn]) if (m.material.defines.CAP !== cap) { m.material.defines.CAP = cap; m.material.needsUpdate = true; } }
 
 // ---------- Billys: kjegler i lufta og lys på veien ----------
 let cones, beams; const M = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), MAXC = 48;

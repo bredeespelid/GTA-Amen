@@ -5,14 +5,14 @@ import * as THREE from 'three';
 import { G, clamp } from './util.js';
 import { quality } from './shade.js';
 import { reach } from './figure.js';
-import { plagg } from './plagg.js';
+import { B, NB, sy } from './sy.js';
+import { syBak, harTråd } from './traad.js';
 
 const REF = new URL('../figurer/', import.meta.url).href, IDENT = new THREE.Matrix4();
 // Beina i skjelettet, i samme rekkefølge som i bygg.py. L er figurens venstre side (pluss x).
 const ARM = ['Clavicle', 'UpperArm', 'Forearm', 'Hand', 'Finger0', 'Finger01', 'Finger1', 'Finger11', 'Finger3', 'Finger31'], LEG = ['Thigh', 'Calf', 'Foot', 'Toe0'];
-export const B = { pel: 0, sp: 1, sp1: 2, sp2: 3, neck: 4, head: 5, eyeL: 6, eyeR: 7, arm: [8, 18], leg: [28, 32] }, NB = 36; // arm og leg: [venstre, høyre]
+export { B };
 const PAR = [-1, 0, 1, 2, 3, 4, 5, 5, ...[0, 1].flatMap((s) => { const a = B.arm[s]; return [3, a, a + 1, a + 2, a + 3, a + 4, a + 3, a + 6, a + 3, a + 8]; }), ...[0, 1].flatMap((s) => { const a = B.leg[s]; return [0, a, a + 1, a + 2]; })];
-const HALS = [[0, 1.521, -0.012], [0, 1.454, -0.072]]; // mann, kvinne
 
 // ---------- Hvem ser ut som hva ----------
 // hår: samme navn som look.hs. hud og haar er fargene i teksturen, så figuren på avstand får samme farger.
@@ -118,21 +118,18 @@ class Skygge extends THREE.MeshDepthMaterial {
 
 // ---------- Sette sammen hode, kropp og løse plagg ----------
 const former = new Map();
-function form(H, K, X, key) {
-  let f = former.get(key); if (f) return f; const nH = H.n, nK = K.n, L = []; for (let i = 0; i < NB; i++) L.push([K.ledd[i * 3] / 100, K.ledd[i * 3 + 1] / 100, K.ledd[i * 3 + 2] / 100]);
-  const a = HALS[H.kvinne ? 1 : 0], b = HALS[K.kvinne ? 1 : 0], off = [0, b[1] - a[1], b[2] - a[2]], hs = K.kvinne || !H.kvinne ? 1 : 1.04; if (off[1]) for (const i of [B.eyeL, B.eyeR]) L[i] = [Math.sign(L[i][0]) * 0.0302 * hs, (1.612 - a[1]) * hs + b[1], (0.029 - a[2]) * hs + b[2]];
-  const P = [], N = [], U = [], S = [], W = [], D = [], I0 = [], I1 = [], I2 = [], rom = { P, N, U, S, W, D, I0, I1, L, nH, H, K, off, X };
-  for (let i = 0; i < nH; i++) { P.push((H.pos[i * 3] / 3e4 - a[0]) * hs + b[0], (H.pos[i * 3 + 1] / 3e4 + 0.9 - a[1]) * hs + b[1], (H.pos[i * 3 + 2] / 3e4 - a[2]) * hs + b[2]); D.push(H.del[i], 1, 0.6, 0); }
-  for (let i = 0; i < nK; i++) { P.push(K.pos[i * 3] / 3e4, K.pos[i * 3 + 1] / 3e4 + 0.9, K.pos[i * 3 + 2] / 3e4); D.push(K.del[i], 1, 0.8, 0); }
-  for (const q of [H, K]) { for (let i = 0; i < q.n; i++) N.push(q.nor[i * 3] / 127, q.nor[i * 3 + 1] / 127, q.nor[i * 3 + 2] / 127); for (const v of q.uv) U.push(v / 65535); S.push(...q.si); for (const v of q.sw) W.push(v / 255); }
-  // Halsen klippes like under kragen, så hud og hals aldri stikker ut gjennom klærne.
-  const krage = (x, z) => { const v = (Math.atan2(x, z - (K.kvinne ? -0.055 : 0)) / Math.PI) * 18, i = Math.round(v); return Math.min(...[-1, 0, 1].map((e) => K.krage[(((i + e) % 36) + 36) % 36] || 200)); };
-  const under = (i) => { if (D[i * 4] === 5) return true; if (D[i * 4] !== 3) return false; const y = P[i * 3 + 1] * 100, k = krage(P[i * 3], P[i * 3 + 2]); return k < 190 && y < k - 1.6; };
-  const inn = (ut, src, o) => { for (let t = 0; t < src.length; t += 3) { const q = [src[t] + o, src[t + 1] + o, src[t + 2] + o]; if (!o && q.every(under)) continue; if (rom.skjul && q.every(rom.skjul)) continue; ut.push(...q); } };
-  const etter = plagg(rom); inn(I0, H.i0, 0); inn(I0, K.i0, nH); inn(I1, H.i1, 0); inn(I1, K.i1, nH); inn(I2, H.i2 || H.i1, 0); inn(I2, K.i2 || K.i1, nH); etter?.(); for (let t = 0; t < I1.length; t += 3) if (I1[t] >= nH + nK) I2.push(I1[t], I1[t + 1], I1[t + 2]);
-  const at = { position: new THREE.BufferAttribute(new Float32Array(P), 3), normal: new THREE.BufferAttribute(new Float32Array(N), 3), uv: new THREE.BufferAttribute(new Float32Array(U), 2), skinIndex: new THREE.BufferAttribute(new Uint8Array(S), 4), skinWeight: new THREE.BufferAttribute(new Float32Array(W), 4), aD: new THREE.BufferAttribute(new Float32Array(D), 4) };
-  const geo = (I) => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(P.length / 3 > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); return g; };
-  former.set(key, (f = { g: [geo(I0), geo(I1), geo(I2)], nH, L, brukt: G.t, key, tri: [I0.length / 3, I1.length / 3, I2.length / 3], stell: stell(L) })); return f;
+function form(H, K, X, key) { return former.get(key) || lagForm(sy(H, K, X), key); }
+function lagForm(q, key) {
+  const A = (a, n) => new THREE.BufferAttribute(a, n), at = { position: A(q.P, 3), normal: A(q.N, 3), uv: A(q.U, 2), skinIndex: A(q.S, 4), skinWeight: A(q.W, 4), aD: A(q.D, 4) };
+  const g = q.I.map((I) => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(A(I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); return g; });
+  const f = { g, nH: q.nH, L: q.L, brukt: G.t, key, tri: q.I.map((I) => I.length / 3), stell: stell(q.L) }; former.set(key, f); return f;
+}
+// Folk på gata får klærne sydd i en egen tråd. Skuespillerne i en scene skal være klare med en gang.
+const manuell = /[?&]manual/.test(location.search), syr = new Map(), her = new Set(), bakgrunn = !manuell || /[?&]traad/.test(location.search);
+function klarForm(p, H, K, X, key, hid, kid) {
+  if (former.has(key) || p.kind === 'actor' || !bakgrunn || her.has(key) || !harTråd()) return true;
+  const t = syr.get(key); if (t === undefined) { syr.set(key, tid()); syBak(hid, H, kid, K, X).then((q) => { if (!q) her.add(key); else if (!former.has(key)) lagForm(q, key); }).catch(() => her.add(key)).finally(() => syr.delete(key)); }
+  else if (tid() - t > 4) { syr.delete(key); her.add(key); } return false; // svarer ikke tråden, gjøres det her
 }
 
 // ---------- Hvilestilling ----------
@@ -152,7 +149,7 @@ function stell(L) {
 
 // ---------- Klare før de vises ----------
 // I testene går klokka uten at noe rekker å lastes, og der ventes det ikke.
-const VENT = { vent: true }, manuell = /[?&]manual/.test(location.search), tid = () => performance.now() / 1000;
+const VENT = { vent: true }, tid = () => performance.now() / 1000;
 // Begynner å hente delene til et utseende. Svarer true når alt er klart (eller ikke skal hentes).
 export function figurKlar(look, seed = 1) {
   if (avatarer.av || feil > 6) return true;
@@ -163,7 +160,7 @@ const vent = (p, a) => { if (manuell) return null; a.vt ??= tid(); return tid() 
 
 // ---------- Figurene som er i bruk ----------
 let grense = 0, antall = 0; const alle = new Set(), dist = [], gruppe = new THREE.Group();
-export const avatarer = { get aktive() { return antall; }, get lastet() { return [...lager.values()].filter((q) => q.v).length; }, get venter() { return ko.length + paa + gang + (varmer && !klar ? 1 : 0); }, alle, former, av: false };
+export const avatarer = { get aktive() { return antall; }, get lastet() { return [...lager.values()].filter((q) => q.v).length; }, get venter() { return ko.length + paa + gang + syr.size + (varmer && !klar ? 1 : 0); }, alle, former, av: false };
 const lin = (h) => new THREE.Color(h ?? 0x808080);
 // Alle folk er realistiske, på alle avstander. Detaljene avtar: [helt nett, lettere nett] i meter, så det letteste.
 const NIVÅ = { low: [0, 7], medium: [8, 20], high: [13, 32], ultra: [18, 45] };
@@ -173,7 +170,7 @@ export function avatarFor(p, d) {
   let a = p.av; if (!a) p.av = a = { p, k: null, nr: avnr++ }; const k = p.look, sg = a.look === k && G.t - (a.sjekk || -9) < 0.25 && G.t >= a.sjekk ? a.k : ((a.sjekk = G.t), (a.look = k), nokkel(k));
   if (sg !== a.k || a.q !== q) { // nye klær eller ny person: finn deler. Den forrige figuren blir stående til de nye klærne er hentet.
     const hid = velgHode(k, p.seed), kid = velgKropp(k, p.seed), H = del('h-' + hid, helt), K = del('k-' + kid, helt); if (lager.get('h-' + hid).feil || lager.get('k-' + kid).feil) return null;
-    if (!H || !K) return a.m && klar ? bruk(a, d) : vent(p, a); if (laget >= (p.kind === 'actor' ? 4 : 2)) return a.m && klar ? bruk(a, d) : vent(p, a); laget++; kle(a, k, H, K, hid, kid); a.k = sg; a.q = q; a.for = k;
+    if (!H || !K) return a.m && klar ? bruk(a, d) : vent(p, a); const X = plaggliste(k, K, kid), key = hid + '|' + kid + '|' + X.key; if (laget >= (p.kind === 'actor' ? 4 : 2) || !klarForm(p, H, K, X, key, hid, kid)) return a.m && klar ? bruk(a, d) : vent(p, a); laget++; kle(a, k, H, K, hid, kid, X, key); a.k = sg; a.q = q; a.for = k;
   }
   if (a.m && !klar) varm(a); return a.m && klar ? bruk(a, d) : a.m && !manuell && tid() - (a.vt ??= tid()) < 60 ? VENT : null;
 }
@@ -184,8 +181,8 @@ function bruk(a, d) { a.sett = G.t; a.tegnet = true; a.f.brukt = G.t; antallNaa+
 let antallNaa = 0;
 // Hodet som er valgt til en forbipasserende, brukes også på avstand, så ingen skifter hårfarge når man kommer nærmere.
 export function fjern(p) { const k = p.look; if (k.hode || k.dummy || avatarer.av) return k; if (p.fk !== k) { p.fk = k; const h = HODER[velgHode(k, p.seed)]; p.fl = !h ? k : { ...k, skin: h.hud, hair: k.hair === null ? null : h.haar, hs: h.hs, beard: h.beard, sleeve: k.sleeve === k.skin && k.sleeve !== undefined ? h.hud : k.sleeve, tights: k.tights === k.skin && k.tights !== undefined ? h.hud : k.tights }; } return p.fl; }
-function kle(a, k, H, K, hid, kid) {
-  const X = plaggliste(k, K, kid), key = hid + '|' + kid + '|' + X.key, f = form(H, K, X, key); let u = a.u;
+function kle(a, k, H, K, hid, kid, X, key) {
+  const f = form(H, K, X, key); let u = a.u;
   if (!u) { u = a.u = {}; for (const n of ['uMorf', 'uHa', 'uHn2', 'uHt', 'uKa', 'uKn', 'uKm', 'uFat', 'uHn', 'uStrikk', 'uKne', 'uSlips', 'uErme', 'uTi', 'uHa2', 'uSkinn', 'uHud', 'uHaar', 'uHansk', 'uTights', 'uB1', 'uB2', 'uTa', 'uLys', 'uTo', 'uX', 'uDukke']) u[n] = { value: 0 }; u.uMw = { value: new Float32Array(12) }; }
   const S = (n, v) => (u[n].value = v), v3 = (c) => new THREE.Vector3(c.r, c.g, c.b), rgb = (h) => v3(lin(h)), del3 = (x, y) => new THREE.Vector3(x[0] / y[0], x[1] / y[1], x[2] / y[2]);
   S('uDukke', k.dummy ? rgb(k.skin).multiplyScalar(0.9) : new THREE.Vector3(-1, 0, 0)); S('uMorf', H.mt); S('uHa', H.a); S('uHt', H.m); S('uKa', K.a); S('uKn', K.nt); S('uKm', K.m); S('uHn2', H.nt); S('uHn', f.nH); S('uFat', clamp((k.wide || 1) - 1 - (H.kvinne && !K.kvinne ? 0.12 : 0), -0.22, 0.35));

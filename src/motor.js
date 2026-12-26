@@ -1,30 +1,15 @@
 import { clamp } from './util.js';
+import { KIND, REF, smell } from './motorlyd.js';
+import { harTråd, smellBak } from './traad.js';
 // Motorlyd: hver tenning er et eget smell i en kort sløyfe, med rytmen til den motoren bilen har.
 // Sløyfa spilles raskere når turtallet stiger, og går så gjennom eksosanlegget (faste resonanser og metning).
-const even = (n) => Array.from({ length: n }, (_, i) => i / n), REF = 3000, CYC = 12;
-const KIND = {
-  rekke5: { fire: even(5), idle: 820, red: 5200, sub: 1.25, res: [75, 150, 300], bright: 1, rough: 0.16, gears: 5 },
-  bokser: { fire: [0, 0.225, 0.5, 0.735], idle: 900, red: 4300, sub: 1, res: [80, 165, 320], bright: 0.9, rough: 0.3, gears: 4, rattle: 0.5 },
-  diesel: { fire: even(6), idle: 620, red: 2500, sub: 1.5, res: [60, 120, 240], bright: 0.8, rough: 0.2, gears: 5, rattle: 1 },
-  v10: { fire: [0, 0.09, 0.2, 0.29, 0.4, 0.49, 0.6, 0.69, 0.8, 0.89], idle: 1050, red: 5600, sub: 1, res: [85, 190, 420], bright: 1.35, rough: 0.12, gears: 6, pop: 1 },
-  v12: { fire: even(12), idle: 780, red: 4600, sub: 1, res: [70, 160, 340], bright: 1.1, rough: 0.12, gears: 6, pop: 0.5 },
-  v8: { fire: [0, 0.1, 0.25, 0.375, 0.5, 0.64, 0.75, 0.875], idle: 680, red: 4300, sub: 1, res: [60, 130, 290], bright: 1.05, rough: 0.26, gears: 5, pop: 0.8 },
-  v6: { fire: [0, 0.15, 0.333, 0.483, 0.667, 0.817], idle: 800, red: 5000, sub: 1.5, res: [75, 160, 320], bright: 1.05, rough: 0.16, gears: 6, pop: 0.4 },
-};
 const OF = { apostel: 'v8', noah: 'diesel', seraf: 'v10', valfart: 'rekke5', frelsevogn: 'bokser', bobla: 'bokser', buss: 'diesel', lam: 'v10', kalv: 'v12', verge: 'v6' };
 const TOP = { 4: [0.26, 0.48, 0.74, 1.06], 5: [0.21, 0.37, 0.56, 0.78, 1.06], 6: [0.18, 0.31, 0.46, 0.63, 0.82, 1.06] };
 const bufs = new Map();
-function loop(ctx, id, K, hard) {
-  const key = id + hard; if (bufs.has(key)) return bufs.get(key);
-  const sr = ctx.sampleRate, cyc = Math.round((sr * 120) / REF), n = cyc * CYC, b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0), len = Math.round((sr * (hard ? 0.02 : 0.03) * 4) / K.fire.length);
-  const own = K.fire.map(() => 1 + (Math.random() - 0.5) * K.rough * 1.6); // hver sylinder låter litt ulikt
-  for (let c = 0; c < CYC; c++) K.fire.forEach((a, i) => {
-    const at = Math.round((c + a + (Math.random() - 0.5) * 0.006) * cyc), amp = own[i] * (1 + (Math.random() - 0.5) * K.rough); let lp = 0;
-    for (let k = 0; k < len; k++) { const t = k / len, att = Math.min(1, k / (hard ? 48 : 80)), w = Math.random() * 2 - 1; lp += (w - lp) * (hard ? 0.16 : 0.08); d[(at + k + n) % n] += amp * att * (Math.exp(-t * 7) * Math.cos(t * Math.PI * 2.2) + lp * Math.exp(-t * 11) * (hard ? 0.5 : 0.25) + (K.rattle || 0) * (k > 40 ? w * Math.exp(-(t - 0.05) * 26) * 0.07 : 0)); }
-  });
-  let m = 0, s = 0; for (const v of d) m += v / n; for (let i = 0; i < n; i++) { d[i] -= m; s += d[i] * d[i]; } const g = 0.25 / Math.sqrt(s / n); for (let i = 0; i < n; i++) d[i] *= g;
-  bufs.set(key, b); return b;
-}
+function lagre(ctx, key, d) { const b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.getChannelData(0).set(d); bufs.set(key, b); return b; }
+const loop = (ctx, id, hard) => bufs.get(id + hard) || lagre(ctx, id + hard, smell(ctx.sampleRate, id, hard));
+// Alle motorlydene lages på forhånd i en egen tråd, så det ikke hakker når den første bilen kjører forbi.
+export async function varmMotor(ctx) { if (harTråd()) for (const id in KIND) for (const hard of [1, 0]) { const d = await smellBak(ctx.sampleRate, id, hard); if (d && !bufs.has(id + hard)) lagre(ctx, id + hard, d); } }
 const curve = new Float32Array(1025).map((_, i) => { const x = (i / 512 - 1) * 2.2; return Math.tanh(x + 0.12) - Math.tanh(0.12); });
 
 export class Motor {
@@ -42,7 +27,7 @@ export class Motor {
   }
   fit(c) { this.burble = this.lift = 0;
     this.car = c; this.K = c.T.ev ? null : KIND[OF[c.type] || 'rekke5']; this.gear = 0; this.rpm = this.K ? this.K.idle : 0; for (const s of this.src) s.stop(); this.src = []; if (!this.K) return;
-    this.K.res.forEach((f, i) => (this.res[i].frequency.value = f)); for (const hard of [1, 0]) { const s = this.ctx.createBufferSource(); s.buffer = loop(this.ctx, OF[c.type] || 'rekke5', this.K, hard); s.loop = true; s.connect(hard ? this.hard : this.soft); s.start(0, Math.random() * 0.2); this.src.push(s); }
+    this.K.res.forEach((f, i) => (this.res[i].frequency.value = f)); for (const hard of [1, 0]) { const s = this.ctx.createBufferSource(); s.buffer = loop(this.ctx, OF[c.type] || 'rekke5', hard); s.loop = true; s.connect(hard ? this.hard : this.soft); s.start(0, Math.random() * 0.2); this.src.push(s); }
   }
   pop(v) { if (!(v > 0)) return; const { ctx } = this, t = ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = this.noise; f.type = 'lowpass'; f.frequency.value = 170 + Math.random() * 230; f.Q.value = 0.9; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09); s.connect(f).connect(g).connect(this.boom); s.start(t, Math.random() * 0.8, 0.1); }
   // vol 0–1, pitch er doppler. Kalles hvert bilde.

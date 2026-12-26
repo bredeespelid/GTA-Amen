@@ -118,9 +118,11 @@ export class Flokk {
 
 // ---------- Gresset rundt føttene ----------
 let gress, plen = () => false; const GR = 13, GS = 0.4;
-function gresset(x, z) { // fast rutenett: samme tue står alltid på samme sted
-  const m = gress; let n = 0; const s = U.snow.value; if (s < 0.75) for (let a = Math.floor((x - GR) / GS); a <= (x + GR) / GS; a++) for (let b = Math.floor((z - GR) / GS); b <= (z + GR) / GS; b++) { const h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453, f = h - Math.floor(h), px = (a + f) * GS, pz = (b + ((f * 7.7) % 1)) * GS, d = Math.hypot(px - x, pz - z); if (d > GR || n >= m.instanceMatrix.count) continue; const y = plen(px, pz); if (y === null) continue; const k = Math.min(1, (GR - d) / 5) * (0.7 + f * 0.6) * (1 - s); m.setMatrixAt(n++, M.compose(P.set(px, y, pz), Q.setFromAxisAngle(OPP, f * 40), S.setScalar(k))); }
-  m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true;
+let gb = null, gj = null; // gb: tuene som gjøres klare i kulissene, gj: hvor langt vi er kommet
+function gresset(x, z, straks) { gj = { x, z, n: 0, a: Math.floor((x - GR) / GS), s: U.snow.value }; if (straks) gressRader(1e9); }
+function gressRader(rader) { // fast rutenett: samme tue står alltid på samme sted. Tas noen rader om gangen, så spillet ikke hakker
+  const m = gress, { x, z, s } = gj, slutt = Math.min((x + GR) / GS, gj.a + rader - 1); gb ||= new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.array.length), 16); let n = gj.n, a = gj.a; if (s < 0.75) for (; a <= slutt; a++) for (let b = Math.floor((z - GR) / GS); b <= (z + GR) / GS; b++) { const h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453, f = h - Math.floor(h), px = (a + f) * GS, pz = (b + ((f * 7.7) % 1)) * GS, d = Math.hypot(px - x, pz - z); if (d > GR || n >= gb.count) continue; const y = plen(px, pz); if (y === null) continue; const k = Math.min(1, (GR - d) / 5) * (0.7 + f * 0.6) * (1 - s); M.compose(P.set(px, y, pz), Q.setFromAxisAngle(OPP, f * 40), S.setScalar(k)).toArray(gb.array, n++ * 16); }
+  gj.n = n; gj.a = a; if (s < 0.75 && a <= (x + GR) / GS) return; gj = null; const t = m.instanceMatrix; t.array.set(gb.array.subarray(0, n * 16)); t.clearUpdateRanges(); if (n) t.addUpdateRange(0, n * 16); t.needsUpdate = true; m.count = n; m.visible = n > 0;
 }
 
 // ---------- Planting ----------
@@ -141,7 +143,7 @@ export function oppdaterNatur() {
   if (!flokker.length) return; const c = G.camera, p = c.position, Qk = quality(); c.updateMatrixWorld(); c.getWorldDirection(DIR); const lod = (U.lod.value = Qk.lod), flytt = Math.abs(p.x - sist.x) + Math.abs(p.z - sist.z) + Math.abs(p.y - sist.y) > 0.4 || DIR.x * sist.dx + DIR.y * sist.dy + DIR.z * sist.dz < 0.9998 || lod !== sist.lod || c.aspect !== sist.a || Math.abs(U.snow.value - sist.s) > 0.1 || SD.subVectors(G.sun.position, G.sun.target.position).normalize().distanceToSquared(SK.d) > 4e-4;
   if (flytt) { Object.assign(sist, { x: p.x, y: p.y, z: p.z, dx: DIR.x, dy: DIR.y, dz: DIR.z, lod, a: c.aspect, s: U.snow.value }); const S = (SK.S = G.sun.shadow.camera.right * (p.y > 14 ? 1.6 : 1)), l = Math.hypot(DIR.x, DIR.z) || 1; SK.x = G.focus.x + (DIR.x / l) * S * 0.5; SK.z = G.focus.z + (DIR.z / l) * S * 0.5; SK.d.subVectors(G.sun.position, G.sun.target.position).normalize(); }
   if (flytt || flokker.some((f) => f.dirty)) { FR.setFromProjectionMatrix(PM.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); for (const f of flokker) if (flytt || f.dirty) f.oppdater(p.x, p.z, lod, p.y > 18); }
-  if (Qk.lv && Math.hypot(p.x + DIR.x * 7 - gs.x, p.z + DIR.z * 7 - gs.z) + Math.abs(U.snow.value - gs.s) * 9 > 1.2) { gs.x = p.x + DIR.x * 7; gs.z = p.z + DIR.z * 7; gs.s = U.snow.value; gresset(gs.x, gs.z); } else if (!Qk.lv) gress.visible = false;
+  if (Qk.lv && Math.hypot(p.x + DIR.x * 7 - gs.x, p.z + DIR.z * 7 - gs.z) + Math.abs(U.snow.value - gs.s) * 9 > 1.2) { const x = p.x + DIR.x * 7, z = p.z + DIR.z * 7, straks = Math.hypot(x - gs.x, z - gs.z) > 6; if (straks || !gj) { gs.x = x; gs.z = z; gs.s = U.snow.value; gresset(x, z, straks); } } else if (!Qk.lv) { gress.visible = false; gj = null; gs.x = 1e9; } if (gj) gressRader(14);
 }
 
 // ---------- Fjellene rundt fjorden ----------

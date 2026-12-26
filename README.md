@@ -122,6 +122,8 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/missions.js` | Oppdrag, dialog, taxi, samleobjekter |
 | `src/activities.js`, `side.js`, `waffles.js`, `race.js`, `fishing.js` | Sideaktivitetene |
 | `src/story.js`, `cutscene.js`, `scenes.js` | Historien: meldinger, filmmotor og scener |
+| `src/traad.js`, `src/arbeider.js`, `src/sy.js`, `src/motorlyd.js` | Egen tråd som syr klær og lager motorlyder, så bildet ikke hakker |
+| `src/flyt.js` | Jevn bevegelse, og oppløsning som tilpasser seg maskinen |
 | `src/voice.js`, `voice/` | Stemmene i filmscenene |
 | `src/companion.js`, `talks.js`, `remarks.js`, `moments.js`, `chauffeur.js` | Makkeren: samtaler, kommentarer, øyeblikk og kjøring |
 | `src/organ.js` | Orgelspillet |

@@ -188,9 +188,13 @@ function build(kit) {
   const sg = new Geo(); for (const [x, y, z, f, w, h, id] of signs) { const F = new Vegg(x, z, f), p = (u, v) => { const [a, b] = F.at(u, 0); return [a, v, b]; }, u0 = (id % 2) / 2, v1 = 1 - ((id >> 1) * 80) / 1024; sg.quad(p(-w / 2, y), p(w / 2, y), p(w / 2, y + h), p(-w / 2, y + h), 0xffffff, [u0, v1 - 80 / 1024, u0 + 0.5, v1]); }
   if (signs.length) { const m = new THREE.MeshLambertMaterial({ map: ark, emissive: 0xffffff, emissiveMap: ark, emissiveIntensity: 0.15 }), q = sg.mesh(m, false); q.userData.mirror = 1; G.scene.add(q); grids.form.push(q); nightMats.push([m, 1.1, 0.15]); kit.fresh(); }
 }
+let igjen = 0, tur = 0; const forrige = new THREE.Vector3(1e9, 0, 0);
 // Kalles hvert bilde. Bygger første gang grafikken er god nok, og viser bare rutene rundt kameraet.
 export function fasader(kit) {
   const Q0 = quality(); if (!built) { if (!Q0.lv) return; build(kit); } const on = Q0.lv > 0 && !G.inside, hi = Q0.lv > 1; G.camera.getWorldPosition(cam); for (const m of grids.form) m.visible = on;
-  if (on && (cam.distanceToSquared(sist) > 1 || sistLv !== Q0.lv)) { sist.copy(cam); sistLv = Q0.lv; for (const r of grids) fyll(r, hi ? [70, 140, 520] : [38, 75, 170], Q0.range * 1.7 * (cam.y > 74 ? 2.6 : cam.y > 32 ? 1.7 : 1)); } // smått, middels og stort
+  if (on) { // Rutene går på rundgang over seks bilder, så spillet ikke hakker. Hopper kameraet, tas alle med en gang.
+    const alt = sistLv !== Q0.lv || cam.distanceToSquared(forrige) > 36; forrige.copy(cam); if (alt || cam.distanceToSquared(sist) > 1) { sist.copy(cam); sistLv = Q0.lv; igjen = grids.length; }
+    for (let n = alt ? grids.length : Math.min(igjen, Math.ceil(grids.length / 6)); n > 0; n--, igjen--) fyll(grids[(tur = (tur + 1) % grids.length)], hi ? [70, 140, 520] : [38, 75, 170], Q0.range * 1.7 * (cam.y > 74 ? 2.6 : cam.y > 32 ? 1.7 : 1)); // smått, middels og stort
+  }
   for (const r of grids) { r.q.visible = on && r.q.count > 0; r.q.userData.mirror = r.stor && hi ? 1 : 0; r.q.castShadow = r.sk > 0 && (r.stor || hi); }
 }

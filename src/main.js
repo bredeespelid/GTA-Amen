@@ -26,12 +26,13 @@ import { initVoice } from './voice.js';
 import { initStory, updateStory, startStory, pauseStory } from './story.js';
 import { initCut, updateCut, startCut } from './cutscene.js';
 import { initCompanion, updateCompanion, bondLine, companion } from './companion.js';
-import { initFx, updateFx, fxQuality } from './fx.js';
+import { initFx, updateFx, fxQuality, haloSize } from './fx.js';
 import { initActivities, updateActivities, side } from './activities.js';
 import { initOrgan, updateOrgan, organ, chart, press, HYMNS } from './organ.js';
 import { updateMissions, missionInfo, abortMission, unlocks, MISSIONS, startMission, initOffer, checkpoint } from './missions.js';
 import { loadDetail } from './shade.js';
 import { klar } from './natur.js';
+import { Skala, lagTid } from './flyt.js';
 import { LinsePass } from './linse.js';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), canvas = $('game');
@@ -40,8 +41,11 @@ const hasSave = loadSave(); G.markers = []; G.target = null;
 G.touch = matchMedia('(pointer: coarse)').matches; if (G.touch) { document.body.classList.add('touch'); if (!hasSave) G.settings.quality = 'medium'; }
 if (q.has('q')) G.settings.quality = q.get('q'); if (q.has('hour')) G.hour = +q.get('hour'); if (q.has('weather')) G.settings.weather = q.get('weather');
 
+// Skjermen tegnes med litt færre piksler når telefonen sliter (skala). Tekst og knapper er like skarpe.
+const skala = new Skala(), jevn = lagTid();
+function skjerm() { const r = G.renderer; r.setPixelRatio(Math.min(devicePixelRatio, quality().pr) * skala.k); r.setSize(innerWidth, innerHeight); composer.setPixelRatio(r.getPixelRatio()); composer.setSize(innerWidth, innerHeight); haloSize(r.domElement.height); }
 function applyQuality() {
-  const Q = quality(), r = G.renderer; r.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); r.setSize(innerWidth, innerHeight); composer.setPixelRatio(r.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
+  const Q = quality(), r = G.renderer; if (level !== Q) skala.nullstill(); skjerm();
   if (!Q.mirror || (level !== null && level !== Q)) freeMirror(); skyQuality(Q); fxQuality(Q, r.domElement.height); G.sun.shadow.needsUpdate = true;
   // Nye shadere trengs bare når lv endres. De byttes noen få om gangen (swap), så spillet ikke hakker.
   if (level && level.lv !== Q.lv) { const set = new Set(); G.scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (!m.isShaderMaterial) set.add(m); }); swap = [...set]; } level = Q; bloom.enabled = Q.bloom; shade(Q); loadDetail();
@@ -66,7 +70,7 @@ async function boot() {
 
 // ---------- Hovedløkke ----------
 let last = 0;
-function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (raw > 0.001) { step(Math.min(raw, 0.05)); watchFps(raw); } if (G.mode !== 'organ') draw(); }
+function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (raw > 0.001) { step(jevn(raw)); watchFps(raw); varmTekstur(); } if (G.mode !== 'organ') draw(); }
 let level = null, swap = [];
 function draw() { for (let i = 0; i < 2 && swap.length; i++) swap.pop().needsUpdate = true; renderMirror(); linse.stillInn(); const uten = plain.enabled; if (linse.enabled) plain.enabled = false; bloom.enabled = quality().bloom || (!!G.cut && quality().lv > 0); composer.render(); plain.enabled = uten; }
 // Alle shadere lages før spillet starter, også for ting som er skjult akkurat nå (regn, tåke, lys, rom).
@@ -92,7 +96,18 @@ function lights(dt) {
   const f = G.flash; if (f) { f.t -= dt; flash.position.set(f.x, 3, f.z); flash.intensity = Math.max(0, f.t) * 300; if (f.t <= 0) G.flash = null; } else if (G.finale) { flash.position.set(-36, 9, -8); flash.intensity = 200; } else flash.intensity = 0;
   const R = G.cut?.rim; if (R && !f) { flash.position.set(R.x, R.y, R.z); flash.color.set(R.c); flash.intensity = R.i; } else flash.color.set(0xffd890);
 }
-function watchFps(raw) { if (q.has('q') || document.hidden || G.mode !== 'play') { fpsT = frames = 0; return; } frames++; fpsT += raw; if (fpsT > 3) { const fps = frames / fpsT; frames = fpsT = 0; slow = fps < 27 ? slow + 1 : 0; if (slow > 1 && G.settings.quality !== 'low') { G.settings.quality = { ultra: 'high', high: 'medium', medium: 'low' }[G.settings.quality] || 'low'; slow = 0; applyQuality(); syncUi(); toast('Grafikk justert', 'Litt enklere grafikk for jevnere spill. Kan endres i menyen.', 3000); } } }
+// Teksturene i byen sendes til skjermkortet én om gangen på forsiden, så det ikke hakker første gang noe dukker opp.
+let tekst = null, teller = 0;
+function varmTekstur() {
+  if (G.mode !== 'title' && !G.cut) return; if (!tekst) { const S = new Set(); G.scene.traverse((o) => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v?.isTexture && !v.isRenderTargetTexture && v.image) S.add(v); }); tekst = [...S]; }
+  if (tekst.length && teller++ % 3 === 0) { const t = tekst.pop(); if (t.version > 0 && (t.image.complete ?? true)) G.renderer.initTexture(t); }
+}
+// Holder farten oppe: først færre piksler i små steg, og bare hvis det ikke er nok, et enklere grafikknivå.
+function watchFps(raw) {
+  if (q.has('q') || document.hidden || G.mode !== 'play' || raw > 0.4) { fpsT = frames = 0; skala.pause(); return; }
+  if (skala.mal(raw) !== null) skjerm(); frames++; fpsT += raw; if (fpsT < 3) return; const fps = frames / fpsT; frames = fpsT = 0; slow = fps < 27 && skala.brukt ? slow + 1 : 0;
+  if (slow > 1 && G.settings.quality !== 'low') { G.settings.quality = { ultra: 'high', high: 'medium', medium: 'low' }[G.settings.quality] || 'low'; slow = 0; applyQuality(); syncUi(); toast('Grafikk justert', 'Litt enklere grafikk for jevnere spill. Kan endres i menyen.', 3000); }
+}
 
 // ---------- Menyer ----------
 function play(resume) { initAudio(); G.mode = 'play'; document.body.classList.add('playing'); for (const e of document.querySelectorAll('.panel')) e.classList.remove('on'); lock(canvas); if (!resume) { setStation(-1); G.cam.yaw = 0; G.cam.pitch = 0.1; G.player.h = 0; G.warm = 2; unlocks(); spawnBus(); dress(); spawnGarage(); startStory(); } }

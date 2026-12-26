@@ -1,5 +1,5 @@
 import { G, clamp } from './util.js';
-import { Motor } from './motor.js';
+import { Motor, varmMotor } from './motor.js';
 
 // All lyd og musikk syntetiseres her. Melodiene er falt i det fri.
 let ctx, master, music, fx, noiseBuf, eng, reverb;
@@ -14,7 +14,7 @@ export function initAudio() {
   const sk = ctx.createBufferSource(); sk.buffer = noiseBuf; sk.loop = true; const sf = ctx.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 850; sf.Q.value = 3; const sg = ctx.createGain(); sg.gain.value = 0; sk.connect(sf).connect(sg).connect(fx); sk.start();
   const wa = ctx.createGain(); wa.gain.value = 0; const wf = ctx.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 900; sk.connect(wf).connect(wa).connect(fx);
   const so = ctx.createOscillator(), si = ctx.createGain(); so.type = 'triangle'; si.gain.value = 0; so.connect(si).connect(fx); so.start();
-  for (const g of ['piano', 'stryk']) need(g); eng = { own: new Motor(ctx, fx, noiseBuf), other: new Motor(ctx, fx, noiseBuf), sg, wa, so, si };
+  for (const g of ['piano', 'stryk']) need(g); eng = { own: new Motor(ctx, fx, noiseBuf), other: new Motor(ctx, fx, noiseBuf), sg, wa, so, si }; varmMotor(ctx);
 }
 export const bus = () => (ctx ? { ctx, out: master } : null);
 // Innspilte instrumenter fra VSCO 2 (CC0). Et instrument hentes første gang det trengs, og til da spiller synthen.
