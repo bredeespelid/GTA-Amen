@@ -3,6 +3,8 @@
 import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { extname, join, normalize } from 'node:path'; import { fileURLToPath } from 'node:url';
 let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/')('playwright'); }
 const root = fileURLToPath(new URL('..', import.meta.url)), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.mp3': 'audio/mpeg' };
+// filer.json må stemme, ellers får folk gamle filer fra telefonen sin
+{ const { liste } = await import('../tools/filer.mjs'), l = JSON.parse(await readFile(join(root, 'filer.json'), 'utf8')), n = liste(); const feil = [...new Set([...Object.keys(l), ...Object.keys(n)])].filter((k) => l[k] !== n[k]); if (feil.length) { console.error('filer.json er gammel, kjør: node tools/filer.mjs (' + feil.slice(0, 3).join(', ') + ')'); process.exit(1); } }
 const srv = createServer(async (q, r) => { try { const p = normalize(decodeURI(q.url.split('?')[0])), f = await readFile(join(root, p === '/' ? 'index.html' : p)); r.writeHead(200, { 'content-type': types[extname(p) || '.html'] || 'application/octet-stream' }); r.end(f); } catch { r.writeHead(404); r.end(); } }); await new Promise((r) => srv.listen(0, r));
 const url = `http://localhost:${srv.address().port}/?manual&q=${process.env.Q || 'low'}&weather=clear`;
 
