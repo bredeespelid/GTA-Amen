@@ -15,7 +15,7 @@ import { initBible, bible } from './bible.js';
 
 export const side = { waffle, race, fishing, bible, spots: SIDE };
 G.abortSide = () => abortMission();
-export function initActivities() {
+export function initActivities() { G.hideRings = () => SIDE.forEach((s) => { s.sign.visible = s.ring.visible = false; });
   initSide(); initStall(); initRace(); initFishing(); initBible();
   for (const s of SIDE) {
     const map = canvasTex(128, 128, (g) => { g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fillStyle = s.color; g.fill(); g.lineWidth = 7; g.strokeStyle = '#fff'; g.stroke(); g.font = '66px "Barlow Condensed"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(s.icon, 64, 70); });

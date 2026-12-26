@@ -33,6 +33,7 @@ let queue = [], wait = 0, show = 0, hintT = 0, hint = '';
 export function initStory() {
   $('sway').onclick = () => { const m = G.markers.find((q) => q.name); if (m) setPin(m); G.resume(); };
   $('sagain').onclick = () => { G.resume(); startCut(SCENES.opening); };
+  $('stour').onclick = () => { G.resume(); startCut(SCENES.byen); };
   $('phone').onpointerdown = (e) => { e.preventDefault(); e.stopPropagation(); show = 0.01; };
   G.storyDone = finished; G.storyStart = begun;
 }
@@ -41,7 +42,10 @@ function handover() {
   const [a, b] = [G.player, G.duo[1 - G.active]]; for (const [p, x] of [[a, -125.5], [b, -123.6]]) Object.assign(p, { x, z: 66.2, y: groundH(x, 66.2), vx: 0, vy: 0, vz: 0, h: 0, state: 'idle', car: null });
   G.cam.yaw = 0; G.cam.pitch = 0.12; for (const c of [...G.cars]) if (!c.keep && c.driver !== 'player' && Math.hypot(c.x + 126, c.z - 68) < 8) removeCar(c);
   if (!G.cars.some((c) => c.ours)) { const c = makeCar('valfart', -126, 68, Math.PI / 2, { color: 0x7a2f2a, keep: { x: -126, z: 68 } }); c.ours = true; }
-  G.hour = 23.75; G.lastHour = 23; G.save.seen.opening = 1; writeSave(); toast('Nådevik er åpen', 'Gjør hva du vil: kjør rundt, fisk, stek vafler, eller ta et oppdrag', 7000); push([[B, 'Er dere hjemme? Stikk innom kirken når det passer. Jeg har noe å fortelle.']], 1.5);
+  G.hour = 23.75; G.lastHour = 23; G.save.seen.opening = 1; writeSave(); startCut(SCENES.byen, velkommen); // omvisningen kan hoppes over for seg selv
+}
+function velkommen() {
+  toast('Nådevik er åpen', 'Gjør hva du vil: kjør rundt, fisk, stek vafler, eller ta et oppdrag', 7000); push([[B, 'Er dere hjemme? Stikk innom kirken når det passer. Jeg har noe å fortelle.']], 1.5);
 }
 export function startStory() { queue = []; show = 0; hint = ''; readyVoices(); if (!G.save.seen.opening) startCut(SCENES.opening, handover); else { toast('Nådevik', 'Byen er din. Trykk på kartet for å se alt du kan finne på', 6500); } }
 function push(list, delay = 4.5) { queue.push(...list); wait = delay; }
@@ -57,7 +61,7 @@ export function updateStory(dt) {
 }
 
 export function pauseStory() {
-  const n = G.save.mission, d = DAYS[n], act = missionInfo(); $('sgoal').textContent = act.active && !act.side ? `Nå: ${$('objective').textContent || act.active.name}` : d ? `Når du vil: ${d.goal}.` : `${DONE}.`; $('sway').hidden = !!act.active || !d; $('sagain').hidden = !!act.active;
+  const n = G.save.mission, d = DAYS[n], act = missionInfo(); $('sgoal').textContent = act.active && !act.side ? `Nå: ${$('objective').textContent || act.active.name}` : d ? `Når du vil: ${d.goal}.` : `${DONE}.`; $('sway').hidden = !!act.active || !d; $('sagain').hidden = $('stour').hidden = !!act.active;
   const box = $('slist'); box.textContent = ''; const el = (t, x, to = box) => { const e = document.createElement(t); e.textContent = x; to.append(e); return e; };
   const row = (date, text, msgs = []) => { const r = el('div', ''); el('time', date, r); const s = el('span', text, r); for (const [w, t] of msgs) { const m = el('q', '', s); el('em', `${w}: `, m); m.append(t); } };
   DAYS.forEach((q, i) => { if (i > n) return; if (q.ch && (i < n || i === 0 || n === i)) el('h3', q.ch); if (!i) row(q.date, INTRO, [[B, 'Er dere hjemme? Stikk innom kirken når det passer. Jeg har noe å fortelle.']]); if (i < n) row(q.date, q.recap, q.msgs); else row(q.date, q.why); });

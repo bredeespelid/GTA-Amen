@@ -4,10 +4,10 @@ import { tap } from './input.js';
 import * as THREE from 'three';
 import { G, clamp, rand, pick } from './util.js';
 import { LOOKS, randomLook } from './people.js';
-import { splash, bilKlar } from './cars.js';
+import { splash, bilKlar, flames } from './cars.js';
 import { figurKlar } from './avatar.js';
 import { groundH } from './world.js';
-import { puff, signTex } from './gfx.js';
+import { U, puff, signTex } from './gfx.js';
 import { sfx } from './audio.js';
 import { part, sign } from './cutscene.js';
 import { rooms } from './interior.js';
@@ -136,6 +136,39 @@ export const SCENES = {
     S.act('l', ''); S.ots('j', 'l', { side: 1 }); yield* S.say('l', 'Du kjører. Jeg vil se om du fortsatt bremser for katter.', { feel: 'varm' });
     S.act('j', ''); S.cu('j', 'l', { yaw: -0.4 }); yield* S.say('j', 'Det var én gang. Og det var en katt.', { feel: 'glad' }); S.cu('l', 'j', { yaw: 0.4 }); yield* S.say('l', 'Det var en handlepose, Jonas.', { feel: 'glad' });
     yield* smellet(S, valf);
+  } },
+
+  // ---------- Omvisningen ----------
+  // Kommer rett etter åpningen: ett klipp for hver ting man kan finne på. Radioen forteller, og kortet sier hva det heter.
+  byen: { hour: 12.6, weather: 'snow', focus: [-36, 30], music: 'samling', black: 1, *play(S) {
+    U.snow.value = 1; S.sky = [0.3, 0]; // snø på bakken, men blå himmel
+    const valf = S.car('valfart', 0, 180, PI, { color: 0x7a2f2a }), lop = [['lam', 0xe0286e], ['testament', 0x20242a], ['frelsevogn', 0xe07a3f]].map(([t, c], i) => S.car(t, -252 + i * 5, -250, PI, { color: c })); valf.driver = 'player'; for (const c of lop) c.driver = 'npc';
+    const kjør = (c, v, dt) => { c.x += Math.sin(c.h) * v * dt; c.z += Math.cos(c.h) * v * dt; c.spin += (v * dt) / c.T.r; }, bort = (...k) => k.forEach((q) => S.put(q, 0, -900)), fri = (P, L, o = {}) => S.cam({ see: [], up: 0, fov: 46, key: 0, at: (k, t) => [P(t, k), L(t, k)], ...o });
+    const ferdig = function* () { yield* S.hold(0.35); S.each = null; };
+    S.cast('j', 0, -900, 0, { feel: 'glad' }); S.cast('l', 0, -901, 0, { feel: 'glad' }); S.cast('b', 0, -902, 0, { feel: 'varm' }); const folk = Array.from({ length: 6 }, (_, i) => { const p = S.extra(i, -903, 0, winter(), { feel: 'glad' }); return [Object.keys(S.a).find((k) => S.a[k] === p), p]; });
+    // Byen fra lufta
+    S.fade(0, 0.8); S.fly([[4, 70, 150], [2, 54, 104], [-10, 38, 64]], [[-36, 10, 10], [-36, 14, -6], [-36, 18, -20]], 7, { fov: 56 }); yield* S.hold(0.5); S.card('Velkommen til Nådevik', 'En liten omvisning'); yield* S.say('radio', 'Før dere legger dere: en liten omvisning. Nådevik er større enn dere husker.'); yield* ferdig();
+    // Bil og nitro
+    sfx('nitro', null, 0.6); Object.assign(valf, { x: 3.4, z: 236, h: PI }); S.each = (dt) => { kjør(valf, 27, dt); flames(valf, dt); }; fri((t) => [valf.x + 3.4 - t * 0.9, 1.5, valf.z + 8.5 - t * 0.5], () => [valf.x - 0.6, 1, valf.z - 6], { fov: 56, shake: 0.05, fokus: 9 }); S.card('Kjør fritt', 'Hvilken bil du vil, med pinsenitro'); yield* S.say('radio', 'Kjør hva dere vil, hvor dere vil. Pinsenitroen er til når det haster.'); yield* ferdig(); Object.assign(valf, { x: -258, z: -250 });
+    // Oppdrag
+    steps(S); S.act('b', 'peke'); fri((t) => [-33.7 - t * 0.12, 1.45, -5.2 - t * 0.12], () => [-34.2, 2.5, -14.2], { fov: 54, fokus: 'b' }); S.card('Oppdrag', 'Du sier ja eller nei selv'); yield* S.say('radio', 'Oppdragene venter på kartet. Dere sier ja eller nei selv.'); yield* ferdig(); bort('b', 'j', 'l');
+    // Velsigne folk
+    S.put('l', -36, 27, 0); S.act('l', 'rekk'); S.look('l', folk[0][0]); folk.forEach(([k, p], i) => { S.put(k, -38.4 + i * 0.98, 30.3 + (i % 2) * 1.2, PI); }); let tv = 0; S.each = (dt) => { tv += dt; folk.forEach(([, p], i) => { if (tv > 0.5 + i * 0.3 && !p.dans) { p.dans = 1; p.dance = 9; sfx('klapp', null, 0.5); for (let n = 0; n < 14; n++) puff(p.x, p.y + 1.2, p.z, { color: pick([0xffe08a, 0xffffff, 0xffa8d8]), vy: 2, spread: 3, life: 0.9, size: 0.2, size1: 0.02, glow: 1.6 }); } }); };
+    fri((t) => [-39.6 + t * 0.35, 1.9, 24.2], () => [-35.9, 1.15, 30], { fov: 48, fokus: 'l' }); S.card('Velsign folk', 'Gir nåde og god stemning'); yield* S.say('radio', 'Velsign folk dere møter. De fleste blir glade, og noen begynner å danse.'); yield* ferdig(); bort('l', ...folk.map((q) => q[0]));
+    // Fiske
+    const stang = S.prop((g) => ny(g, 'stang', (o) => { o.m('tre').ror([[0, -0.35, 0], [0, 0.1, 0]], 0.022, 0x7a5030, 8).m('lakk').ror([[0, 0.1, 0], [0, 1.2, 0], [0, 2.3, 0.12]], [0.013, 0.004], 0xd8a93a, 7).m('krom').ror([[0, 0.02, 0.03], [0, 0.02, 0.09]], 0.035, 0xc8ccd0, 10).m('plast').ror([[0, 2.3, 0.12], [0, 1.2, 1.5], [0, -0.6, 2.6]], 0.004, 0xf4f4f4, 4); })); S.put('j', -147.6, 346, -PI / 2); S.act('j', 'baere'); S.look('j', [-156, 0, 346]); S.hold2(stang, 'j', null, [0, 1.12, 0.42], [0.75, 0, 0]);
+    fri((t) => [-151.6, 1.5, 341.6 + t * 0.25], () => [-147.9, 1.35, 346], { fov: 40, fokus: 'j' }); S.card('Fisk', 'Fangstbok og kroner'); yield* S.say('radio', 'Fisk fra brygga. Fisken har heller ikke dårlig tid.'); yield* ferdig(); S.hold2(stang); stang.visible = false; bort('j');
+    // Vafler
+    folk.slice(0, 4).forEach(([k, p], i) => { p.dance = 0; S.put(k, -20.6 - i * 0.95, 37 + (i % 2) * 0.25, PI / 2); }); fri((t) => [-27.4 + t * 0.35, 2.1, 43.2 - t * 0.2], () => [-19.6, 1.5, 37], { fov: 46, fokus: 9 }); S.card('Vaffelrush', 'Ta en vakt i vaffelboden'); yield* S.say('radio', 'Stek vafler på torget. Køen er lang, og måkene er sultne.'); yield* ferdig(); bort(...folk.map((q) => q[0]));
+    // Billøp
+    sfx('motor'); lop.forEach((c, i) => Object.assign(c, { x: 68.8 + i * 3.2, z: 196 + i * 4.5, h: PI })); S.each = (dt) => lop.forEach((c, i) => { kjør(c, 23 + i * 1.7, dt); for (const s of [-1, 1]) if (Math.random() < dt * 20) puff(c.x + s * 0.8, 0.25, c.z + 1.8, { color: 0xffffff, alpha: 0.35, vy: 1.4, vz: 5, spread: 1.6, life: 0.7, size: 0.3, size1: 1.2 }); }); fri((t) => [lop[1].x + 2.4 - t * 0.8, 1.1, lop[0].z - 9], () => [lop[1].x - 0.4, 0.9, lop[1].z], { fov: 48, shake: 0.06, fokus: 9 });
+    S.card('Billøp', 'Tre løyper med premie'); yield* S.say('radio', 'Kjør om kapp med Rallypresten. Han bruker ikke bremsen, han bruker bønn.'); yield* ferdig(); lop.forEach((c, i) => Object.assign(c, { x: -252 + i * 5, z: -250 }));
+    // Penger
+    Object.assign(lop[0], { x: -167.5, z: 58.5, h: PI / 2 + 0.5 }); S.put('j', -163.2, 63.4, -2.4); S.act('j', 'peke'); S.put('l', -161.9, 62.2, 'j'); S.look('l', 'j'); S.look('j', [-167.5, 1, 58.5]); fri((t) => [-157.6 - t * 0.3, 1.5, 65.8 - t * 0.2], () => [-168, 1.9, 57], { fov: 50, fokus: 11 }); S.card('Bruk pengene', 'Klær, frisyrer og egne biler'); yield* S.say('radio', 'Pengene går til klær, bil og lakk i en farge Bodil ikke liker.'); yield* ferdig(); Object.assign(lop[0], { x: -252, z: -250 }); bort('j', 'l');
+    // Bibelhistoriene
+    fri((t) => [-101 - t * 0.5, 3.2, -4 - t * 0.6], () => [-108, 4, -24], { fov: 52, fokus: 0 }); S.card('Bibelen på biblioteket', 'Fjorten historier du spiller selv'); yield* S.say('radio', 'På biblioteket ligger en bibel med fjorten historier. Dere spiller dem selv, og får betalt.'); yield* ferdig();
+    // Ut igjen
+    S.setHour(15.4); S.put('j', -36.7, -9.4, 0); S.put('l', -35.3, -9.4, 0); S.act('l', 'wave', true); S.fly([[-35.6, 1.6, -4.6], [-32, 7, 6], [-18, 26, 40], [-4, 46, 78]], [[-36, 1.5, -10], [-36, 6, -12], [-36, 14, -14], [-36, 20, -16]], 6.5, { fov: 50 }); S.card('Byen er din', 'Trykk på kartet for å se alt', 'mid'); yield* S.say('radio', 'Resten finner dere på kartet. God natt, og velkommen hjem.'); yield* S.hold(0.6); S.card(); S.fade(1, 0.6); yield* S.hold(0.7);
   } },
 
   // ---------- 1: Kallet ----------

@@ -35,7 +35,7 @@ class Scene {
     Object.assign(this, { def, done, id: def.id, a: {}, props: [], cars: [], t: 0, ct: 0, shot: null, black: def.black ?? 1, blackTo: 0, blackV: 2.4, music: def.music ?? null, hour: def.hour, keyI: def.key ?? 1 });
     const L = here.lamp; this.old = { people: G.people, cars: G.cars, duo: G.duo, active: G.active, hour: G.hour, last: G.lastHour, inside: G.inside, talking: G.talking, speaker: G.speaker, finale: G.finale, flash: G.flash, folk: here.folk, st: station(), clock: G.clock, lamp: [L.position.clone(), L.color.clone(), L.intensity], vis: G.cars.map((c) => c.g.visible), fov: G.camera.fov };
     const f = this.focus = { x: def.focus?.[0] ?? G.focus.x, z: def.focus?.[1] ?? G.focus.z, y: 0, h: 0, vx: 0, vz: 0, car: null, name: '', state: 'idle', look: {}, aim: 0 }; f.y = groundH(f.x, f.z);
-    G.cars.forEach((c) => (c.g.visible = false)); G.people = []; G.cars = []; G.duo = [f]; G.active = 0; G.talking = true; G.speaker = null; G.finale = null; G.flash = null; G.hideBeams?.(); if (!def.inside) { G.inside = null; L.intensity = 0; } here.folk = []; setStation(-1);
+    G.cars.forEach((c) => (c.g.visible = false)); G.people = []; G.cars = []; G.duo = [f]; G.active = 0; G.talking = true; G.speaker = null; G.finale = null; G.flash = null; G.hideBeams?.(); G.hideRings?.(); if (!def.inside) { G.inside = null; L.intensity = 0; } here.folk = []; setStation(-1);
     if (def.weather) forceWeather('scene', def.weather); this.setHour(def.hour ?? G.hour); if (def.clock) G.clock = def.clock;
     document.body.classList.add('cut'); $('cut').hidden = false; this.sub(); this.card(); $('ccred').hidden = true; this.paintBlack();
     this.gen = def.play(this);
