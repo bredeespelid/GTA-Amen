@@ -85,10 +85,11 @@ function arbeidsflate(g, { X = 0, signs = [], r = null }) {
   };
   return at;
 }
+const stearinlys = (o, a, y, b, h = 0.35, c = 0xfff6e0) => { const F = o.F, t = Math.min(0.026, 0.012 + h * 0.03); o.m('papir').drei(a, y, b, [[t * 1.05, 0], [t, h - 0.01], [t * 0.8, h], [0, h - 0.006]], c, 7, { lett: h < 0.3 }).lysdrei(a, y + h, b, [[0.001, 0], [0.011, 0.016], [0.013, 0.03], [0.006, 0.06], [0.001, 0.085]], 0xffc860, 6); o.F = F; return o; };
 // Løse ting utenfor rommene, bygget med det samme settet: ting3d((o, k) => k.gitar(o, 0, 0, 0)) gir ett nett. nokkel: gjenbruk formen neste gang.
 const former = new Map();
 export function ting3d(fn, nokkel) {
-  let geo = nokkel && former.get(nokkel); if (!geo) { const g = new Form(3000), at = arbeidsflate(g, {}), k = { g, at, on: at, R: rng(7), fin: g.fin, mix, med, lys() {}, H: 4 }; g.spor = () => {}; utstyr(k); fn(at(0, 0), k); geo = g.build(); geo.computeBoundingSphere(); if (nokkel) former.set(nokkel, geo); }
+  let geo = nokkel && former.get(nokkel); if (!geo) { const g = new Form(3000), at = arbeidsflate(g, {}), k = { g, at, on: at, R: rng(7), fin: g.fin, mix, med, lys() {}, candle: stearinlys, H: 4 }; g.spor = () => {}; utstyr(k); fn(at(0, 0), k); geo = g.build(); geo.computeBoundingSphere(); if (nokkel) former.set(nokkel, geo); }
   const m = new THREE.Mesh(geo, uteMaterial()); m.castShadow = m.receiveShadow = true; return m;
 }
 
@@ -183,7 +184,7 @@ export function buildRoom(r, S) {
     o.m('gtre'); for (const [a0, y0, b0, a1, y1, b1, t] of [[-0.42, 0.18, 0.36, 0.4, 0.18, 0.4, 0.06], [-0.36, 0.18, 0.5, 0.42, 0.19, 0.52, 0.055], [-0.32, 0.27, 0.46, 0.3, 0.31, 0.42, 0.055]]) o.ror([[a0, y0, b0], [a1, y1, b1]], t, 0x3a2618, 9).form().ball(a1, y1, b1, t * 0.98, 0xb88a58, 1, 8).ball(a0, y0, b0, t * 0.98, 0xb88a58, 1, 8); o.glow(0, 0.09, 0.42, 0.8, 0.05, 0.3, 0xd8481c); for (const [a, b, s, h, q] of [[-0.24, 0.42, 0.1, 0.36, 0xff7a1c], [-0.06, 0.46, 0.13, 0.52, 0xff9a2c], [0.1, 0.4, 0.1, 0.42, 0xff8420], [0.26, 0.47, 0.09, 0.3, 0xff6a18], [-0.05, 0.49, 0.07, 0.3, 0xffe28a], [0.12, 0.47, 0.055, 0.22, 0xffd870]]) for (const e of [0, 1]) o.m('glod').nett((u, v) => { const t = Math.sin(Math.min(1, v * 1.15 + 0.12) * PI) * (1 - v * 0.55); return [a + (u - 0.5) * 2 * s * t + Math.sin(v * 4 + a * 9) * s * 0.35 * v, 0.2 + v * h, b + Math.cos((u - 0.5) * 3) * s * 0.5 * t]; }, 6, fin ? 9 : 6, (u, v) => mix(q, v < 0.35 ? 0xffe9a0 : 0xd83a10, v < 0.35 ? 0.65 - v * 1.6 : (v - 0.35) * 0.8), { snu: !!e });
     o.m(); k.candle(o, 0.78, 1.3, 0.42, 0.2); k.candle(o, 0.66, 1.3, 0.46, 0.13); return o.block(0, 0.4, 2, 0.85, 1.4);
   };
-  k.candle = (o, a, y, b, h = 0.35, c = 0xfff6e0) => { const F = o.F, t = Math.min(0.026, 0.012 + h * 0.03); o.m('papir').drei(a, y, b, [[t * 1.05, 0], [t, h - 0.01], [t * 0.8, h], [0, h - 0.006]], c, 7, { lett: h < 0.3 }).lysdrei(a, y + h, b, [[0.001, 0], [0.011, 0.016], [0.013, 0.03], [0.006, 0.06], [0.001, 0.085]], 0xffc860, 6); o.F = F; return o; };
+  k.candle = stearinlys;
   // Dyrene (dyr.js) kommer inn når rommet vises, og går ut når det skjules. gammel er det enkle dyret, bare til nød.
   k.dyr = (art, x, y, z, f, gammel, o = {}) => (r.dyrListe ||= []).push(() => { const d = nyttDyr(art, { ...o, gammel: () => enkel(gammel) }); d.g.position.set(x, y, z); d.g.rotation.y = (f * Math.PI) / 2; return d; });
   k.cat = (x, y, z, f, c = 0x4a4650) => k.dyr('katt', x, y, z, f, (o) => o.ball(0, 0.14, 0, 0.2, c, 0.75).ball(0.02, 0.26, 0.2, 0.11, c).box(-0.04, 0.33, 0.2, 0.04, 0.08, 0.03, c).box(0.08, 0.33, 0.2, 0.04, 0.08, 0.03, c).box(0.16, 0.02, 0.1, 0.05, 0.05, 0.4, c), { hvile: true, tint: c === 0xc88a4a ? undefined : c });

@@ -1,7 +1,8 @@
 import { G } from './util.js';
 
 // Egenskapene Jonas og Lydia får av å spille bibelhistoriene. Den som spiller, lærer alt. Den andre får høre om det og lærer halvparten.
-// Hver egenskap går til 5, og alle sju fortellingene fyller alle fem.
+// Hver egenskap går til 8, og alle fjorten fortellingene fyller alle fem.
+const MAKS = 8;
 export const STATS = [
   { id: 'mot', name: 'Mot', icon: '🦁', does: (v) => `Tåler ${Math.round(v * 6)} % mer` },
   { id: 'kjærlighet', name: 'Nestekjærlighet', icon: '❤️', does: (v) => `Halleluja rekker ${Math.round(v * 6)} % lenger` },
@@ -9,7 +10,8 @@ export const STATS = [
   { id: 'ut', name: 'Utholdenhet', icon: '👣', does: (v) => `Løper ${Math.round(v * 2)} % raskere` },
   { id: 'tilgi', name: 'Tilgivelse', icon: '🕊️', does: (v) => `Vergene glemmer ${Math.round(v * 12)} % fortere` },
 ];
-export const TEACH = { david: { mot: 3 }, daniel: { mot: 2 }, samaritan: { kjærlighet: 3, gave: 1 }, bread: { gave: 3, kjærlighet: 1 }, jericho: { ut: 3, tilgi: 1 }, moses: { ut: 2, kjærlighet: 1 }, son: { tilgi: 4, gave: 1 } };
+export const TEACH = { david: { mot: 3 }, daniel: { mot: 2 }, samaritan: { kjærlighet: 3, gave: 1 }, bread: { gave: 3, kjærlighet: 1 }, jericho: { ut: 3, tilgi: 1 }, moses: { ut: 2, kjærlighet: 1 }, son: { tilgi: 4, gave: 1 },
+  noah: { ut: 2, kjærlighet: 1 }, jona: { tilgi: 2, ut: 1 }, ester: { mot: 2 }, jul: { gave: 1 }, storm: { mot: 1 }, sauen: { kjærlighet: 2 }, sakkeus: { gave: 2, tilgi: 1 } };
 const me = () => G.duo[G.active].name, all = () => (G.save.stats ||= {});
 // Lagringer fra før egenskapene fantes: begge har lært det de har spilt.
 const learned = (who, id) => all()[who]?.[id] ?? (G.save.bible?.[id] && !Object.values(all()).some((r) => r[id]) ? 1 : 0);
@@ -21,5 +23,5 @@ export function learn(story) { // gir tilbake hva den som spilte, vokste i
 export const teaches = (story) => Object.keys(TEACH[story]).map((id) => STATS.find((s) => s.id === id)).map((s) => `${s.icon} ${s.name}`).join(', ');
 export function drawStats() {
   const box = document.getElementById('traits'), el = (t, x, to, c) => { const e = document.createElement(t); e.textContent = x; if (c) e.className = c; to.append(e); return e; }; box.textContent = '';
-  for (const p of [G.duo[G.active], G.duo[1 - G.active]]) { const c = el('section', '', box); el('h3', p.name, c); for (const s of STATS) { const v = stat(s.id, p.name), r = el('div', '', c), bar = el('i', '', r); bar.title = `${v} av 5`; el('span', `${s.icon} ${s.name}`, r); el('b', `${v}`.replace('.', ','), r); bar.style.setProperty('--v', `${v * 20}%`); el('small', v ? s.does(v) : 'Ikke lært ennå', r); } }
+  for (const p of [G.duo[G.active], G.duo[1 - G.active]]) { const c = el('section', '', box); el('h3', p.name, c); for (const s of STATS) { const v = stat(s.id, p.name), r = el('div', '', c), bar = el('i', '', r); bar.title = `${v} av ${MAKS}`; el('span', `${s.icon} ${s.name}`, r); el('b', `${v}`.replace('.', ','), r); bar.style.setProperty('--v', `${(v / MAKS) * 100}%`); el('small', v ? s.does(v) : 'Ikke lært ennå', r); } }
 }
