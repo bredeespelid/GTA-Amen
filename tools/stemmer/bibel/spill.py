@@ -1,7 +1,7 @@
 # spill.py: leser inn replikkene i filmscenene og samtalene, én person per forespørsel. Hver person har fast stemme og modell.
 import json,sys,subprocess,base64,os
 L=list({l['id']:l for l in json.load(open('../tts/linjer.json'))}.values()); LITE,BEST='gemini-3.8-flash-lite-tts','gemini-3.8-flash-tts'
-ST={'j':('Puck',BEST,4),'l':('Aoede',BEST,4),'b':('Sulafat',LITE,1),'m':('Algenib',LITE,1),'radio':('Rasalgethi',LITE,1),'g':('Gacrux',LITE,1),'t':('Zephyr',LITE,1)}
+ST={'j':('Puck',LITE,4),'l':('Aoede',BEST,4),'b':('Sulafat',LITE,1),'m':('Algenib',LITE,1),'radio':('Rasalgethi',LITE,1),'g':('Gacrux',LITE,1),'t':('Zephyr',LITE,1)}
 B=json.load(open('rollebolker.json')); PL=[]
 for w,(v,mo,N) in ST.items():
     T=list(dict.fromkeys(l['text'] for l in L if l['who']==w or (w=='j' and l['who']=='jl'))); tot=sum(map(len,T)); c=0; D=[[] for _ in range(N)]
