@@ -309,7 +309,7 @@ export function buildWorld() {
   // To blokker er blitt butikker, og ett kvartal med tårn er blitt bibliotek. De bruker opp like mange tilfeldige tall som før, så resten av byen står stille.
   const RUSED = [22, 25, 12, 52];
   // --- Kvartalene ---
-  const lawns = new Set(), plen = (x, z) => { // høyden på plenen her, eller null der det ikke gror
+  const plen = (x, z) => { // høyden på plenen her, eller null der det ikke gror
     const bi = Math.round(x / PITCH + 3.5), bj = Math.round(z / PITCH + 3.5), dx = Math.abs(x - blockPos(bi)), dz = Math.abs(z - blockPos(bj)); if (bi < 0 || bj < 0 || bi > 7 || bj > 7) { const h = z < -290 && Math.hypot(x - ISLE.x, z - ISLE.z) < 80 ? terrainH(x, z) : -9; return h > 0.4 && !blocked(x, z) ? h : null; }
     if (dx > 24.3 || dz > 24.3 || !lawns.has(bi + ',' + bj) || blocked(x, z)) return null; if (bi === 4 && bj === 3 && (dx < 1.7 || dz < 1.7 || Math.hypot(dx, dz) < 9.3)) return null; return 0.16; };
   for (let bi = 0; bi < 8; bi++) for (let bj = 0; bj < 8; bj++) {
@@ -493,14 +493,36 @@ export function updateWorldLights() {
 
 // ---------- Kart ----------
 export const MAP = { x0: -420, z0: -600, w: 840, h: 1020, s: 1 };
-export function drawMap() {
-  const c = document.createElement('canvas'); c.width = MAP.w; c.height = MAP.h; const g = c.getContext('2d');
-  const img = g.createImageData(MAP.w, MAP.h);
-  for (let j = 0; j < MAP.h; j++) for (let i = 0; i < MAP.w; i++) { const x = i + MAP.x0, z = j + MAP.z0, h = terrainH(x, z), k = (j * MAP.w + i) * 4; const q = h < WATER ? [36, 74, 104] : h < -0.3 || z > 298 ? [196, 176, 132] : [74, 104, 78]; img.data.set([...q, 255], k); }
-  g.putImageData(img, 0, 0); g.translate(-MAP.x0, -MAP.z0);
-  g.fillStyle = '#c9ccd2'; g.fillRect(-295, -295, 590, 590); g.fillRect(-7, -450, 14, 160); g.fillStyle = '#a07a52'; g.fillRect(PIER.x - 5, PIER.z0, 10, PIER.z1 - PIER.z0);
-  for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) { const id = a + ',' + b; g.fillStyle = id === '4,3' || id === '7,0' ? '#4f7f4a' : b === 7 && a > 3 ? '#8d7a78' : b < 2 ? '#5a7257' : '#5a6070'; g.fillRect(blockPos(a) - 29, blockPos(b) - 29, 58, 58); }
-  const seen = new Set(); g.fillStyle = 'rgba(28,30,40,.5)'; for (const l of hash.values()) for (const b of l) if (!seen.has(b) && b.x1 - b.x0 > 3) { seen.add(b); g.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0); }
+const lawns = new Set(); // kvartaler med gress
+// Kartet tegnes én gang, i to eller tre ganger målestokken: skyggelagt terreng, dybde i fjorden, gater, hustak og trær.
+export function drawMap(K = 2) {
+  const { x0, z0, w: W, h: H } = MAP, lag = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), kl = (v) => Math.max(0, Math.min(1, v));
+  const [tc, tg] = lag(W, H), img = tg.createImageData(W, H), T = new Float32Array((W + 1) * (H + 1)); for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) T[j * (W + 1) + i] = terrainH(i + x0, j + z0);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const o = j * (W + 1) + i, h = T[o], z = j + z0, lys = kl(0.5 + (T[o + 1] - h) * 0.3 + (T[o + W + 1] - h) * 0.3), dyp = Math.max(kl((WATER - h) / 9), kl(1 - (Math.min(i, W - i, j, H - j) - 2) / 60)); let q;
+    const vann = mix([88, 168, 184], [22, 62, 98], Math.pow(dyp, 0.45)), land = h < -0.2 || z > 298 ? [222, 203, 158] : mix(mix([116, 146, 96], [92, 116, 84], kl(h / 14)), [196, 200, 204], kl((h - 22) / 26)); q = mix(vann, mix(land, lys > 0.5 ? [255, 250, 232] : [30, 44, 60], Math.abs(lys - 0.5) * 0.9), kl((h - WATER + 0.25) * 2)); img.data.set([...q, 255], (j * W + i) * 4);
+  }
+  tg.putImageData(img, 0, 0); const [c, g] = lag(W * K, H * K); g.imageSmoothingQuality = 'high'; g.drawImage(tc, 0, 0, W * K, H * K); g.setTransform(K, 0, 0, K, -x0 * K, -z0 * K);
+  const rute = (x, z, w, d, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, z, w, d, r); g.fill(); }, skygge = (b, x, f = 'rgba(16,24,40,.45)') => { g.shadowColor = f; g.shadowBlur = b * K; g.shadowOffsetX = x * K; g.shadowOffsetY = x * K; }, KANT = '#8d9298', VEI = '#e9e4d6';
+  // Gatene, Den smale vei og brygga
+  skygge(6, 1); rute(-297, -297, 594, 594, 9, KANT); rute(-9, -452, 18, 160, 3, KANT); rute(PIER.x - 6, PIER.z0 - 4, 12, PIER.z1 - PIER.z0 + 4, 1, '#7a5a3c'); skygge(0, 0); rute(-295.4, -295.4, 590.8, 590.8, 8, VEI); rute(-7.2, -451, 14.4, 162, 2, VEI);
+  g.fillStyle = '#b58a5e'; for (let z = PIER.z0; z < PIER.z1 - 1; z += 3) g.fillRect(PIER.x - 5, z, 10, 2.6);
+  g.strokeStyle = '#d8a63a'; g.lineWidth = 0.7; g.setLineDash([3.4, 3.4]); g.beginPath(); for (let i = 0; i <= 8; i++) for (let j = 0; j < 8; j++) { const p = roadPos(i), a = blockPos(j) - 27, b = blockPos(j) + 27; g.moveTo(p, a); g.lineTo(p, b); g.moveTo(a, p); g.lineTo(b, p); } g.moveTo(0, -296); g.lineTo(0, -450); g.stroke(); g.setLineDash([]);
+  // Kvartalene, farget etter strøk
+  const rgb = (h) => `#${h.toString(16).padStart(6, '0')}`, [A, B] = [0x86a878, 0xa9adb2];
+  for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) {
+    const id = `${a},${b}`, x = blockPos(a), z = blockPos(b), sentrum = Math.abs(a - 3.5) < 2 && Math.abs(b - 3.5) < 2, f = lawns.has(id) ? A : b === 7 ? (a > 3 ? 0xe2cfae : 0xb9a995) : sentrum ? 0xb3b7bc : B;
+    rute(x - 29, z - 29, 58, 58, 4, '#c4c6c4'); rute(x - 25, z - 25, 50, 50, 3, rgb(f)); if (id === '4,3') { g.strokeStyle = '#e6d8b8'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x - 25, z); g.lineTo(x + 25, z); g.moveTo(x, z - 25); g.lineTo(x, z + 25); g.stroke(); g.fillStyle = '#5fb4d0'; g.beginPath(); g.arc(x, z, 5, 0, 7); g.fill(); }
+  }
+  // Hustak med slagskygge og lys kant, og trær som små kroner
+  const hus = new Set(), tre = new Set(); for (const l of hash.values()) for (const b of l) { const w = b.x1 - b.x0, d = b.z1 - b.z0; if (b.x0 < x0 || b.x1 > x0 + W) continue; if (w > 3 && d > 3 && b.h > 2.5) hus.add(b); else if (w < 0.95 && Math.abs(w - d) < 0.01) tre.add(b); }
+  const TAK = [0x8f5a48, 0x6d737b, 0x7d6558, 0x5d6f80, 0x9a7a5a], SPES = { church: 0x5f9c86, stave: 0x5a3a24, bibliotek: 0x4b7f70, mammon: 0xd8ae3c, fredheim: 0x2f3d44, ark: 0x8a5a32 };
+  for (const b of hus) {
+    const w = b.x1 - b.x0, d = b.z1 - b.z0, x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2; let f = b.h < 49 && b.h > 7.5 || w * d > 420 ? 0xd5d3cc : TAK[Math.abs(Math.round(x * 3 + z * 7)) % 5];
+    for (const [k, v] of Object.entries(SPES)) if (Math.abs(PLACES[k].x - x) < (k === 'ark' ? 40 : 25) && Math.abs(PLACES[k].z - z) < 22) f = v; for (const k of ['bonnpris', 'remi', 'kana', 'nadesen', 'klaer', 'bil', 'gas']) if (Math.abs(PLACES[k].x - x) < 20 && Math.abs(PLACES[k].z - z) < 26) f = 0xe8dcc2;
+    skygge(2.4, 1.1); rute(b.x0, b.z0, w, d, 0.8, rgb(f)); skygge(0, 0); const v = w > d, t = Math.min(w, d); g.fillStyle = 'rgba(255,255,255,.16)'; v ? g.fillRect(b.x0, b.z0, w, d / 2) : g.fillRect(b.x0, b.z0, w / 2, d); g.strokeStyle = 'rgba(20,26,36,.35)'; g.lineWidth = 0.35; g.strokeRect(b.x0, b.z0, w, d); if (t < 13) { g.strokeStyle = 'rgba(255,255,255,.4)'; g.beginPath(); v ? (g.moveTo(b.x0, z), g.lineTo(b.x1, z)) : (g.moveTo(x, b.z0), g.lineTo(x, b.z1)); g.stroke(); }
+  }
+  for (const b of tre) { const x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, r = 1.7 + (Math.abs(Math.sin(x * 7 + z)) * 0.8); g.fillStyle = 'rgba(16,30,24,.3)'; g.beginPath(); g.arc(x + 0.6, z + 0.7, r, 0, 7); g.fill(); g.fillStyle = z > 270 ? '#5f9c5a' : '#4b7a50'; g.beginPath(); g.arc(x, z, r, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,220,.2)'; g.beginPath(); g.arc(x - r * 0.25, z - r * 0.25, r * 0.5, 0, 7); g.fill(); }
   return c;
 }
 // GPS: langs veinettet fra a til b.

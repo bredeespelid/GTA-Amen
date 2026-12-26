@@ -10,7 +10,7 @@ export const RANKS = [[0, 'Søndagsskoleelev'], [150, 'Konfirmant'], [400, 'Kirk
 export const rank = (p) => RANKS.filter((r) => p >= r[0]).pop()[1];
 export const WEAPONS = [{ name: 'Halleluja', icon: '📣', tip: 'Et rop som velsigner alle foran deg' }, { name: 'Vaffelkaster', icon: '🧇', tip: 'Hjerteformet omsorg i 100 km/t' }, { name: 'Dåpskanon', icon: '💦', tip: 'Full neddykking på avstand' }, { name: 'Amen-bazooka', icon: '🚀', tip: 'Bringer hele kvartalet til tro' }];
 export function initHud() {
-  map = drawMap(); mini = $('mini'); mctx = mini.getContext('2d');
+  map = drawMap(G.touch ? 2 : 3); mini = $('mini'); mctx = mini.getContext('2d');
   for (let i = 0; i < 8; i++) { const e = document.createElement('div'); e.className = 'bubble'; $('bubbles').append(e); bubbles.push({ e, t: 0 }); }
 }
 export function popup(text, color = '#fff') { const e = document.createElement('div'); e.textContent = text; e.style.color = color; const box = $('popups'); box.append(e); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => e.remove(), 2200); }
@@ -74,14 +74,17 @@ const blips = () => {
   const L = []; for (const c of G.cars) if (c.driver === 'verge') L.push([c, Math.floor(G.t * 5) % 2 ? '#c58bff' : '#fff', 5]); else if (c.driver === 'mammon') L.push([c, '#ffd23f', 7]); else if (c.driver === 'racer') L.push([c, '#4fd8c4', 6]);
   for (const p of G.people) if (p.kind === 'verge' && !p.blessed) L.push([p, '#c58bff', 3.5]); return L;
 };
-const icon = (g, x, y, t, r, bg) => { g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = bg; g.fill(); g.fillStyle = '#fff'; g.font = `${r * 1.35}px "Barlow Condensed"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 1); g.restore(); };
+const icon = (g, x, y, t, r, bg) => { g.save(); g.translate(x, y); g.shadowColor = 'rgba(8,10,24,.55)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.beginPath(); g.arc(0, 0, r + 1.8, 0, 7); g.fillStyle = '#fff'; g.fill(); g.shadowColor = 'transparent'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = bg; g.fill(); g.fillStyle = '#fff'; g.font = `700 ${r * 1.3}px "Barlow Condensed"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 1); g.restore(); };
+// En rute på kartet: mørk kant under, så fargen synes mot de lyse gatene
+const strek = (g, P, c, w) => { g.lineJoin = g.lineCap = 'round'; for (const [f, b] of [['rgba(20,12,34,.75)', w * 1.55], [c, w]]) { g.strokeStyle = f; g.lineWidth = b; g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); } };
+const STROK = [['NÅDEVIK SENTRUM', 0, 72], ['VESTRE NÅDEVIK', -216, 0], ['MAMMONLØKKA', 216, 0], ['BEDEHUSÅSEN', 0, -216], ['BRYGGEN', -216, 252], ['STAVØYA', 0, -566], ['NÅDEFJORDEN', -190, -400]];
 const FIX = [['church', '✝', '#d8336f'], ['confess', '!', '#8a4bd8'], ['gas', 'N', '#d02a2a'], ['bonnpris', 'B', '#b58a00'], ['remi', 'R', '#123a8c'], ['nadesen', 'K', '#1f5f9e'], ['bedehus', 'A', '#4f7a3a'], ['klaer', 'F', '#1f4a35'], ['bil', 'D', '#14161c'], ['bibliotek', '📖', '#6a4bc4']];
 const mine = () => G.cars.filter((c) => c.mine && c !== G.car); // egne biler som står ute i byen
 function drawMini() {
   const g = mctx, W = mini.width, H = mini.height, f = G.inside ? { ...G.inside.out, h: G.player.h } : G.focus, sp = G.car ? Math.abs(G.car.f || 0) : 0, z = (G.miniZ = (G.miniZ || 2) + ((2.1 - clamp(sp / 40, 0, 1) * 0.9) - (G.miniZ || 2)) * 0.05), cx = W / 2, cy = H * 0.62, yaw = G.cam.yaw;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#244a68'; g.fillRect(0, 0, W, H); g.translate(cx, cy); g.rotate(yaw + Math.PI); g.scale(z, z); g.translate(-f.x, -f.z); g.drawImage(map, MAP.x0, MAP.z0);
-  const line = (T, c, w) => { g.strokeStyle = c; g.lineWidth = w / z; g.lineJoin = 'round'; g.beginPath(); route(f, T).forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); }, pin = G.save.pin; if (pin) line(pin, PIN, G.target ? 11 : 6.5); // bredere enn oppdragsruta, så begge synes der de følger samme vei
-  const T = G.target; if (T) { const r = route(f, T); g.strokeStyle = T.color || '#ff5db1'; g.lineWidth = 5 / z * 1.3; g.lineJoin = 'round'; g.beginPath(); r.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#163e62'; g.fillRect(0, 0, W, H); g.translate(cx, cy); g.rotate(yaw + Math.PI); g.scale(z, z); g.translate(-f.x, -f.z); g.imageSmoothingQuality = 'high'; g.drawImage(map, MAP.x0, MAP.z0, MAP.w, MAP.h); if (G.night > 0.02) { g.fillStyle = `rgba(22,18,58,${0.34 * G.night})`; g.fillRect(MAP.x0, MAP.z0, MAP.w, MAP.h); }
+  const line = (T, c, w) => { strek(g, route(f, T), c, w / z); }, pin = G.save.pin; if (pin) line(pin, PIN, G.target ? 11 : 6.5); // bredere enn oppdragsruta, så begge synes der de følger samme vei
+  const T = G.target; if (T) { strek(g, route(f, T), T.color || '#ff5db1', 6.5 / z); }
   g.setTransform(1, 0, 0, 1, 0, 0); const a = yaw + Math.PI, co = Math.cos(a), si = Math.sin(a), at = (p, edge) => { let x = (p.x - f.x) * z, y = (p.z - f.z) * z; [x, y] = [x * co - y * si, x * si + y * co]; x += cx; y += cy; if (edge) { x = clamp(x, 12, W - 12); y = clamp(y, 12, H - 12); } else if (x < 0 || y < 0 || x > W || y > H) return null; return [x, y]; };
   for (const [k, t, c] of FIX) { const q = at(PLACES[k]); if (q) icon(g, ...q, t, 9, c); }
   for (const s of SIDE) { const q = at(s); if (q) icon(g, ...q, s.icon, 10, s.color); } for (const c of mine()) { const q = at(c); if (q) icon(g, ...q, '🚗', 8, '#2a8cff'); }
@@ -114,10 +117,11 @@ const PLACED = () => Object.values(PLACES).filter((p) => p.name);
 export function drawBigMap(cv, reset) {
   const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2), W = r.width, H = r.height; if (reset) { view.x = me().x; view.z = me().z; view.s = Math.max(0.85, W / 700); }
   view.x = clamp(view.x, -330, 330); view.z = clamp(view.z, -540, 380); if (cv.width !== Math.round(W * dpr)) cv.width = Math.round(W * dpr); if (cv.height !== Math.round(H * dpr)) cv.height = Math.round(H * dpr);
-  const g = cv.getContext('2d'), s = view.s, at = (p) => [W / 2 + (p.x - view.x) * s, H / 2 + (p.z - view.z) * s]; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#244a68'; g.fillRect(0, 0, W, H); g.drawImage(map, ...at({ x: MAP.x0, z: MAP.z0 }), MAP.w * s, MAP.h * s);
-  const pin = G.save.pin, path = (T, w) => { g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); route(me(), T).forEach((p, i) => { const q = at({ x: p[0], z: p[1] }); i ? g.lineTo(...q) : g.moveTo(...q); }); g.stroke(); }; if (pin) { g.strokeStyle = PIN; path(pin, G.target ? 10 : 5); }
+  const g = cv.getContext('2d'), s = view.s, at = (p) => [W / 2 + (p.x - view.x) * s, H / 2 + (p.z - view.z) * s]; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#163e62'; g.fillRect(0, 0, W, H); g.drawImage(map, ...at({ x: MAP.x0, z: MAP.z0 }), MAP.w * s, MAP.h * s);
+  const pin = G.save.pin, path = (T, c, w) => strek(g, route(me(), T).map((p) => at({ x: p[0], z: p[1] })), c, w);
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(clamp(17 * s, 13, 30))}px "Barlow Condensed"`; g.letterSpacing = `${Math.round(clamp(5 * s, 3, 9))}px`; g.lineWidth = 4; g.strokeStyle = 'rgba(16,22,38,.35)'; g.fillStyle = 'rgba(255,255,255,.72)'; if (s > 0.95) for (const [n, x, z] of STROK) { const q = at({ x, z }); g.strokeText(n, ...q); g.fillText(n, ...q); } g.restore(); if (pin) path(pin, PIN, G.target ? 10 : 5);
   $('unpin').hidden = !pin; $('pinhint').textContent = pin ? `${pin.name || 'Merket ditt'}: ${Math.round(route(me(), pin).reduce((n, p, i, a) => n + (i ? Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0), 0) / 10) * 10} m` : 'Trykk på kartet for å merke et sted du vil til';
-  const T = G.target; if (T) { g.strokeStyle = '#ff5db1'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); route(me(), T).forEach((p, i) => { const q = at({ x: p[0], z: p[1] }); i ? g.lineTo(...q) : g.moveTo(...q); }); g.stroke(); }
+  const T = G.target; if (T) path(T, '#ff5db1', 5);
   for (const [k, t, c] of FIX) icon(g, ...at(PLACES[k]), t, 10, c); for (const s of SIDE) icon(g, ...at(s), s.icon, s.minor ? 9 : 12, s.color); for (const c of mine()) icon(g, ...at(c), '🚗', 9, '#2a8cff'); const spots = SIDE.filter((p) => !p.minor || s > 1.15); g.font = '700 16px "Barlow Condensed"'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 3;
   const names = [...['church', 'park', 'mammon', 'gas', 'stave', 'ark', 'bonnpris', 'remi', 'nadesen', 'kana', 'aldershjem', 'bedehus', 'beach', 'jump', 'bibliotek'].map((k) => PLACES[k]), ...spots], dots = [...FIX.map((f) => PLACES[f[0]]), ...spots].map(at);
   const used = dots.map(([x, y]) => [x - 11, y - 11, x + 11, y + 11]); cv.labels = []; // navnene flytter seg så de ikke dekker hverandre eller ikonene
