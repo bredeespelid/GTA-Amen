@@ -1,4 +1,4 @@
-// Bibelhistoriene: fjorten sideoppdrag (sju her, sju i bible2.js) der spilleren går inn i boka og gjør det fortellingen handler om.
+// Bibelhistoriene: tjueen sideoppdrag (sju her, sju i bible2.js og sju i bible3.js) der spilleren går inn i boka og gjør det fortellingen handler om.
 // Alt foregår på én scene langt øst for byen, som kles om for hver historie. Mål er i meter fra midten av scenen, −z er framover.
 // Historiene er gjenfortalt med egne ord. Det spillet har diktet til, står i «made» og vises for spilleren til slutt.
 import { learn, drawStats } from './stats.js';
@@ -23,6 +23,7 @@ import { ting3d } from './roomkit.js';
 import { U } from './shade.js';
 import { uteMat } from './inne.js';
 import { flereHistorier } from './bible2.js';
+import { sisteHistorier } from './bible3.js';
 
 const X = INSIDE_X + 4200, R = 30, BO = 'Biskop Bodil', S = {}; let dome, ground;
 const at = (x, z) => ({ x: X + x, z });
@@ -65,7 +66,7 @@ function build(fn, x = 0, z = 0, h = 0) {
 }
 const LION = (o) => { const a = beast(o, { c: 0xd9a24e, l: 0.95, h: 0.5, r: 0.36, leg: 0.085, neck: 0.22, lean: 0.2, head: 0.24, snout: 0xf0d29a, ear: 0.08 }); for (let i = 0; i < 12; i++) { const t = (i / 12) * 6.283; o.ball(Math.cos(t) * 0.3, a.hy + Math.sin(t) * 0.3, a.hb - 0.16, 0.17, i % 2 ? 0x8a4f22 : 0x9c5c28); } o.ball(0, a.y - 0.25, -1.15, 0.09, 0x8a4f22); };
 const DONKEY = (o) => { const a = beast(o, { c: 0x8c8078, l: 0.95, h: 0.62, r: 0.33, leg: 0.06, neck: 0.4, lean: 0.3, head: 0.19, snout: 0xd8d0c8, ear: 0.05 }); for (const s of [-1, 1]) o.ball(s * 0.1, a.hy + 0.28, a.hb - 0.08, 0.065, 0x7a6e66, 2.6); o.box(0, a.y + 0.24, 0, 0.62, 0.08, 0.7, 0xb8553a); };
-const ART = new Map([[LION, 'love'], [DONKEY, 'esel'], [kinds.sau, 'sau'], [kinds.gris, 'gris']]), TRENGS = { daniel: 'love', samaritan: 'esel', moses: 'sau', son: 'gris', noah: ['elefant', 'sjiraff', 'love', 'sau', 'pingvin', 'maake'], jul: ['esel', 'sau'], sauen: 'sau' };
+const ART = new Map([[LION, 'love'], [DONKEY, 'esel'], [kinds.sau, 'sau'], [kinds.gris, 'gris']]), TRENGS = { daniel: 'love', samaritan: 'esel', moses: 'sau', son: 'gris', noah: ['elefant', 'sjiraff', 'love', 'sau', 'pingvin', 'maake'], jul: ['esel', 'sau'], sauen: 'sau', skapelse: ['elefant', 'sjiraff', 'love', 'sau', 'maake'], josef: 'sau', paske: 'maake' };
 function animal(fn, x, z, h = 0, lag = build) { // fn er et av dyrene over, eller navnet på arten i dyr.js. Da er lag innstillingene.
   const navn = typeof fn === 'string', art = navn ? fn : ART.get(fn), q = { x: X + x, z, y: 0, h, vx: 0, vz: 0, sit: 0 }; S.beasts.push(q); if (!art) { q.m = lag(fn); return q; }
   const d = (q.d = nyttDyr(art, { gammel: () => enkel(navn ? kinds[fn] || kinds.sau : fn), ...(navn && lag !== build ? lag : {}) })); d.g.position.set(q.x, 0, z); d.g.rotation.y = h; G.scene.add(d.g); onEnd(() => fjernDyr(d)); return q;
@@ -268,9 +269,9 @@ const GAMLE = [
   { id: 'son', name: 'Den bortkomne sønnen', ref: 'Lukas 15,11–32', play: son, teaser: 'Fra fest til grisebinge og hjem igjen.', what: 'En sønn krever arven, sløser bort alt og ender som grisepasser. Når han går hjem for å be om unnskyldning, løper faren ham i møte og lager fest.', idea: 'Jesus fortalte dette for å vise hvordan Gud tar imot den som kommer tilbake.', made: 'I Bibelen snakker ikke de to brødrene sammen, og vi får ikke vite hva storebror gjorde.', quiz: { q: 'Hva gjorde faren da han så sønnen langt borte?', a: ['Lukket døra', 'Ba ham vente ute', 'Løp ham i møte'], r: 2, hint: 'Han var raskere enn man skulle tro' } },
 ];
 // Rekkefølgen i boka: Det gamle testamentet på venstre side, Det nye på høyre.
-const NYE = flereHistorier({ X, BO, S, at, sky, get scene() { return { dome, ground }; }, enter, put, robe, role, cast, anyone, walk, there, follow, animal, kulisse, dressing, vm, tone, tree, rock, tuft, tent, house, solid, goTo, act, gather, ask, beat, DONKEY });
-const alle = new Map([...GAMLE, ...NYE].map((s) => [s.id, s]));
-export const STORIES = ['noah', 'moses', 'jericho', 'david', 'jona', 'ester', 'daniel', 'jul', 'storm', 'bread', 'samaritan', 'sauen', 'son', 'sakkeus'].map((id, i) => Object.assign(alle.get(id), { del: i < 7 ? 'G' : 'N' }));
+const VERKTOY = { X, BO, S, at, sky, get scene() { return { dome, ground }; }, enter, put, robe, role, cast, anyone, walk, there, follow, animal, kulisse, dressing, vm, tone, tree, rock, tuft, tent, house, solid, goTo, act, gather, ask, beat, DONKEY }, [HJELP, NYE] = flereHistorier(VERKTOY), SISTE = sisteHistorier(VERKTOY, HJELP);
+const alle = new Map([...GAMLE, ...NYE, ...SISTE].map((s) => [s.id, s]));
+export const STORIES = ['skapelse', 'noah', 'josef', 'moses', 'jericho', 'gideon', 'david', 'elia', 'jona', 'ester', 'daniel', 'jul', 'fangst', 'storm', 'bread', 'samaritan', 'sauen', 'son', 'sakkeus', 'paske', 'fengsel'].map((id, i) => Object.assign(alle.get(id), { del: i < 11 ? 'G' : 'N' }));
 // Lønna for å fullføre en fortelling: mest første gang, litt når den spilles om igjen, og ekstra for rett svar på første forsøk og for hver hele del.
 export const LONN = { forst: 500, igjen: 150, svar: 100, del: 1000, alle: 3000 };
 const read = () => (G.save.bible ||= {}), count = () => STORIES.filter((s) => read()[s.id]).length;
@@ -279,7 +280,7 @@ function start(s) { runSide(s.name, tell(s), { stop() {}, done: () => finish(s) 
 function finish(s) {
   const first = !read()[s.id], grew = learn(s.id); read()[s.id] = 1; const n = count(), all = first && n === STORIES.length, del = first && STORIES.every((q) => q.del !== s.del || read()[q.id]), svar = !S.bom, kr = (first ? LONN.forst : LONN.igjen) + (svar ? LONN.svar : 0) + (del ? LONN.del : 0) + (all ? LONN.alle : 0), nåde = first ? 60 : 20;
   G.save.kr += kr; addPoints(nåde, true); writeSave(); sfx('win'); popup(`+${kr} kr`, '#ffd23f'); const next = STORIES.find((q) => !read()[q.id]);
-  board({ title: s.name, sub: `Står i ${s.ref}. +${kr} kr og ${nåde} nåde`, rows: [[first ? 'Fortelling fullført' : 'Spilt om igjen', svar ? `Rett svar på første forsøk gir ${LONN.svar} kr ekstra` : 'Rett svar på første forsøk gir litt ekstra', `+${(first ? LONN.forst : LONN.igjen) + (svar ? LONN.svar : 0)} kr`], ...(del ? [[s.del === 'G' ? 'Hele Det gamle testamentet!' : 'Hele Det nye testamentet!', 'Alle sju på denne siden av boka', `+${LONN.del} kr`]] : []), ...(all ? [['Alle fjorten fortellingene!', 'Du er nå offisiell bibelkjenner i Nådevik', `+${LONN.alle} kr`]] : []), ...(grew.length ? [[`${G.duo[G.active].name} har lært noe`, grew.join(', '), '']] : []), ['Dette skjer', s.what, ''], ['Tanken bak', s.idea, ''], ['Bibelen og spillet', s.made, ''], [`${n} av ${STORIES.length} fortellinger`, next ? `Neste kan være «${next.name}»` : 'Du har spilt alle', '']], again: () => start(s) });
+  board({ title: s.name, sub: `Står i ${s.ref}. +${kr} kr og ${nåde} nåde`, rows: [[first ? 'Fortelling fullført' : 'Spilt om igjen', svar ? `Rett svar på første forsøk gir ${LONN.svar} kr ekstra` : 'Rett svar på første forsøk gir litt ekstra', `+${(first ? LONN.forst : LONN.igjen) + (svar ? LONN.svar : 0)} kr`], ...(del ? [[s.del === 'G' ? 'Hele Det gamle testamentet!' : 'Hele Det nye testamentet!', 'Alle på denne siden av boka', `+${LONN.del} kr`]] : []), ...(all ? [['Alle tjueen fortellingene!', 'Du er nå offisiell bibelkjenner i Nådevik', `+${LONN.alle} kr`]] : []), ...(grew.length ? [[`${G.duo[G.active].name} har lært noe`, grew.join(', '), '']] : []), ['Dette skjer', s.what, ''], ['Tanken bak', s.idea, ''], ['Bibelen og spillet', s.made, ''], [`${n} av ${STORIES.length} fortellinger`, next ? `Neste kan være «${next.name}»` : 'Du har spilt alle', '']], again: () => start(s) });
 }
 function shelf(done) { // fanen «Bibelen» i pausemenyen
   const L = $('blist'); L.textContent = ''; drawStats(); $('bcount').textContent = `${count()} av ${STORIES.length} fortellinger spilt. Bibelen ligger oppslått i Nådevik bibliotek, rett vest for Allmennkirken (📖 på kartet). Der velger du selv hvilken fortelling du vil inn i. Hver ny fortelling gir ${LONN.forst} kr.`; $('bway').onclick = () => { setPin(PLACES.bibliotek); done(); };

@@ -74,7 +74,7 @@ function ART_ARK(c, w, h) { c.fillStyle = '#f3d9a8'; c.fillRect(0, 0, w, h); c.f
 // ---------- Boka man velger fra ----------
 const shown = () => $('bok').classList.contains('on');
 // Filtrene øverst i boka. Hvert filter er et navn og en regel for hvilke fortellinger som blir med.
-const med = (...L) => (s) => L.includes(s.id), FILTER = [['Alle', () => true], ['Ikke spilt', (s) => !B.read()[s.id]], ['Det gamle', (s) => s.del === 'G'], ['Det nye', (s) => s.del === 'N'], ['Under', med('moses', 'jericho', 'jona', 'daniel', 'storm', 'bread')], ['Lignelser', med('samaritan', 'sauen', 'son')], ['Modige folk', med('david', 'ester', 'daniel', 'moses')], ['Med dyr', med('noah', 'jona', 'daniel', 'jul', 'sauen', 'son', 'samaritan')], ['Til sjøs', med('noah', 'moses', 'jona', 'storm')]]; let valgt = 0;
+const med = (...L) => (s) => L.includes(s.id), FILTER = [['Alle', () => true], ['Ikke spilt', (s) => !B.read()[s.id]], ['Det gamle', (s) => s.del === 'G'], ['Det nye', (s) => s.del === 'N'], ['Under', med('moses', 'jericho', 'jona', 'daniel', 'storm', 'bread', 'elia', 'fangst', 'paske', 'fengsel')], ['Lignelser', med('samaritan', 'sauen', 'son')], ['Modige folk', med('david', 'ester', 'daniel', 'moses', 'gideon', 'elia', 'fengsel')], ['Med dyr', med('skapelse', 'noah', 'jona', 'daniel', 'jul', 'sauen', 'son', 'samaritan')], ['Til sjøs', med('noah', 'moses', 'jona', 'storm', 'fangst')]]; let valgt = 0;
 function openBook() {
   if ((G.mission ?? null) !== null) { popup('Gjør ferdig det du holder på med først', '#ffe08a'); return; } if (G.sin >= 1) { popup('Rist av deg kirkevergene først', '#ffe08a'); return; }
   const L = $('bokark'), n = count(), done = B.read(); L.textContent = ''; G.mode = 'shop'; document.exitPointerLock?.();
