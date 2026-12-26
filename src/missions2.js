@@ -1,6 +1,6 @@
 // Oppdrag 7–12: veien fram mot julekonserten. Legges til i listen fra missions.js.
 import * as THREE from 'three';
-import { G, clamp, wrap, dist, pick, rand, dampAngle } from './util.js';
+import { G, clamp, wrap, dist, pick, rand, damp, dampAngle } from './util.js';
 import { tap } from './input.js';
 import { PLACES, groundH, collide, doors } from './world.js';
 import { LOOKS, randomLook, bless, adopt, removePerson } from './people.js';
@@ -179,12 +179,15 @@ function* mystery() {
 
 // ---------- 11: Måkene på Arkebrygga ----------
 const TABLE = { x: -144, z: 354 }, PLATES = 12;
+const gammelMaake = () => { const g = new THREE.Group(); part(g, 'ball', 0xffffff, 0, 0, 0, 0.3, 0.28, 0.8); part(g, 'ball', 0xffffff, 0, 0.14, 0.4, 0.24, 0.24, 0.26); part(g, 'cone', 0xffa82e, 0, 0.12, 0.6, 0.09, 0.24, 0.09, { rx: Math.PI / 2 }); part(g, 'box', 0x9aa6b2, 0, 0.02, -0.48, 0.24, 0.04, 0.3); for (const s of [-1, 1]) { part(g, 'ball', 0x111111, s * 0.1, 0.18, 0.46, 0.05, 0.05, 0.05); const w = new THREE.Group(); part(w, 'box', 0xaab6c2, s * 0.4, 0, 0, 0.75, 0.04, 0.34); part(w, 'box', 0x2a2e36, s * 0.9, 0, -0.04, 0.3, 0.04, 0.22); g.add(w);  }  g.scale.setScalar(2.1); g.position.y = 0.7; return g; };
 function gull(from) {
-  const o = { x: TABLE.x + from[0], y: rand(9, 15), z: TABLE.z + from[1], h: 0, wet: 0, mode: 'in', flap: rand(0, 6), wings: [], color: '#ffffff', vx: 0, vz: 0 };
-  o.g = thing((g) => { g.scale.setScalar(2.1); part(g, 'ball', 0xffffff, 0, 0, 0, 0.3, 0.28, 0.8); part(g, 'ball', 0xffffff, 0, 0.14, 0.4, 0.24, 0.24, 0.26); part(g, 'cone', 0xffa82e, 0, 0.12, 0.6, 0.09, 0.24, 0.09, { rx: Math.PI / 2 }); part(g, 'box', 0x9aa6b2, 0, 0.02, -0.48, 0.24, 0.04, 0.3); for (const s of [-1, 1]) { part(g, 'ball', 0x111111, s * 0.1, 0.18, 0.46, 0.05, 0.05, 0.05); const w = new THREE.Group(); part(w, 'box', 0xaab6c2, s * 0.4, 0, 0, 0.75, 0.04, 0.34); part(w, 'box', 0x2a2e36, s * 0.9, 0, -0.04, 0.3, 0.04, 0.22); g.add(w); o.wings.push([w, s]); } o.food = part(g, 'cyl', 0xe0a548, 0, -0.2, 0.55, 0.42, 0.06, 0.42); o.food.visible = false; });
-  o.draw = () => { const k = o.mode === 'sit' ? -1.2 : Math.sin((o.flap += G.dt * (o.mode === 'in' ? 9 : 12))) * 0.6; for (const [w, s] of o.wings) w.rotation.z = s * k; o.g.position.set(o.x, o.y, o.z); o.g.rotation.y = o.h; }; return o;
+  const o = { x: TABLE.x + from[0], y: rand(9, 15), z: TABLE.z + from[1], h: 0, wet: 0, mode: 'in', flap: rand(0, 6), slag: 0, color: '#ffffff', vx: 0, vz: 0 };
+  const d = nyttDyr('maake', { skala: 3.5, gammel: gammelMaake, pose: (ror) => { const u = o.sit || 0, k = o.slag * (1 - u); for (const [i, s] of [[12, 1], [16, -1]]) { ror(i, 0, s * 1.25 * u, s * (k - 0.35 * u)); ror(i + 1, 0, s * 0.35 * u, s * (Math.sin(o.flap - 0.9) * 0.5 * (1 - u))); ror(i + 2, 0, s * 0.1 * u, s * (Math.sin(o.flap - 1.5) * 0.3 * (1 - u))); } } });
+  o.g = thing((g) => { d.g.position.y = -0.7; g.add(d.g); o.food = part(g, 'cyl', 0xe0a548, 0, -0.42, 1.15, 0.88, 0.12, 0.88); o.food.visible = false; });
+  o.draw = () => { o.flap += G.dt * (o.mode === 'in' ? 9 : 12); o.slag = Math.sin(o.flap) * 0.6; o.sit = damp(o.sit || 0, o.mode === 'sit' ? 1 : 0, 6, G.dt); o.g.position.set(o.x, o.y, o.z); o.g.rotation.y = o.h; }; return o;
 }
 function* gulls() {
+  dyrKlar('maake');
   npc(LOOKS.bodil, bodilPos); if (at(0)) yield* cut(SCENES.vaflene);
   const noa = npc(NOA, { x: -147, z: 351 }), plates = []; thing((g) => { g.position.set(TABLE.x, 0.2, TABLE.z); part(g, 'box', 0xffffff, 0, 0.85, 0, 5, 0.1, 1.5); part(g, 'box', 0xd8336f, 0, 0.7, 0, 5.04, 0.24, 1.54); for (const s of [-1, 1]) for (const z of [-0.6, 0.6]) part(g, 'box', 0x8a5a36, s * 2.3, 0.4, z, 0.12, 0.8, 0.12); for (let i = 0; i < PLATES; i++) { const p = new THREE.Group(); part(p, 'cyl', 0xf4f4f4, 0, 0, 0, 0.55, 0.03, 0.55); for (let k = 0; k < 5; k++) part(p, 'cyl', 0xe0a548, Math.sin(k * 1.257) * 0.12, 0.07, Math.cos(k * 1.257) * 0.12, 0.24, 0.1, 0.24); p.position.set(-2.05 + (i % 6) * 0.82, 0.93, i < 6 ? -0.36 : 0.36); g.add(p); plates.push(p); } });
   if (at(1)) { yield* go({ x: -144, z: 346 }, 'Kjør til Arkebrygga og gå ut til Noa', { r: 4, foot: true });

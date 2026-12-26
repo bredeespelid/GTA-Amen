@@ -7,7 +7,7 @@ from scipy.ndimage import distance_transform_edt
 from skimage.measure import marching_cubes
 from dyr import BEIN, FAR, BI, NB, MAL, UT, arter, felter, normaler, oyepunkt, skygge, vekter
 RES, STRIPE = 512, .9 # øverste tidel av bildet er til øye og horn
-PAKKER = dict(gard=['sau', 'gris', 'esel', 'katt', 'hund', 'maake'], vill=['love', 'sjiraff', 'elefant', 'elg', 'pingvin'])
+PAKKER = dict(gard=['sau', 'gris', 'esel', 'katt', 'maake'], vill=['love', 'sjiraff', 'elefant', 'elg', 'pingvin'])
 
 def tettere(X, info): # hodet får flere trekanter og mer plass i bildet
     Y = X.copy()
@@ -20,7 +20,7 @@ def form_nett(F, f, info):
     B = f[2]; g = B[f[1][:, 3] > 0]; h = info.get('rute', .006); lo = (g[:, :3] - g[:, 3:]).min(0) - 2 * h; hi = (g[:, :3] + g[:, 3:]).max(0) + 2 * h; lo[0] = 0; lo[1] = -2.5 * h; n = np.ceil((hi - lo) / h).astype(int) + 1; ax = [lo[i] + h * np.arange(n[i]) for i in range(3)]
     # Først grovt, så fint bare der flaten er
     q = 4; gr = np.stack(np.meshgrid(*[a[::q] for a in ax], indexing='ij'), -1); D = felter(gr.reshape(-1, 3), *f, -1, False).reshape(gr.shape[:3]); V = np.repeat(np.repeat(np.repeat(D, q, 0), q, 1), q, 2)[:n[0], :n[1], :n[2]].copy(); N = np.abs(V) < h * q * 2.2 + .03; ix = np.argwhere(N); V[N] = felter(ix * h + lo, *f, info['flate'], False)
-    v, t, _, _ = marching_cubes(V, 0.); v = v * h + lo; t = t[:, ::-1]; return v, t.reshape(-1)
+    v, t, _, _ = marching_cubes(V, 0.); v = v * h + lo; return v, t.reshape(-1)
 @njit(cache=True)
 def fyll(uv, T, W, H): # hvilken trekant hver piksel hører til
     R = np.full((H, W), -1); Q = np.zeros((H, W, 3))
@@ -40,7 +40,7 @@ def horn_nett(H, tile): # rør med riller. H: punkter (x, y, z, r). tile: plass 
         for j in range(m + 1): q = 2 * np.pi * j / m; n = a * np.cos(q) + b * np.sin(q); V.append(P[i, :3] + n * P[i, 3] * (1 + .07 * (i % 2))); N.append(n); U.append([tile[0] + tile[2] * j / m, tile[1] + tile[3] * i / (len(P) - 1)])
     k = m + 1
     for i in range(len(P) - 1):
-        for j in range(m): a = i * k + j; I += [a, a + k, a + 1, a + 1, a + k, a + k + 1]
+        for j in range(m): a = i * k + j; I += [a, a + 1, a + k, a + 1, a + k + 1, a + k]
     return np.array(V), np.array(N), np.array(U), np.array(I)
 def oye_nett(c, r, ut, tile):
     fr = np.array([0, 1., 0]); a = np.cross(fr, ut); a /= np.linalg.norm(a); b = np.cross(ut, a); V, U, I = [], [], []; m, k = 12, 5
@@ -92,8 +92,8 @@ def bygg(navn):
     for i, p in enumerate(D.get('snabel', [])): L[BI['s%d' % (i + 1)]] = p
     for i, n in enumerate(BEIN):
         if n[-1] == 'H' or n[1:2] == 'H': L[i] = L[BI[n.replace('H', 'V')]] * [-1, 1, 1]
-    lo, hi2 = X.min(0), X.max(0); zz = lambda v: np.where(v < 0, -2 * v - 1, 2 * v).astype(np.uint32); u16 = lambda a: (a & 255).astype(np.uint8).tobytes() + (a >> 8).astype(np.uint8).tobytes(); de = lambda v: u16(zz(np.diff(v.astype(np.int64), prepend=0)))
-    meta = dict(n=len(X), lo=lo.tolist(), hi=hi2.tolist(), i=[len(l) for l in lod], ledd=[round(float(v), 4) for v in L.reshape(-1)], pels=info.get('pels', .02), tane=[round(float(v), 4) for v in D['f'][-1] + D['b'][-1]], **info.get('meta', {})); hd = json.dumps(meta, separators=(',', ':')).encode(); hd += b' ' * (-len(hd) % 4)
+    en = info.get('enhet', 1); X, L, spiss = X * en, L * en, [v * en for v in D['f'][-1] + D['b'][-1]]; lo, hi2 = X.min(0), X.max(0); zz = lambda v: np.where(v < 0, -2 * v - 1, 2 * v).astype(np.uint32); u16 = lambda a: (a & 255).astype(np.uint8).tobytes() + (a >> 8).astype(np.uint8).tobytes(); de = lambda v: u16(zz(np.diff(v.astype(np.int64), prepend=0)))
+    meta = dict(n=len(X), lo=lo.tolist(), hi=hi2.tolist(), i=[len(l) for l in lod], ledd=[round(float(v), 4) for v in L.reshape(-1)], pels=info.get('pels', .02), tane=[round(float(v), 4) for v in spiss], **info.get('meta', {})); hd = json.dumps(meta, separators=(',', ':')).encode(); hd += b' ' * (-len(hd) % 4)
     raa = struct.pack('<I', len(hd)) + hd + b''.join(de(np.round((X[:, i] - lo[i]) / (hi2[i] - lo[i]) * 16383)) for i in range(3)) + b''.join((np.round(N[:, i] * 127).astype(np.int64) & 255).astype(np.uint8).tobytes() for i in range(3)) + b''.join(de(np.round(U[:, i] * 16383)) for i in range(2)) + b''.join(J[:, i].astype(np.uint8).tobytes() for i in range(4)) + b''.join(G8[:, i].astype(np.uint8).tobytes() for i in range(4)) + (np.clip(P, 0, 1) * 255).astype(np.uint8).tobytes() + b''.join(de(l) for l in lod)
     open(f'{UT}/{navn}.geo', 'wb').write(gzip.compress(raa, 9, mtime=0)); print('  ferdig', len(X), 'punkter,', [2 * len(l) // 3 for l in lod], 'trekanter hele dyret,', os.path.getsize(f'{UT}/{navn}.geo') // 1024, 'KB')
 def bilde(p, q, k=RES): b = io.BytesIO(); i = Image.open(p); (i if k == RES else i.resize((k, k * i.height // i.width), 3)).save(b, 'WEBP', quality=q, method=6); return b.getvalue()

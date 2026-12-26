@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { G, clamp, rng } from './util.js';
 import { Geo, canvasTex } from './gfx.js';
 import { addBoxCollider } from './world.js';
+import { nyttDyr, fjernDyr, enkel } from './dyr.js';
 
 // Byggesett for rommene i rooms.js. Alt måles fra midten av rommet: døra er på +z,
 // og r (0–3) er hvilken vei noe vender: 0 mot døra, 1 mot +x, 2 bort fra døra, 3 mot −x.
@@ -123,7 +124,9 @@ export function buildRoom(r, S) {
   k.fridge = (f, u, c = 0xf2f2f2) => on(f, u).solid(0, 0.35, 0.75, 0.7, 1.9, c).box(0, 1.3, 0.71, 0.73, 0.02, 0.02, 0x9a9ea4).box(0.28, 0.9, 0.73, 0.04, 0.3, 0.04, 0x9a9ea4).box(0.28, 1.4, 0.73, 0.04, 0.25, 0.04, 0x9a9ea4);
   k.fire = (f, u, c = 0x55504c) => { const o = on(f, u), P = o.pos(0, 0.62); r.fire = { x: X + P[0], z: P[1] }; return o.box(-0.75, 0, 0.35, 0.35, 1.2, 0.7, c).box(0.75, 0, 0.35, 0.35, 1.2, 0.7, c).box(0, 0.85, 0.35, 1.2, 0.35, 0.7, c).box(0, 0, 0.1, 1.2, 0.9, 0.1, 0x1a1614).box(0, 0, 0.4, 1.9, 0.1, 0.85, mix(c, 0, 0.25)).box(0, 1.2, 0.4, 2, 0.1, 0.85, 0x6b4428).box(0, 1.3, 0.3, 1.2, H - 1.3, 0.55, mix(c, 0xffffff, 0.06)).box(-0.1, 0.12, 0.42, 0.7, 0.13, 0.14, 0x5b3a22).box(0.1, 0.24, 0.36, 0.6, 0.12, 0.13, 0x4a2f1c).bulb(-0.18, 0.3, 0.42, 0.13, 0, 0.3, 0xff8a28, 6).bulb(0.05, 0.3, 0.4, 0.16, 0, 0.45, 0xffb040, 6).bulb(0.25, 0.3, 0.42, 0.11, 0, 0.26, 0xff7a20, 6).glow(0, 0.13, 0.3, 0.8, 0.05, 0.3, 0xd8481c).block(0, 0.4, 2, 0.85, 1.4).shadow(0, 0.4, 2, 0.9); };
   k.candle = (o, a, y, b, h = 0.35, c = 0xfff6e0) => o.cyl(a, y, b, 0.035, 0.035, h, c, 7).bulb(a, y + h, b, 0.03, 0, 0.1, 0xffc050, 6);
-  k.cat = (x, y, z, f, c = 0x4a4650) => at(x, z, f).ball(0, y + 0.14, 0, 0.2, c, 0.75).ball(0.02, y + 0.26, 0.2, 0.11, c).box(-0.04, y + 0.33, 0.2, 0.04, 0.08, 0.03, c).box(0.08, y + 0.33, 0.2, 0.04, 0.08, 0.03, c).box(0.16, y + 0.02, 0.1, 0.05, 0.05, 0.4, c).box(-0.02, y + 0.27, 0.305, 0.02, 0.02, 0.01, 0x9adf6a).box(0.06, y + 0.27, 0.305, 0.02, 0.02, 0.01, 0x9adf6a);
+  // Dyrene (dyr.js) kommer inn når rommet vises, og går ut når det skjules. gammel er det enkle dyret, bare til nød.
+  k.dyr = (art, x, y, z, f, gammel, o = {}) => (r.dyrListe ||= []).push(() => { const d = nyttDyr(art, { ...o, gammel: () => enkel(gammel) }); d.g.position.set(x, y, z); d.g.rotation.y = (f * Math.PI) / 2; return d; });
+  k.cat = (x, y, z, f, c = 0x4a4650) => k.dyr('katt', x, y, z, f, (o) => o.ball(0, 0.14, 0, 0.2, c, 0.75).ball(0.02, 0.26, 0.2, 0.11, c).box(-0.04, 0.33, 0.2, 0.04, 0.08, 0.03, c).box(0.08, 0.33, 0.2, 0.04, 0.08, 0.03, c).box(0.16, 0.02, 0.1, 0.05, 0.05, 0.4, c), { hvile: true, tint: c === 0xc88a4a ? undefined : c });
   k.piano = (x, z, f, c = 0x1c1614) => { const o = at(x, z, f); o.box(0, 0, -0.1, 1.5, 1.25, 0.4, c).box(0, 0.62, 0.2, 1.5, 0.12, 0.32, c).box(0, 0.74, 0.22, 1.36, 0.03, 0.22, 0xf6f2e6); for (let i = 0; i < 20; i++) if (![2, 6, 9, 13, 16].includes(i)) o.box(-0.64 + i * 0.067, 0.77, 0.17, 0.035, 0.02, 0.12, 0x111111); for (const s of [-1, 1]) o.box(s * 0.68, 0, 0.3, 0.08, 0.62, 0.08, c); o.box(0, 0.98, 0.13, 0.5, 0.34, 0.02, 0xf8f4e8); return o.block(0, 0.02, 1.5, 0.7, 1.25).shadow(0, 0.02, 1.5, 0.7); };
   k.cross = (o, y, b, s, c, lit) => (lit ? o.glow : o.box)(0, y, b, s * 0.13, s, 0.1, c) && (lit ? o.glow : o.box)(0, y + s * 0.62, b, s * 0.58, s * 0.13, 0.1, c);
   // ---------- Butikk ----------
@@ -142,8 +145,8 @@ export function buildRoom(r, S) {
   S.build(k);
   const grp = new THREE.Group(), add = (q, m) => { if (!q.i.length) return; const e = new THREE.Mesh(q.build(), m); e.matrixAutoUpdate = false; grp.add(e); }; add(g, mats.main); add(n, mats.glow); add(pane, mats.pane); add(sg, mats.sign); add(sh, mats.shade); grp.position.set(X, 0, 0); G.scene.add(grp); r.quads = (g.i.length + n.i.length) / 6;
   r.show = () => { // skiltene deler ett ark, som males på nytt når noen kommer inn
-    const c = atlas.image.getContext('2d'); c.clearRect(0, 0, SIZE, SIZE); for (const [x, y, w, h, draw] of signs) { c.save(); c.translate(x, y); c.beginPath(); c.rect(-3, -3, w + 6, h + 6); c.clip(); draw(c, w, h); c.restore(); } atlas.needsUpdate = true; daylight(); grp.visible = true;
+    const c = atlas.image.getContext('2d'); c.clearRect(0, 0, SIZE, SIZE); for (const [x, y, w, h, draw] of signs) { c.save(); c.translate(x, y); c.beginPath(); c.rect(-3, -3, w + 6, h + 6); c.clip(); draw(c, w, h); c.restore(); } atlas.needsUpdate = true; daylight(); grp.visible = true; r.dyrene ||= (r.dyrListe || []).map((fn) => { const d = fn(); grp.add(d.g); return d; });
   };
-  r.hide = () => { grp.visible = false; for (const e of grp.children) e.geometry.dispose(); };
+  r.hide = () => { grp.visible = false; r.dyrene?.forEach(fjernDyr); r.dyrene = null; for (const e of grp.children) e.geometry.dispose(); };
   return grp;
 }

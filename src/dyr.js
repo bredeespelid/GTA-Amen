@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { G, clamp, damp, wrap, rand } from './util.js';
 import { quality } from './shade.js';
-import { fx, Geo } from './gfx.js';
+import { fx, Geo, canvasTex } from './gfx.js';
 
-const REF = new URL('../dyr/', import.meta.url).href, PAKKE = { sau: 'gard', gris: 'gard', esel: 'gard', katt: 'gard', hund: 'gard', maake: 'gard', love: 'vill', sjiraff: 'vill', elefant: 'vill', elg: 'vill', pingvin: 'vill' }, NB = 33, manuell = /[?&]manual/.test(location.search);
+const REF = new URL('../dyr/', import.meta.url).href, PAKKE = { sau: 'gard', gris: 'gard', esel: 'gard', katt: 'gard', maake: 'gard', love: 'vill', sjiraff: 'vill', elefant: 'vill', elg: 'vill', pingvin: 'vill' }, NB = 33, manuell = /[?&]manual/.test(location.search);
 const FAR = [-1, 0, 1, 2, 3, 4, 5, 5, 5, 0, 9, 10, 2, 12, 13, 14, 2, 16, 17, 18, 0, 20, 21, 22, 0, 24, 25, 26, 5, 28, 29, 30, 31], SPEIL = Array.from({ length: NB }, (_, i) => (i === 7 ? 8 : i > 11 && i < 16 ? i + 4 : i > 19 && i < 24 ? i + 4 : i));
 
 // ---------- Henting ----------
@@ -38,6 +38,8 @@ function hent(art) {
 }
 // Begynner å hente arten, og svarer true når den er klar (eller ikke lar seg hente).
 export const dyrKlar = (...L) => L.map((n) => { const a = hent(n); return !!a.klar || a.feil; }).every(Boolean);
+// Formen til en art, for dem som tegner den selv (måkene i life.js): null mens den hentes, false om det feilet.
+export const dyreform = (art) => { const a = hent(art); return a.feil ? false : a.klar; };
 export const dyr = { alle: new Set(), get venter() { return [...arter.values()].filter((a) => !a.klar && !a.feil).length; }, get tegnet() { return [...this.alle].filter((d) => d.m?.visible).length; }, arter };
 
 // ---------- Overflaten ----------
@@ -70,9 +72,12 @@ function mål(H, L) {
   return m;
 }
 const ror = (i, x, y = 0, z = 0) => { R[i * 3] += x; R[i * 3 + 1] += y; R[i * 3 + 2] += z; };
+// Inne finnes ingen skygger, så der får dyret en myk flekk under seg, slik folkene har.
+let flekkM, flekkG; function flekk(H) { flekkG ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); flekkM ||= new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(0.5, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }), transparent: true, depthWrite: false }); const f = new THREE.Mesh(flekkG, flekkM), l = H.tane[2] - H.tane[5]; f.scale.set(H.hi[0] * 2.1 + 0.1, 1, l * 1.75 + H.hi[0]); f.position.set(0, 0.025, (H.tane[2] + H.tane[5]) / 2); return f; }
 function nett(d) {
-  const a = d.a.klar, m = (d.m = new THREE.SkinnedMesh(a.geo(0, undefined, d.horn), mat(d.a, d.tint))), sk = new THREE.Skeleton(Array.from({ length: NB }, () => new THREE.Bone()), Array.from({ length: NB }, () => new THREE.Matrix4())); sk.computeBoneTexture(); sk.update = () => {}; m.bindMode = 'detached'; m.bind(sk, IDENT); m.castShadow = m.receiveShadow = true;
-  const id = d.horn ? 'h' : ''; if (!a.geoer.has(id)) a.geoer.set(id, [0, 1, 2].map((i) => a.geo(i, undefined, d.horn && i < 2))); d.geo = a.geoer.get(id); const lo = a.H.lo, hi = a.H.hi; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, hi[1] / 2, (lo[2] + hi[2]) / 2), Math.hypot(hi[0], hi[1] / 2, (hi[2] - lo[2]) / 2) * 1.25); d.g.add(m); d.g.scale.setScalar(d.skala); d.t = rand(0, 60); stell(d, 0.01);
+  const a = d.a.klar, id = d.horn ? 'h' : ''; if (!a.geoer.has(id)) a.geoer.set(id, [0, 1, 2].map((i) => a.geo(i, undefined, d.horn && i < 2))); d.geo = a.geoer.get(id);
+  const m = (d.m = new THREE.SkinnedMesh(d.geo[0], mat(d.a, d.tint))), sk = new THREE.Skeleton(Array.from({ length: NB }, () => new THREE.Bone()), Array.from({ length: NB }, () => new THREE.Matrix4())); sk.computeBoneTexture(); sk.update = () => {}; m.bindMode = 'detached'; m.bind(sk, IDENT); m.castShadow = m.receiveShadow = true;
+  const lo = a.H.lo, hi = a.H.hi; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, hi[1] / 2, (lo[2] + hi[2]) / 2), Math.hypot(hi[0], hi[1] / 2, (hi[2] - lo[2]) / 2) * 1.25); d.g.add(m); if (a.H.type !== 'flyr') d.g.add((d.flekk = flekk(a.H))); d.g.scale.setScalar(d.skala); d.t = rand(0, 60); stell(d, 0.01);
 }
 function skall(d, paa, n) {
   if (!paa) { if (d.s) d.s.visible = false; return; } const a = d.a.klar; if (!d.s) { if (!a.sg) { a.sg = a.geo(1, THREE.InstancedBufferGeometry); } const m = (d.s = new THREE.SkinnedMesh(a.sg, mat(d.a, d.tint, true))); m.bindMode = 'detached'; m.bind(d.m.skeleton, IDENT); m.receiveShadow = true; m.boundingSphere = d.m.boundingSphere; d.g.add(m); } a.sg.instanceCount = n; d.s.material.skallU.value = n; d.s.visible = true;
@@ -92,7 +97,7 @@ function stell(d, dt) {
   // Halen og snabelen svinger etter
   const hs = H.halesving ?? 0.25; for (let i = 9; i < 12; i++) ror(i, Math.sin(t * 1.1 + i) * 0.05 + (H.halehev || 0) * go * 0.3, Math.sin(t * (go > 0.3 ? 4 : 2.1) - (i - 9) * 0.9) * hs * (0.5 + 0.5 * Math.sin(t * 0.37 + d.t0)), 0); if (H.snabel) for (let i = 28; i < NB; i++) { const j = i - 28; ror(i, Math.sin(t * 0.8 - j * 0.7) * 0.07 + (be * (j < 2 ? 0.05 : -0.28)), 0, Math.sin(t * 0.55 - j * 0.6) * 0.09); }
   // Beina: hælen følger bakken når den bærer, og bøyes når den svinger fram
-  for (let i = 0; i < 4; i++) {
+  for (let i = H.type === 'flyr' ? 4 : 0; i < 4; i++) {
     const bak = i > 1, hoy = i % 2, o = bak ? 20 + hoy * 4 : 12 + hoy * 4, gf = bak ? (hoy ? 0.5 : 0) : hoy ? 0.75 : 0.25, tf = (bak ? 0 : 0.5) + (hoy ? 0.5 : 0), f = (d.fase + gf + (tf - gf) * trav + 2) % 1, st = f < 0.6, s = st ? 1 - (f / 0.6) * 2 : -Math.cos(((f - 0.6) / 0.4) * Math.PI), lo2 = st ? 0 : Math.sin(((f - 0.6) / 0.4) * Math.PI) * go * (0.55 + trav * 0.5) * (H.loft || 1), th = -s * A;
     if (fugl) { if (bak) { ror(o, th * 1.6 - lo2 * 0.4); ror(o + 1, lo2 * 0.8); } continue; }
     if (bak) { ror(o, th - 0.5 * lo2); ror(o + 1, 0.7 * lo2 + (st ? 0.1 * Math.max(0, s) * go : 0)); ror(o + 2, -0.75 * lo2); ror(o + 3, 0.7 * lo2 - (st ? th * 0.7 : 0)); } else { ror(o, th - 0.3 * lo2); ror(o + 1, -0.45 * lo2); ror(o + 2, 1.25 * lo2); ror(o + 3, 0.6 * lo2 - (st ? th * 0.7 : 0)); }
@@ -104,7 +109,7 @@ function stell(d, dt) {
   if (d.pose) d.pose(ror, t);
   // Regn ut matrisene. Kroppen senkes eller løftes så den laveste foten står på bakken.
   for (let i = 0; i < NB; i++) { const f = FAR[i], A2 = L[i]; q0.setFromEuler(e.set(R[i * 3], R[i * 3 + 1], R[i * 3 + 2])); if (f < 0) v0.copy(A2); else { v0.subVectors(A2, L[f]); if (i === 3) v0.y -= (H.ned || 0) * be; } M.compose(v0, q0, en); if (f < 0) W[i].copy(M); else W[i].multiplyMatrices(W[f], M); }
-  let lav = 9; if (!hv) for (const [i, q] of [[15, m.tf], [19, m.tf], [23, m.tb], [27, m.tb]]) { v0.copy(q).sub(L[i < 20 ? 15 : 23]); if (i === 19 || i === 27) v0.x *= -1; lav = Math.min(lav, v0.applyMatrix4(W[i]).y - q.y); } const dy = lav < 9 ? -clamp(lav, -0.3 * len, 0.3 * len) : -ned; d.dy = hv ? dy : damp(d.dy ?? dy, dy, 30, dt); const pb = pust * 0.012;
+  let lav = 9; if (!hv && H.type !== 'flyr') for (const [i, q] of [[15, m.tf], [19, m.tf], [23, m.tb], [27, m.tb]]) { v0.copy(q).sub(L[i < 20 ? 15 : 23]); if (i === 19 || i === 27) v0.x *= -1; lav = Math.min(lav, v0.applyMatrix4(W[i]).y - q.y); } const dy = lav < 9 ? -clamp(lav, -0.3 * len, 0.3 * len) : -ned; d.dy = hv ? dy : damp(d.dy ?? dy, dy, 30, dt); const pb = pust * 0.012;
   const bm = d.m.skeleton.boneMatrices; for (let i = 0; i < NB; i++) { const E = W[i].elements, A2 = L[i], o = i * 16, sx2 = i === 1 || i === 2 ? 1 + pb : 1; for (let c = 0; c < 12; c++) bm[o + c] = E[c] * (c < 3 ? sx2 : 1); for (let c = 0; c < 3; c++) bm[o + 12 + c] = E[12 + c] - (bm[o + c] * A2.x + E[4 + c] * A2.y + E[8 + c] * A2.z) + (c === 1 ? d.dy + y0 : 0); bm[o + 15] = 1; bm[o + 3] = bm[o + 7] = bm[o + 11] = 0; }
   d.m.skeleton.boneTexture.needsUpdate = true;
 }
@@ -118,7 +123,7 @@ export function oppdaterDyr(dt) {
   const q = quality().lv, c = G.camera.position; naer.length = 0;
   for (const d of dyr.alle) {
     const s = synlig(d.g); if (s === null) { if (d.sett) fjernDyr(d); continue; } d.sett = true; if (!d.m) { if (d.a.feil && !d.gml) { d.gml = true; const m = d.gammel?.(); if (m) d.g.add(m); } if (!d.a.klar || !s) continue; nett(d); } if (!s) continue;
-    d.g.updateWorldMatrix(true, false); v1.setFromMatrixPosition(d.g.matrixWorld); const r = (d.vis = Math.hypot(v1.x - c.x, v1.y + 0.5 - c.y, v1.z - c.z) / Math.max(0.5, d.skala * d.a.klar.H.hi[1])); d.m.visible = r < 190; if (!d.m.visible) continue;
+    d.g.updateWorldMatrix(true, false); v1.setFromMatrixPosition(d.g.matrixWorld); const r = (d.vis = Math.hypot(v1.x - c.x, v1.y + 0.5 - c.y, v1.z - c.z) / Math.max(0.5, d.skala * d.a.klar.H.hi[1])); d.m.visible = r < 190; if (d.flekk) d.flekk.visible = !!G.inside && d.m.visible; if (!d.m.visible) continue;
     d.m.geometry = d.geo[r > 34 ? 2 : r > (q ? 11 : 4) ? 1 : 0]; d.m.castShadow = r < 45; d.sist += dt; if (r < 25 || d.sist > r * 0.003) { stell(d, Math.min(d.sist, 0.1)); d.sist = 0; } if (q && r < (q > 1 ? 6 : 4) && d.a.klar.H.skall) naer.push(d); else skall(d, false);
   }
   naer.sort((a, b) => a.vis - b.vis); naer.forEach((d, i) => skall(d, i < (q > 1 ? 4 : 2), q > 1 ? 8 : 5));
