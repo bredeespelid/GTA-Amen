@@ -2,7 +2,7 @@
 // Hver bil har en nær utgave (kropp og glass) og en lett utgave der alt er ett tegnekall. Til de er hentet, brukes de enkle bilene i cars.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { quality } from './shade.js';
+import { quality } from './shade.js'; import { følg } from './minne.js';
 import { fx, Batch } from './gfx.js';
 
 export const lysU = { value: 0.1 }; // hvor sterkt lyktene lyser
@@ -70,7 +70,7 @@ const FIN = { blank: [0.34, 0.1, 1], metallic: [0.3, 0.72, 1], matt: [0.72, 0.12
 export function lakkMat(map, color, fin, stripe, metal) {
   const hi = quality().lv > 0, k = [map.uuid, color, fin || '', stripe || 0, hi].join(); if (mats.has(k)) return mats.get(k); const F = FIN[fin] || (metal ? FIN.krom : FIN.blank), c = new THREE.Color(stripe || 0);
   const m = hi ? new THREE.MeshPhysicalMaterial({ map, clearcoat: F[2], clearcoatRoughness: 0.03 }) : new THREE.MeshStandardMaterial({ map });
-  lakk(m, { uPaint: { value: new THREE.Color(color).multiply(new THREE.Color(...(metal && !fin ? [1, 0.84, 0.62] : [1, 1, 1]))) }, uFin: { value: new THREE.Vector3(metal && !fin ? 0.16 : F[0], F[1], 0) }, uStripe: { value: new THREE.Vector4(c.r, c.g, c.b, stripe ? 1 : 0) } }); fx(m, { snow: 0.85 }); mats.set(k, m); return m;
+  lakk(m, { uPaint: { value: new THREE.Color(color).multiply(new THREE.Color(...(metal && !fin ? [1, 0.84, 0.62] : [1, 1, 1]))) }, uFin: { value: new THREE.Vector3(metal && !fin ? 0.16 : F[0], F[1], 0) }, uStripe: { value: new THREE.Vector4(c.r, c.g, c.b, stripe ? 1 : 0) } }); fx(m, { snow: 0.85 }); følg(m, map); mats.set(k, m); return m;
 }
 let gm = null; export const glassMat = () => (gm ||= fx(lakk(new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false }), { uPaint: { value: new THREE.Color() }, uFin: { value: new THREE.Vector3() }, uStripe: { value: new THREE.Vector4() } }, true), { snow: 0.5 }));
 // Gjør om en Geo (enkle former) til samme oppsett som modellene, så pynt som horn og kors blir en del av bilen. k: [lakk, lys, ruhet, metall]

@@ -1,7 +1,7 @@
 // Tegningen av alt inne: overflater, lys, skygger under møblene, gjenskinn i gulvet, vinduer med utsikt og et ark med varer og bokrygger.
 // Hvert rom er ett tegnekall. Formene settes sammen av Form, og roomkit.js bygger møblene av dem.
 import * as THREE from 'three';
-import { clamp } from './util.js';
+import { clamp } from './util.js'; import { engang } from './minne.js';
 import { U, SKY_U, quality } from './shade.js';
 
 // ---------- Overflater ----------
@@ -247,7 +247,7 @@ export const klar = { overflater: null };
 async function hent() {
   const n = quality().lv ? 512 : 256, P = n * n, d = new Uint8Array(P * 4 * LAG), img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'tekstur/inne.jpg'; }), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = n * 4; c.height = n;
   for (let r = 0; r < LAG; r++) { g.drawImage(img, 0, r * 512, 2048, 512, 0, 0, n * 4, n); const s = g.getImageData(0, 0, n * 4, n).data; for (let j = 0; j < 4; j++) for (let y = 0; y < n; y++) for (let x = 0, o = (r * P + y * n) * 4 + j, q = (y * n * 4 + j * n) * 4; x < n; x++) d[o + x * 4] = s[q + x * 4]; if (r % 4 === 3) await new Promise((f) => setTimeout(f)); }
-  I.tex.value.dispose(); I.tex.value = lagTex(n, d);
+  I.tex.value.dispose(); I.tex.value = engang(lagTex(n, d));
 }
 export function initInne() {
   I.tex.value = lagTex(4, new Uint8Array(4 * 4 * 4 * LAG).fill(128)); klar.overflater = hent().catch(() => {}); kart = new THREE.DataTexture(new Uint8Array(N * N * 4), N, N); kart.magFilter = kart.minFilter = THREE.LinearFilter; kart.needsUpdate = true; I.kart.value = kart;

@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { G, clamp, loadSave, writeSave, resetSave } from './util.js'; import { initApp } from './app.js';
+import { G, clamp, loadSave, writeSave, resetSave } from './util.js'; import { initApp } from './app.js'; import { ryddMinne, redd } from './minne.js';
 import { U, quality, initSky, updateSky, skyQuality, initParticles, updateParticles, initWeather, updateWeather } from './gfx.js';
 import { GradePass, renderMirror, freeMirror } from './post.js';
 import { buildWorld, updateProps, updateWorldLights, groundH, books, blocked, PLACES, doors } from './world.js';
 import { updatePeople, renderPeople, makePerson, randomLook, LOOKS } from './people.js';
 import { initFigures, flushPeople, figureLoad } from './figure.js';
-import { initAvatars, avatarer } from './avatar.js';
+import { initAvatars, avatarer, ryddDeler } from './avatar.js';
 import { initDyr, oppdaterDyr, dyr } from './dyr.js';
 import { initCars, initParking, updateCars, renderCars, makeCar } from './cars.js';
 import { initPlayer, updatePlayer, updateCamera, updateShots, drawShots } from './player.js';
@@ -60,11 +60,12 @@ function resize() { G.camera.aspect = innerWidth / innerHeight; G.camera.updateP
 async function boot() {
   await Promise.all(['40px Anton', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f)).concat(Promise.race([klar, new Promise((ok) => setTimeout(ok, 4000))]))).catch(() => {});
   try { G.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { $('loading').textContent = 'Nettleseren din støtter ikke WebGL. Prøv en nyere Chrome, Edge, Firefox eller Safari.'; return; }
-  const r = G.renderer; r.toneMapping = THREE.NoToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+  redd(canvas, writeSave); const r = G.renderer; r.toneMapping = THREE.NoToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
   G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 4000);
   initVoice(); initSky(); buildWorld(); initParticles(); initWeather(); initFigures(); initCars(); initParking(); initPlayer(); initHud(); initInput(canvas); initChurch(); initInterior(); initSalon(); initGarage(() => enterRoom(doors.find((d) => d.key === 'bil'))); initActivities(); initCut(); initStory(); initCompanion(); initFx(); initOrgan(); initOffer(); initAvatars(LOOKS); initDyr();
   head = new THREE.SpotLight(0xffedc4, 0, 60, 0.55, 0.7, 1.1); G.scene.add(head, head.target); flash = new THREE.PointLight(0xffd890, 0, 60, 1.4); G.scene.add(flash);
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); composer = new EffectComposer(r, rt); plain = new RenderPass(G.scene, G.camera); composer.addPass(plain); linse = new LinsePass(); composer.addPass(linse); bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.36, 0.5, 1.45); composer.addPass(bloom); composer.addPass(new GradePass());
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); composer = new EffectComposer(r, rt); composer.renderTarget1.samples = 0; composer.renderTarget1.depthBuffer = false; // bare den som byen tegnes i, trenger kantutjevning og dybde
+  plain = new RenderPass(G.scene, G.camera); composer.addPass(plain); linse = new LinsePass(); composer.addPass(linse); bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.36, 0.5, 1.45); composer.addPass(bloom); composer.addPass(new GradePass());
   initBigMap($('bigmap')); addEventListener('resize', resize); resize(); updateWeather(); updateSky(G.player); updateWorldLights(); G.warm = 2; updateFx(0); precompile(); ui(); $('loading').remove(); $('title').classList.add('on'); if (!q.has('manual')) requestAnimationFrame(loop); window.__gta.ready = true;
 }
 
@@ -76,7 +77,7 @@ let level = null, swap = [];
 // ute (skyggen og matrisen dens hører sammen, så den ligger riktig likevel). Høy og ultra tegner dem hver gang.
 let skygge = 0, inneSist = null;
 function skygger() { const s = G.renderer.shadowMap, inne = G.inside && G.sun.intensity === 0; s.autoUpdate = !inne && (quality().lv > 1 || !!G.cut || inneSist !== inne || (skygge = !skygge)); inneSist = inne; }
-function draw() { for (let i = 0; i < 2 && swap.length; i++) swap.pop().needsUpdate = true; renderMirror(); skygger(); linse.stillInn(); const uten = plain.enabled; if (linse.enabled) plain.enabled = false; bloom.enabled = quality().bloom || (!!G.cut && quality().lv > 0); composer.render(); plain.enabled = uten; }
+function draw() { for (let i = 0; i < 2 && swap.length; i++) swap.pop().needsUpdate = true; renderMirror(); skygger(); linse.stillInn(); const uten = plain.enabled; if (linse.enabled) plain.enabled = false; bloom.enabled = quality().bloom || (!!G.cut && quality().lv > 0); composer.readBuffer = composer.renderTarget2; composer.writeBuffer = composer.renderTarget1; composer.render(); plain.enabled = uten; ryddMinne(ryddDeler); }
 // Alle shadere lages før spillet starter, også for ting som er skjult akkurat nå (regn, tåke, lys, rom).
 function precompile() { const off = []; G.renderer.setRenderTarget(composer.readBuffer); // samme fargerom som når det tegnes, ellers lages alt to ganger
   G.scene.traverse((o) => { if (!o.visible) { off.push(o); o.visible = true; } }); G.renderer.compile(G.scene, G.camera); G.renderer.setRenderTarget(null); for (const o of off) o.visible = false; }
@@ -130,7 +131,7 @@ function ui() {
   for (const e of document.querySelectorAll('[data-set]')) e.oninput = () => { const k = e.dataset.set; G.settings[k] = e.type === 'range' ? +e.value : e.value; if (k === 'quality') applyQuality(); writeSave(); }; syncUi();
   addEventListener('keydown', (e) => { if (e.repeat) return; if (G.mode === 'title' && e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') play(); else if ((G.mode === 'pause' && ['KeyP', 'KeyM'].includes(e.code)) || (G.mode === 'shop' && e.code === 'KeyE')) { if ($('offer').classList.contains('on')) { setTimeout(() => { I.hit.clear(); $('oyes').click(); }, 30); return; } e.stopImmediatePropagation(); setTimeout(() => { I.hit.clear(); play(true); }, 30); } });
   initApp(hasSave);
-  document.addEventListener('visibilitychange', () => { holdAudio(document.hidden); if (document.hidden && G.mode === 'play') pause(); });
+  document.addEventListener('visibilitychange', () => { holdAudio(document.hidden); if (document.hidden && G.mode === 'play') { pause(); writeSave(); } });
 }
 setInterval(() => { if (G.mode === 'play') writeSave(); }, 15000);
 // Krok for testene i test/smoke.mjs.

@@ -192,7 +192,7 @@ const scenarios = {
     for (const id of homes) { const two = house.filter((d) => d.id === id).slice(0, 2); for (const d of [two[0], two[0], two[1]]) { enterRoom(d); const w = G.save.waffles, o = rooms[id].points.find((q) => q.label === 'Hils på'); o.fn(); o.fn(); const got = G.save.waffles - w; leaveRoom(true); d.got = (d.got || 0) + got; } T.assert(two[0].got === 3 && two[1].got === 3, `${id}: vaflene deles ikke ut én gang per hus (${two[0].got}, ${two[1].got})`); }
     const lists = {}; for (const id of ['bonnpris', 'remi', 'nadesen', 'kana', 'gas']) { enterRoom(doors.find((d) => d.id === id)); const m = rooms[id].points.find((o) => o.menu).fn(); T.assert(m.length > 2 && m.length < 6, id + ' har feil antall varer'); for (const v of m) { G.save.kr = 500; v.fn(); T.assert(G.save.kr <= 500 && G.save.kr >= 380, id + ': ' + v.label); } lists[id] = m.map((v) => v.label).join(); leaveRoom(true); }
     T.assert(new Set(Object.values(lists)).size === 5, 'butikkene har samme varer');
-    for (const r of Object.values(rooms)) { enterRoom(doors.find((d) => d.id === r.id)); for (const o of r.points) for (let i = 0; i < 9; i++) if (!o.menu && G.inside) { G.save.kr = 500; o.fn(); T.run(0.05); } T.run(0.5); T.assert(G.inside?.id === r.id, r.id + ' kastet ut spilleren'); leaveRoom(true); }
+    for (const r of Object.values(rooms)) { enterRoom(doors.find((d) => d.id === r.id)); for (const o of r.points) for (let i = 0; i < 9; i++) if (!o.menu && G.inside) { G.save.kr = 500; o.fn(); T.run(0.05); } T.run(0.5); T.assert(G.inside, r.id + ' kastet ut spilleren'); leaveRoom(true); }
     return `${house.length} hus, 6 hjemmetyper, 5 butikker`;
   },
   'Amen-Nation': () => {

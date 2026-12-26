@@ -1,7 +1,7 @@
 // Dyrene: én glatt kropp med skjelett for hver art, laget av tools/dyr.py og lagret i dyr/ (se dyr/KILDER.md).
 // nyttDyr() gir en gruppe som er tom til arten er hentet. Bare om hentingen feiler, tegnes det enkle dyret i stedet, så man ser aldri to utgaver.
 import * as THREE from 'three';
-import { G, clamp, damp, wrap, rand } from './util.js';
+import { G, clamp, damp, wrap, rand } from './util.js'; import { følg } from './minne.js';
 import { quality } from './shade.js';
 import { fx, Geo, canvasTex } from './gfx.js';
 
@@ -60,7 +60,7 @@ function mat(a, tint, skall) {
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse*=lg.b; reflectedLight.indirectSpecular*=lg.a*lg.b; reflectedLight.directSpecular*=lg.a;');
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = function () { return key0.call(this) + 'dyr' + st + (skall ? 's' : ''); }; fx(m, { snow: 0.12, rim: 1 }); m.skallU = U.uSk; k.mats.set(id, m); return m;
+  m.customProgramCacheKey = function () { return key0.call(this) + 'dyr' + st + (skall ? 's' : ''); }; fx(m, { snow: 0.12, rim: 1 }); følg(m, k.map, k.lag, ...k.fl); m.skallU = U.uSk; k.mats.set(id, m); return m;
 }
 
 // ---------- Kroppen ----------

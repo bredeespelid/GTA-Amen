@@ -6,7 +6,7 @@ import { G, clamp } from './util.js';
 import { quality } from './shade.js';
 import { reach } from './figure.js';
 import { B, NB, sy } from './sy.js';
-import { syBak, harTråd } from './traad.js';
+import { syBak, harTråd, glem } from './traad.js'; import { engang } from './minne.js';
 
 const REF = new URL('../figurer/', import.meta.url).href, IDENT = new THREE.Matrix4();
 // Beina i skjelettet, i samme rekkefølge som i bygg.py. L er figurens venstre side (pluss x).
@@ -47,19 +47,38 @@ async function nett(blob) {
   const b = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), T = { '<i2': Int16Array, '<u2': Uint16Array, '|i1': Int8Array, '|u1': Uint8Array };
   for (const k in h.tab) { const [o, len, t] = h.tab[k]; h[k] = new T[t](b, 4 + n + o, len); } return h;
 }
-async function bilde(b, farge) {
-  const liten = quality().lv < 2; let im, snu = true; const o = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
-  try { im = await createImageBitmap(b, o); if (liten && im.height > 700) { const w = im.width / 2, h = im.height / 2; im.close?.(); im = await createImageBitmap(b, { ...o, resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }); } } catch { im = await new Promise((ok, nei) => { const e = new Image(); e.onload = () => ok(e); e.onerror = nei; e.src = URL.createObjectURL(b); }); snu = false; }
-  const t = new THREE.Texture(im); t.flipY = !snu; t.colorSpace = farge ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = liten ? 2 : 6; t.needsUpdate = true; return t;
+// Bildene finnes i tre størrelser: 2 hele, 1 passer for telefon, 0 er halvparten av det igjen, til folk så langt unna at man ikke ser forskjell.
+const NAR = 12, trinn = (nær) => (quality().lv > 1 ? 2 : nær ? 1 : 0);
+async function rute(b, tr) {
+  const o = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+  try { let im = await createImageBitmap(b, o); const k = tr > 1 ? 1 : (im.height > 700 ? 2 : 1) * (tr ? 1 : 2); if (k > 1) { const w = im.width / k, h = im.height / k; im.close?.(); im = await createImageBitmap(b, { ...o, resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }); } return [im, true]; } catch { return [await new Promise((ok, nei) => { const e = new Image(); e.onload = () => ok(e); e.onerror = nei; e.src = URL.createObjectURL(b); }), false]; }
+}
+const sett = (t, [im, snu]) => { t.image = im; t.flipY = !snu; t.anisotropy = quality().lv < 2 ? 2 : 6; t.needsUpdate = true; if (im.close) engang(t); return t; };
+async function bilde(b, farge, tr) {
+  const t = new THREE.Texture(); t.kilde = b; t.colorSpace = farge ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return sett(t, await rute(b, tr));
+}
+// Bytter størrelse på bildene til én del om gangen, etter hvor nær den er.
+let bytter = false;
+async function bytt(q, tr) {
+  bytter = true; q.tr = tr; try { const T = [q.v.a, q.v.nt, q.v.m].filter((t) => t.kilde), L = await Promise.all(T.map((t) => rute(t.kilde, tr))); T.forEach((t, i) => { if (q.borte) { L[i][0].close?.(); return; } t.dispose(); sett(t, L[i]); G.renderer.initTexture(t); }); } catch { /* beholder det vi har */ } bytter = false;
+}
+function velgStr() {
+  if (bytter) return; const nå = tid(); let ned = null; for (const q of lager.values()) { if (!q.v) continue; const siden = nå - (q.nær ?? -99), tr = trinn(siden < 40); if (tr > q.tr) { bytt(q, tr); return; } if (tr < q.tr) ned = q; } if (ned) bytt(ned, trinn(false));
 }
 let hvitT; const hvit = () => hvitT || ((hvitT = new THREE.DataTexture(new Uint8Array([128, 128, 40, 255]), 1, 1)), (hvitT.needsUpdate = true), hvitT);
-async function last(id, foran) {
-  const d = await hent(id, foran), hode = id[0] === 'h', [h, a, n, m] = await Promise.all([nett(d.geo), bilde(d.farge, true), bilde(d.normal), d.ekstra ? bilde(d.ekstra) : hvit()]); Object.assign(h, { id, a, nt: n, m });
+async function last(id, foran, tr) {
+  const d = await hent(id, foran), hode = id[0] === 'h', [h, a, n, m] = await Promise.all([nett(d.geo), bilde(d.farge, true, tr), bilde(d.normal, false, tr), d.ekstra ? bilde(d.ekstra, false, tr) : hvit()]); Object.assign(h, { id, a, nt: n, m });
   if (hode) { const N = h.n, K = h.morf.length / 3 / N, d = new Uint16Array(N * K * 4), f = THREE.DataUtils.toHalfFloat; for (let i = 0; i < N * K; i++) for (let c = 0; c < 3; c++) d[i * 4 + c] = h.morf[i * 3 + c] ? f(h.morf[i * 3 + c] / 1e5) : 0; h.mt = new THREE.DataTexture(d, N, K, THREE.RGBAFormat, THREE.HalfFloatType); h.mt.needsUpdate = true; h.morf = null; for (const t of [a, n, m]) G.renderer.initTexture(t); }
   return h;
 }
 // Gir delen om den er klar. Hvis ikke, begynner hentingen, og figuren tegnes på gamlemåten så lenge.
-function del(id, foran) { let q = lager.get(id); if (!q) { lager.set(id, (q = { v: null })); gang++; last(id, foran).then((v) => (q.v = v)).catch((e) => { if (!feil++) console.warn('Figurer: ' + e.message); q.feil = true; }).finally(() => gang--); } return q.v; }
+function del(id, foran) { let q = lager.get(id); if (!q) { lager.set(id, (q = { v: null, tr: trinn(foran), nær: foran ? tid() : -99 })); gang++; last(id, foran, q.tr).then((v) => (q.v = v)).catch((e) => { if (!feil++) console.warn('Figurer: ' + e.message); q.feil = true; }).finally(() => { gang--; q.sist = tid(); }); } q.sist = tid(); return q.v; }
+// Hoder og klær ingen har brukt på en stund, ryddes bort. De hentes igjen fra telefonens eget lager når de trengs.
+const SPAR = 14;
+export function ryddDeler(nå) {
+  if (lager.size <= SPAR) return; const bruk = new Set(); for (const a of alle) { bruk.add('h-' + a.hid); bruk.add('k-' + a.kid); }
+  const L = [...lager].filter(([id, q]) => q.v && !bruk.has(id) && nå - q.sist > 60).sort((a, b) => a[1].sist - b[1].sist); for (const [id, q] of L) { if (lager.size <= SPAR) break; for (const t of [q.v.a, q.v.nt, q.v.m, q.v.mt]) if (t && t !== hvitT) t.dispose(); q.borte = true; lager.delete(id); glem(id); }
+}
 
 // ---------- Materiale ----------
 const VS = `attribute vec4 aD; varying vec3 vR; varying vec2 vU; flat varying vec3 vD; uniform sampler2D uMorf; uniform float uMw[12]; uniform float uFat; uniform int uHn;`;
@@ -177,7 +196,7 @@ export function avatarFor(p, d) {
 // Shaderen lages i bakgrunnen første gang, så bildet ikke stopper opp. Den gamle figuren står der så lenge.
 let klar = false, varmer = false; function varm(a) { if (varmer) return false; varmer = true; const r = G.renderer, t = r.getRenderTarget(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), ok = () => { klar = true; rt.dispose(); }; r.setRenderTarget(rt); try { if (r.extensions.has('KHR_parallel_shader_compile')) r.compileAsync(a.m, G.camera, G.scene).then(ok, ok); else { r.compile(a.m, G.camera, G.scene); ok(); } } catch { ok(); } r.setRenderTarget(t); return false; }
 let laget = 0;
-function bruk(a, d) { a.sett = G.t; a.tegnet = true; a.f.brukt = G.t; antallNaa++; const N = NIVÅ[G.settings.quality] || NIVÅ.medium; a.m.geometry = a.f.g[d < N[0] ? 0 : d < N[1] ? 1 : 2]; a.d = d; const nar = d < Math.max(N[0], 5) && !a.p.look.dummy; a.nar = nar; return a; }
+function bruk(a, d) { a.sett = G.t; a.tegnet = true; a.f.brukt = G.t; antallNaa++; const N = NIVÅ[G.settings.quality] || NIVÅ.medium; a.m.geometry = a.f.g[d < N[0] ? 0 : d < N[1] ? 1 : 2]; a.d = d; if (d < NAR || a.p.kind === 'actor' || G.stage) { const n = tid(); for (const q of a.deler) if (q) q.nær = n; } const nar = d < Math.max(N[0], 5) && !a.p.look.dummy; a.nar = nar; return a; }
 let antallNaa = 0;
 // Hodet som er valgt til en forbipasserende, brukes også på avstand, så ingen skifter hårfarge når man kommer nærmere.
 export function fjern(p) { const k = p.look; if (k.hode || k.dummy || avatarer.av) return k; if (p.fk !== k) { p.fk = k; const h = HODER[velgHode(k, p.seed)]; p.fl = !h ? k : { ...k, skin: h.hud, hair: k.hair === null ? null : h.haar, hs: h.hs, beard: h.beard, sleeve: k.sleeve === k.skin && k.sleeve !== undefined ? h.hud : k.sleeve, tights: k.tights === k.skin && k.tights !== undefined ? h.hud : k.tights }; } return p.fl; }
@@ -192,7 +211,7 @@ function kle(a, k, H, K, hid, kid, X, key) {
   if (!a.m) {
     const sk = new THREE.Skeleton(Array.from({ length: NB }, () => new THREE.Bone()), Array.from({ length: NB }, () => new THREE.Matrix4())); sk.computeBoneTexture(); sk.update = () => {}; const m = (a.m = new THREE.SkinnedMesh(f.g[0], new Hud(u))); m.bindMode = 'detached'; m.bind(sk, IDENT); m.customDepthMaterial = new Skygge(u); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); gruppe.add(m); alle.add(a);
   }
-  a.f = f; a.hid = hid; a.kvinne = K.kvinne;
+  a.f = f; a.hid = hid; a.kid = kid; a.deler = [lager.get('h-' + hid), lager.get('k-' + kid)]; a.kvinne = K.kvinne;
 }
 // Hvilke løse plagg antrekket trenger. Nøkkelen skiller formene, fargene ligger i materialet.
 function plaggliste(k, K, kid) {
@@ -268,9 +287,9 @@ export function tegnAvatar(a, p, st, t, sp) {
 }
 // Etter hvert bilde: skjul dem som ikke ble tegnet, og rydd bort det som ikke er brukt på en stund.
 export function flushAvatars() {
-  bilde_nr++; kam.setFromProjectionMatrix(T.multiplyMatrices(G.camera.projectionMatrix, G.camera.matrixWorldInverse)); antall = antallNaa; antallNaa = 0; laget = 0;
+  bilde_nr++; kam.setFromProjectionMatrix(T.multiplyMatrices(G.camera.projectionMatrix, G.camera.matrixWorldInverse)); antall = antallNaa; antallNaa = 0; laget = 0; if (bilde_nr % 5 === 0) velgStr();
   for (const a of alle) { a.m.visible = !!a.tegnet; if (!a.tegnet && (a.p.gone || G.t - a.sett > 25 || G.t < a.sett)) { gruppe.remove(a.m); a.m.material.dispose(); a.m.customDepthMaterial.dispose(); a.m.skeleton.dispose(); alle.delete(a); a.p.av = null; } a.tegnet = false; }
-  if (former.size > 60) for (const [k, f] of former) if (G.t - f.brukt > 20) { f.g.forEach((g) => g.dispose()); former.delete(k); if (former.size < 50) break; }
+  if (former.size > 44) for (const [k, f] of former) if (G.t - f.brukt > 20) { f.g.forEach((g) => g.dispose()); former.delete(k); if (former.size < 36) break; }
 }
 // Hentes før spillet starter: først hovedpersonene slik de er kledd, så de andre når det er ledig.
 export function initAvatars(LOOKS) {

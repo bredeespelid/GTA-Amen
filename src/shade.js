@@ -1,7 +1,7 @@
 // Felles lyssetting for alt i spillet: gatelys, snø, våt asfalt, skyskygger, dis og vinduer.
 // Hver vanlige material i Three.js får dette automatisk (se patch nederst), også de som lages av andre moduler.
 import * as THREE from 'three';
-import { G, TAU } from './util.js';
+import { G, TAU } from './util.js'; import { engang } from './minne.js';
 
 // ---------- Kvalitetsnivåer ----------
 // lv styrer hva shaderne inneholder (0–2). Resten er antall, størrelser og ekstra tegnepass.
@@ -45,7 +45,7 @@ export async function loadDetail() {
     const F = [...DETS.slice(0, 6), 'hus1', 'hus2', 'ute'], L = await Promise.all(F.map((n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `tekstur/${n}.jpg`; })));
     const put = (img, x, y, k, j) => { g.drawImage(img, x * DN, y * DN, DN, DN, 0, 0, DN, DN); const s = g.getImageData(0, 0, DN, DN).data; for (let i = 0, o = k * P * 4 + j; i < P; i++) d[o + i * 4] = s[i * 4]; };
     for (let f = 0; f < F.length; f++) { if (f < 6) for (let j = 0; j < 3; j++) put(L[f], 0, j, f, j); else for (let r = 0; r < 6; r++) for (let j = 0; j < 4; j++) put(L[f], j, r, (f - 5) * 6 + r, j); if (f > 4) await new Promise((r) => setTimeout(r)); }
-    U.det.value = makeArray(d, DN);
+    U.det.value.dispose(); U.det.value = engang(makeArray(d, DN));
   } catch { asked = false; }
 }
 

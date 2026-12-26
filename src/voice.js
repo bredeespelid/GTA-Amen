@@ -15,8 +15,9 @@ async function fill(from) {
   await Promise.all([0, 1, 2, 3].map(async () => { while (list.length) await pack(at[scenes[list.shift()][0]][0]); })); filling = false;
 }
 function load(id) { if (!clips.has(id)) { const b = bus(); if (!b) return null; clips.set(id, file(id).then((a) => { if (!a) throw new Error(id); return b.ctx.decodeAudioData(a); }).catch(() => { clips.delete(id); return null; })); } return clips.get(id); }
-// Scenen som spilles og de to neste ligger ferdig pakket ut. Resten ligger som små filer.
-export function preload(scene) { const names = Object.keys(scenes), at = names.indexOf(scene), L = at < 0 ? [] : names.slice(at, at + 3).flatMap((n) => scenes[n]); for (const id of clips.keys()) if (!L.includes(id)) clips.delete(id); if (on()) for (const id of L) load(id); fill(scene); }
+// Scenen som spilles og begynnelsen av de to neste ligger ferdig pakket ut. Resten ligger som små filer.
+let hold = new Set(); // replikkene som skal ligge klare. Utpakket lyd tar mye plass, så resten slippes når de er sagt
+export function preload(scene) { const names = Object.keys(scenes), at = names.indexOf(scene), L = at < 0 ? [] : names.slice(at, at + 3).flatMap((n, i) => (i || G.cut?.def.id !== scene ? scenes[n].slice(0, 4) : scenes[n])); hold = new Set(L); for (const id of clips.keys()) if (!L.includes(id)) clips.delete(id); if (on()) for (const id of L) load(id); fill(scene); }
 // Samtaler ute i byen hentes først når de kan bli aktuelle. L: [hvem, replikk]
 export const warmUp = (L) => { if (on()) for (const [w, t] of L) { const id = voiceId(w, t); if (secs[id]) pack(at[id][0]); } };
 export const readyVoices = () => { if (!G.cut) preload(G.save.seen.opening ? FIRST[G.save.mission] : 'opening'); };
@@ -25,7 +26,7 @@ export function speak(who, text) {
   p.then((buf) => {
     if (done) return; if (!buf || performance.now() - t0 > 1500) { V.failed = true; return; } const { ctx, out } = bus(); src = ctx.createBufferSource(); src.buffer = buf; gain = ctx.createGain(); gain.gain.value = 1.25; let n = src;
     if (who === 'radio') for (const [type, f] of [['highpass', 420], ['lowpass', 2900]]) { const q = ctx.createBiquadFilter(); q.type = type; q.frequency.value = f; n.connect(q); n = q; }
-    n.connect(gain).connect(out); src.onended = () => { V.ended = true; if (G.voice === V) G.voice = null; }; src.start(); G.voice = V;
+    n.connect(gain).connect(out); src.onended = () => { V.ended = true; if (!hold.has(id)) clips.delete(id); if (G.voice === V) G.voice = null; }; src.start(); G.voice = V;
   });
   return V;
 }

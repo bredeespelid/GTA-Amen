@@ -2,7 +2,7 @@
 // Bladene er kort klippet ut av tekstur/natur.jpg (farge øverst, maske under). Normalene er bøyd ut fra krona, så den lyssettes som én myk form.
 // Alt tegnes instansiert gjennom Flokk: en tett utgave nær kameraet og en lett lenger unna, og bare det som er i bildet.
 import * as THREE from 'three';
-import { G, rng, clamp, TAU } from './util.js';
+import { G, rng, clamp, TAU } from './util.js'; import { engang } from './minne.js';
 import { U, fx, snowy, quality, lag, skyUniforms, SKY_U, SKY_FN, FOG_FN } from './shade.js';
 
 // ---------- Bildet ----------
@@ -12,7 +12,7 @@ const tex = new THREE.DataTexture(new Uint8Array([90, 110, 70, 255]), 1, 1); tex
 export const mats = []; let inne = false;
 const fyll = (d) => { // egne mipnivåer: masken gjøres litt sterkere for hvert nivå, ellers blir krona tynnere og tynnere på avstand
   const m = [{ data: d, width: A, height: H }]; let w = A, h = H, s = d; for (let l = 1; w > 1 || h > 1; l++) { const a = Math.max(1, w >> 1), b = Math.max(1, h >> 1), o = new Uint8Array(a * b * 4), k = l < 6 ? 1.16 : 1; for (let y = 0; y < b; y++) for (let x = 0; x < a; x++) { const i = (y * 2 * w + x * 2) * 4, j = i + (w > 1 ? 4 : 0), q = i + (h > 1 ? w * 4 : 0), r = q + (w > 1 ? 4 : 0), p = (y * a + x) * 4; for (let c = 0; c < 3; c++) o[p + c] = (s[i + c] + s[j + c] + s[q + c] + s[r + c]) >> 2; o[p + 3] = Math.min(255, ((s[i + 3] + s[j + 3] + s[q + 3] + s[r + 3]) / 4) * (y * 1024 / b * 1.25 > 512 && y * 1.25 < b && x * 4 < a ? (l < 3 ? 1.9 : 1.15) : k)); } m.push({ data: o, width: a, height: b }); w = a; h = b; s = o; }
-  tex.dispose(); tex.image = { data: d, width: A, height: H }; tex.mipmaps = m; tex.generateMipmaps = false; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 8; tex.needsUpdate = true; inne = true; for (const q of mats) q.visible = true;
+  tex.dispose(); tex.image = { data: d, width: A, height: H }; tex.mipmaps = m; tex.generateMipmaps = false; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 8; tex.needsUpdate = true; engang(tex); inne = true; for (const q of mats) q.visible = true;
 };
 // Trærne holdes skjult til bildet er hentet. Feiler det, males bladene som enkle flekker, så byen aldri står naken.
 export const klar = new Promise((ok) => { const i = new Image(); const les = (tegn, h) => { const c = document.createElement('canvas'); c.width = A; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); tegn(g); return g.getImageData(0, 0, A, h).data; };
