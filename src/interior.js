@@ -55,7 +55,7 @@ G.leaveRoom = leaveRoom; G.enterRoom = (k) => enterRoom(doors.find((d) => d.key 
 const M = new THREE.Matrix4(), W = new THREE.Color(0xffffff);
 function live(r, dt) { // det som rører seg i rommet
   const S = ROOMS[r.id]; daylight(); S.frame?.(r, dt); if (greet > 0 && (greet -= dt) <= 0 && S.greet && here.folk[0]) bubble(here.folk[0], pick(S.greet));
-  for (const q of here.folk) { q.x = q.home.x; q.z = q.home.z; } for (const q of [...G.duo, ...here.folk]) dots.add(M.makeTranslation(q.x, 0.045, q.z), W);
+  for (const q of here.folk) { q.x = q.home.x; q.z = q.home.z; } for (const q of [...G.duo, ...here.folk]) if (!(q.hidden && q.kind === 'duo')) dots.add(M.makeTranslation(q.x, 0.045, q.z), W);
 }
 // Går spilleren inn mot døra? dir er retningen gjennom døra langs z.
 const pushing = (p, dir) => Math.hypot(I.x, I.y) > 0.3 && Math.cos(p.h) * dir > 0.6 && p.grounded;

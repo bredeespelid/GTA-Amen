@@ -13,7 +13,9 @@ export const STATS = [
 export const TEACH = { david: { mot: 3 }, daniel: { mot: 2 }, samaritan: { kjærlighet: 3, gave: 1 }, bread: { gave: 3, kjærlighet: 1 }, jericho: { ut: 3, tilgi: 1 }, moses: { ut: 2, kjærlighet: 1 }, son: { tilgi: 4, gave: 1 },
   noah: { ut: 2, kjærlighet: 1 }, jona: { tilgi: 2, ut: 1 }, ester: { mot: 2 }, jul: { gave: 1 }, storm: { mot: 1 }, sauen: { kjærlighet: 2 }, sakkeus: { gave: 2, tilgi: 1 },
   skapelse: { gave: 2, ut: 1 }, josef: { tilgi: 3, ut: 1 }, gideon: { mot: 2, ut: 1 }, elia: { mot: 2 }, fangst: { gave: 2, ut: 1 }, paske: { kjærlighet: 2 }, fengsel: { kjærlighet: 2, tilgi: 1 },
-  babel: { ut: 1 }, ovnen: { mot: 3 }, rut: { kjærlighet: 2, ut: 2 }, kana: { gave: 2 }, taket: { kjærlighet: 2, mot: 1 }, husene: { ut: 2, gave: 1 }, pinse: { mot: 2, tilgi: 1 } };
+  babel: { ut: 1 }, ovnen: { mot: 3 }, rut: { kjærlighet: 2, ut: 2 }, kana: { gave: 2 }, taket: { kjærlighet: 2, mot: 1 }, husene: { ut: 2, gave: 1 }, pinse: { mot: 2, tilgi: 1 },
+  eden: { tilgi: 1 }, abraham: { ut: 2 }, jakob: { tilgi: 2 }, budene: { kjærlighet: 1, ut: 1 }, samson: { mot: 1 }, samuel: { ut: 1, mot: 1 }, salomo: { kjærlighet: 2 }, vismenn: { gave: 2, ut: 1 }, dapen: { gave: 1 }, berg: { kjærlighet: 2, tilgi: 1 }, samann: { gave: 1, ut: 1 },
+  vannet: { mot: 2 }, lasarus: { kjærlighet: 2 }, nattverd: { kjærlighet: 1, tilgi: 1 }, langfredag: { kjærlighet: 3 }, damaskus: { tilgi: 2, mot: 1 } };
 const me = () => G.duo[G.active].name, all = () => (G.save.stats ||= {});
 // Lagringer fra før egenskapene fantes: begge har lært det de har spilt.
 const learned = (who, id) => all()[who]?.[id] ?? (G.save.bible?.[id] && !Object.values(all()).some((r) => r[id]) ? 1 : 0);

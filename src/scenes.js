@@ -166,7 +166,7 @@ export const SCENES = {
     // Penger
     Object.assign(lop[0], { x: -167.5, z: 58.5, h: PI / 2 + 0.5 }); S.put('j', -163.2, 63.4, -2.4); S.act('j', 'peke'); S.put('l', -161.9, 62.2, 'j'); S.look('l', 'j'); S.look('j', [-167.5, 1, 58.5]); fri((t) => [-157.6 - t * 0.3, 1.5, 65.8 - t * 0.2], () => [-168, 1.9, 57], { fov: 50, fokus: 11 }); S.card('Bruk pengene', 'Klær, frisyrer og egne biler'); yield* S.say('radio', 'Pengene går til klær, bil og lakk i en farge Bodil ikke liker.'); yield* ferdig(); Object.assign(lop[0], { x: -252, z: -250 }); bort('j', 'l');
     // Bibelhistoriene
-    fri((t) => [-101 - t * 0.5, 3.2, -4 - t * 0.6], () => [-108, 4, -24], { fov: 52, fokus: 0 }); S.card('Bibelen på biblioteket', 'Tjueåtte historier du spiller selv'); yield* S.say('radio', 'På biblioteket ligger en bibel full av historier. Dere spiller dem selv, og får betalt.'); yield* ferdig();
+    fri((t) => [-101 - t * 0.5, 3.2, -4 - t * 0.6], () => [-108, 4, -24], { fov: 52, fokus: 0 }); S.card('Bibelen på biblioteket', 'Førtifire historier du spiller selv'); yield* S.say('radio', 'På biblioteket ligger en bibel full av historier. Dere spiller dem selv, og får betalt.'); yield* ferdig();
     // Ut igjen
     S.setHour(15.4); S.put('j', -36.7, -9.4, 0); S.put('l', -35.3, -9.4, 0); S.act('l', 'wave', true); S.fly([[-35.6, 1.6, -4.6], [-32, 7, 6], [-18, 26, 40], [-4, 46, 78]], [[-36, 1.5, -10], [-36, 6, -12], [-36, 14, -14], [-36, 20, -16]], 6.5, { fov: 50 }); S.card('Byen er din', 'Trykk på kartet for å se alt', 'mid'); yield* S.say('radio', 'Resten finner dere på kartet. God natt, og velkommen hjem.'); yield* S.hold(0.6); S.card(); S.fade(1, 0.6); yield* S.hold(0.7);
   } },

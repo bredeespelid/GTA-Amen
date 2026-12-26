@@ -199,7 +199,7 @@ function plaggliste(k, K, kid) {
   const L = [], c = [], add = (n, ...f) => { L.push([n, c.length]); c.push(...f); };
   if (k.robe) add('kappe', k.shirt); if (k.skirt !== undefined && !k.robe && (k.long2 || !['fskjort', 'fdrakt', 'fbluse', 'fkjole', 'fsommer'].includes(kid))) add(k.long2 ? 'langskjort' : 'skjort', k.skirt);
   if (k.apron) add('forkle', k.apron); if (k.stole) add('stola', k.stole); if (k.ruff) add('krage', 0xf4f2ec); if (k.scarf) add('skjerf', k.scarf); if (k.silver) add('solv', 0xc8ced6); if (k.collar) add('snipp', k.collar); if (k.bag) add('sekk', k.bag);
-  if (k.lue) add('lue', k.lue, k.lue2 ?? 0xf2efe6); if (k.hat) add('hatt', k.hat); if (k.kaps !== undefined) add('kaps', k.kaps, k.kaps2 ?? k.kaps); if (k.mitra) add('mitra', k.mitra, 0xd8a520); if (k.krans) add('krans', 0x4f8a4a, 0xff8fb8, 0xfff2d8, 0xffc53d); if (k.shades) add('solbriller', 0x0a0a0c); else if (k.glasses) add('briller', 0x1c181c);
+  if (k.lue) add('lue', k.lue, k.lue2 ?? 0xf2efe6); if (k.hat) add('hatt', k.hat); if (k.hjelm) add('hjelm', k.hjelm); if (k.kaps !== undefined) add('kaps', k.kaps, k.kaps2 ?? k.kaps); if (k.mitra) add('mitra', k.mitra, 0xd8a520); if (k.krans) add('krans', 0x4f8a4a, 0xff8fb8, 0xfff2d8, 0xffc53d); if (k.shades) add('solbriller', 0x0a0a0c); else if (k.glasses) add('briller', 0x1c181c);
   if (k.hs === 'braids') add('fletter', 'haar', 0xc02a38); return { L, farger: c, key: L.map((q) => q.join('')).join(',') };
 }
 

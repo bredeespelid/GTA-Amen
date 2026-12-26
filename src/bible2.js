@@ -13,7 +13,7 @@ import { here } from './rooms.js';
 
 export function flereHistorier(K) {
   const { X, BO, S, at, sky, enter, put, robe, role, cast, anyone, walk, there, follow, animal, kulisse, dressing, vm, tone, tree, rock, tuft, tent, house, solid, goTo, act, gather, ask, beat, DONKEY } = K;
-  const pal = () => G.duo[1 - G.active], helg = 0x4a2e1c, JESUS = () => robe(0xf4eee0, { hair: helg, hs: 'long', her: false, beard: helg, skin: 0xb98058 });
+  const pal = () => G.duo[1 - G.active], helg = 0x4a2e1c, JESUS = () => robe(0xf4eee0, { hair: helg, hs: 'long', her: false, beard: helg, skin: 0xb98058, hode: 'm9' });
   const alene = () => { pal().hidden = true; onEnd(() => G.duo.forEach((q) => { q.hidden = false; })); };
   const begge = (o, fn, a, b, c, c2 = c) => o.nett(fn, a, b, c).nett(fn, a, b, c2, { snu: true }); // flate som synes fra begge sider
   const gnist = (x, y, z, n = 40, c = 0xffe9a0) => { for (let i = 0; i < n; i++) puff(x + rand(-1, 1), y + rand(0, 2.2), z + rand(-1, 1), { color: c, vy: 1, spread: 1.5, life: 1.8, size: 0.16, size1: 0.02, glow: 1.6 }); };

@@ -159,7 +159,7 @@ function face(p, k, st, F, t, talk, her, hw) {
   if (k.glasses) { const gz = EZ + 0.024; for (const s of [-1, 1]) { put(rims, H, s * 0.055, EY, gz, 0.076, 0.062, 0.07, 0x2a2228); put(boxes, H, s * 0.122 * hw, EY + 0.006, 0.062, 0.006, 0.008, 0.13, 0x22222a, 0, 0); } put(boxes, H, 0, EY + 0.008, Math.max(gz, NZ + 0.004), 0.034, 0.007, 0.007, 0x22222a); }
 }
 function hair(k, mid, near, hw) {
-  const c = k.hair, hatted = k.lue || k.hat || k.mitra || k.kaps !== undefined;
+  const c = k.hair, hatted = k.lue || k.hjelm || k.hat || k.mitra || k.kaps !== undefined;
   if (c !== null && c !== undefined) {
     const s = k.hs || (k.long ? 'long' : 'short'), form = s === 'bald' ? 'krans' : s === 'long' || s === 'bob' ? s : hatted || s === 'bun' || s === 'pony' || s === 'braids' ? 'tight' : s;
     if (mid) put(locks[form], H, 0, 0.75, 0, hw, 1, 1, c); else { if (s !== 'bald') put(hairs, H, 0, 0.755, -0.012, 0.315, hatted ? 0.31 : 0.35, 0.335, c); if (s === 'long') put(boxes, H, 0, 0.64, -0.105, 0.29, 0.42, 0.12, c); if (s === 'bob') put(balls, H, 0, 0.72, -0.05, 0.35, 0.33, 0.3, c); }
@@ -169,6 +169,7 @@ function hair(k, mid, near, hw) {
   }
   if (k.beard) { if (near) put(beards, H, 0, 0.75, 0, hw, 1, 1, k.beard); else put(balls, H, 0, 0.65, 0.05, 0.215, 0.17, 0.2, k.beard); }
   if (k.lue) { put(hairs, H, 0, 0.79, -0.012, 0.35, 0.36, 0.36, k.lue); put(rings, H, 0, 0.845, -0.01, 0.325, 0.055, 0.34, k.lue2 ?? 0xf2efe6, -0.12); put(balls, H, 0, 0.99, -0.06, 0.1, 0.1, 0.1, 0xffffff); }
+  if (k.hjelm) { put(hairs, H, 0, 0.79, -0.012, 0.35, 0.38, 0.37, k.hjelm); put(rings, H, 0, 0.85, -0.01, 0.34, 0.03, 0.355, k.hjelm); }
   if (k.kaps !== undefined) { put(hairs, H, 0, 0.785, -0.012, 0.325, 0.36, 0.345, k.kaps); put(visors, H, 0, 0.862, 0, 1, 1, 1, k.kaps2 ?? k.kaps, 0.12); if (near) put(balls, H, 0, 0.963, -0.02, 0.02, 0.012, 0.02, k.kaps2 ?? k.kaps); } if (k.krans) for (let i = 0; i < 14; i++) { const a = i * 0.449; put(balls, H, Math.sin(a) * 0.142, 0.868 - Math.cos(a) * 0.012, Math.cos(a) * 0.148 - 0.012, 0.05, 0.045, 0.05, i % 2 ? 0x4f8a4a : [0xff8fb8, 0xfff2d8, 0xffc53d][i % 3]); }
   if (k.hat) { put(rings, H, 0, 0.885, 0, 0.48, 0.02, 0.48, k.hat); put(rings, H, 0, 0.955, 0, 0.29, 0.14, 0.3, k.hat); } if (k.mitra) { put(boxes, H, 0, 1.01, 0, 0.28, 0.32, 0.2, k.mitra); put(boxes, H, 0, 1.01, 0, 0.05, 0.33, 0.21, 0xffd23f); }
 }
