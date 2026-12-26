@@ -164,7 +164,8 @@ function folk(c) {
   const duo = c.driver === 'player' && G.duo?.length ? [G.player, ...G.duo.filter((q) => q !== G.player && q.car === c)] : [fører(c)]; c.frø ??= Math.floor(Math.random() * 1e4); const [sx, y, z] = SETE[c.type] || [0.38, T.H - 0.98, T.tak - 0.42];
   duo.forEach((p, i) => { const l = p?.look || (c.driver === 'verge' ? LOOKS.verge : null), f = c.frø; W.makeTranslation(i ? -sx : sx, y, z); M.multiplyMatrices(c.g.matrixWorld, W); if (p) return satt(p, c); [l?.jacket ?? l?.shirt ?? SKJORTE[f % 6], l?.skin ?? HUD[f % 4], l?.hat ?? l?.hair ?? HÅR[f % 5]].forEach((k, j) => sitte[j].add(M, farge.set(k))); });
 }
-export function removeCar(c) { c.gone = true; G.scene.remove(c.g); if (c.sir) c.sir.forEach((s) => { s.geometry.dispose(); s.material.dispose(); }); const i = G.cars.indexOf(c); if (i >= 0) G.cars.splice(i, 1); }
+// Egne biler (c.mine) forsvinner aldri. Skal noe rydde dem bort, blir de berget hjem i stedet. helt: garasjen tar selv vare på bilen.
+export function removeCar(c, helt) { if (c.mine && !helt && G.berg) { G.berg(c); return; } c.gone = true; G.scene.remove(c.g); if (c.sir) c.sir.forEach((s) => { s.geometry.dispose(); s.material.dispose(); }); const i = G.cars.indexOf(c); if (i >= 0) G.cars.splice(i, 1); }
 function sync(c) { c.g.position.set(c.x, c.y, c.z); c.g.rotation.set(c.pitch, c.h, c.roll); }
 
 // ---------- Fysikk ----------
@@ -207,7 +208,7 @@ function crash(c, v, x, z) {
   if (v < 3.5) return; const pl = c.driver === 'player';
   if (pl || Math.hypot(x - G.focus.x, z - G.focus.z) < 40) sfx('crash', c, clamp(v / 20, 0.15, 1));
   for (let i = 0; i < Math.min(14, v); i++) puff(x, c.y + 0.6, z, { color: 0xffc46a, vy: 2.5, spread: 7, g: 12, life: 0.45, size: 0.09, glow: 2.5 });
-  c.hp -= (v - 3) * (pl ? 1.1 : 1.6) / Math.sqrt(c.T.mass); if (pl) { G.cam.shake = Math.max(G.cam.shake, clamp(v / 26, 0.1, 0.8)); if (v > 11) G.hurt((v - 11) * 1.4); if (c.hp <= 0 && !c.told) { c.told = true; toast('Motoren er død', 'Prøv håndspåleggelse: gå ut og rop Halleluja, eller finn Sirkel Nåde.'); } }
+  c.hp -= (v - 3) * (pl ? 1.1 : 1.6) / Math.sqrt(c.T.mass); if (pl) { G.cam.shake = Math.max(G.cam.shake, clamp(v / 26, 0.1, 0.8)); if (v > 11) G.hurt((v - 11) * 1.4); if (c.hp <= 0 && !c.told) { c.told = true; toast('Motoren er død', c.mine ? 'Gå ut og rop Halleluja. Går du fra den, blir den tauet hjem.' : 'Prøv håndspåleggelse: gå ut og rop Halleluja, eller finn Sirkel Nåde.'); } }
 }
 function carVsCar() {
   const C = G.cars;
@@ -280,7 +281,7 @@ export function updateCars(dt) {
     const c = G.cars[i], d = Math.hypot(c.x - f.x, c.z - f.z);
     if (c.driver === 'npc') npc++; else if (c.driver === 'verge') vg++; else if (!c.driver) parked++;
     if (c.left !== undefined && !c.driver) c.left -= dt;
-    if (!c.keep && !c.rail && c.driver !== 'player' && (d > 215 || (c.left < 0 && d > 40) || (c.ai?.tries > 2 && d > 55) || (c.driver === 'verge' && G.sin < 1 && d > 60) || (c.hp <= 0 && d > 70))) { removeCar(c); continue; }
+    if (c.mine) { if (!c.driver && c.hp <= 0 && d > 70) G.berg?.(c, 'vrak'); } else if (!c.keep && !c.rail && c.driver !== 'player' && (d > 215 || (c.left < 0 && d > 40) || (c.ai?.tries > 2 && d > 55) || (c.driver === 'verge' && G.sin < 1 && d > 60) || (c.hp <= 0 && d > 70))) { removeCar(c); continue; }
     if (c.driver === 'verge' && G.sin < 1) { c.driver = 'npc'; c.ai.lost = false; join(c); }
   }
   if (inCity && npc < nT) { const s = onRoad(G.warm ? 26 : 95, 165); if (s) makeCar(traffic(), s.x, s.z, s.h, { driver: 'npc', ai: s.ai, vx: Math.sin(s.h) * 8, vz: Math.cos(s.h) * 8 }); }
@@ -290,7 +291,7 @@ export function updateCars(dt) {
     if (c.gone || c.rail) continue; if (c.driver === 'npc' || c.driver === 'verge' || c.driver === 'mammon') { if (c.hp <= 0) { c.thr = c.brk = 0; } else drive(c, dt); } else if (c.driver === 'racer') c.brain(c, dt); else if (c.auto && c.driver === 'player') c.auto(c, dt); // makkeren kjører
      else if (!c.driver) { c.thr = 0; c.brk = 0; c.hand = true; if (Math.hypot(c.vx, c.vz) < 0.6) c.vx = c.vz = 0; }
     physics(c, dt);
-    if (c.y < WATER - 1.1 || (c.y < WATER - 0.4 && groundH(c.x, c.z) < WATER - 1.4)) { splash(c.x, c.z); if (c.driver === 'player') G.baptize(); else if (c.keep) { c.x = c.keep.x; c.z = c.keep.z; c.y = 1; c.vx = c.vz = 0; } if (!c.keep) { removeCar(c); continue; } }
+    if (c.y < WATER - 1.1 || (c.y < WATER - 0.4 && groundH(c.x, c.z) < WATER - 1.4)) { splash(c.x, c.z); if (c.driver === 'player') G.baptize(); else if (c.mine) { G.berg?.(c, 'vann'); continue; } else if (c.keep) { c.x = c.keep.x; c.z = c.keep.z; c.y = 1; c.vx = c.vz = 0; } if (!c.keep) { removeCar(c); continue; } }
     if (c.sir) { const on = c.driver === 'verge'; c.sir.forEach((q, i) => q.material.color.setHex([0xb06cff, 0xffffff][i]).multiplyScalar(on ? (Math.floor(G.t * 7) % 2 === i ? 4 : 0.2) : 0.4)); }
     if (c.hp > 0 && c.driver !== 'player' && c.driver) c.hp = Math.min(100, c.hp + dt * 2);
   }

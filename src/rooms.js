@@ -21,7 +21,7 @@ const full = (t) => { G.hp = 100; sfx('coin'); popup(t, '#9dffb0'); };
 const sparkle = (color, n = 24) => { for (let i = 0; i < n; i++) puff(G.player.x, 1.5, G.player.z, { color, vy: 2, spread: 3, life: 1, size: 0.2, glow: 1.6 }); };
 const pray = () => { G.hp = 100; if (G.sin > 0) G.sin = 0; sfx('amen'); popup('Fred være med deg', '#ffe08a'); sparkle(0xffe08a); };
 export function fade() { const e = document.getElementById('fade'); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
-const nap = (h, sub = 'Full helse. Spillet er lagret.') => { G.hour = h; G.hp = 100; here.today.clear(); writeSave(); fade(); toast(h < 12 ? 'God morgen, Nådevik' : 'God kveld, Nådevik', sub); };
+export const nap = (h, sub = 'Full helse. Spillet er lagret.') => { G.hour = h; G.hp = 100; here.today.clear(); writeSave(); fade(); toast(h < 12 ? 'God morgen, Nådevik' : 'God kveld, Nådevik', sub); };
 const sleep = (kr, sub, poor) => () => { if (G.save.kr < kr) { say(poor); sfx('fail'); return; } G.save.kr -= kr; nap(9, sub); };
 const visit = (first, more) => () => { if (once('gave')) { G.save.waffles += 3; sfx('coin'); say(first); popup('+3 vafler', '#ffc04d'); } else say(more); };
 const till = (k, x, z, stock) => k.menu(x, z, () => G.inside.name, () => G.goods(typeof stock === 'function' ? stock() : stock), 1.6);

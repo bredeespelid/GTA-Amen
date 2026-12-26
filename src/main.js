@@ -17,7 +17,7 @@ import { initInput, readInput, endInput, tap, lock, I } from './input.js';
 import { initAudio, updateAudio, setStation, sfx, STATIONS, holdAudio, nowPlaying, audioLevel } from './audio.js';
 import { initChurch, updateChurch, spawnBus, members } from './church.js';
 import { dress, openWardrobe } from './wardrobe.js';
-import { spawnGarage, openCars, openWorkshop, initGarage } from './garage.js';
+import { spawnGarage, openCars, openWorkshop, initGarage, updateGarage } from './garage.js';
 import { initSalon } from './salon.js';
 import { initInterior, updateInterior, enterRoom, leaveRoom, rooms } from './interior.js';
 import './missions2.js';
@@ -81,7 +81,7 @@ export function step(real) {
     readInput(); if (playing && G.talking) { // under samtale betyr E, mellomrom og klikk «neste», ikke hopp eller rop
       I.fire = false; if (tap('use') || tap('jump') || (tap('click') && !G.touch)) I.hit.add('next'); for (const k of ['fire', 'use', 'jump', 'click']) I.hit.delete(k); }
     if (playing) { const m = tap('map'); if (tap('pause') || m) { if (m) document.querySelector('[data-tab=t-map]').click(); pause(); endInput(); return; } if (G.cut) ; else if (G.hold && !G.over) G.hold(dt); else updatePlayer(dt); }
-    const film = playing && !!G.cut; if (!film) { updatePeople(dt); if (!G.inside) updateCars(dt); updateShots(dt); } updateProps(dt); updateParticles(dt); if (film) { updateCut(dt); updateInterior(dt); } else if (playing) { updateMissions(dt); updateInterior(dt); updateActivities(dt); updateStory(dt); updateCompanion(dt); } updateFx(dt); if (!film) updateChurch(dt); G.warm -= dt;
+    const film = playing && !!G.cut; if (!film) { updatePeople(dt); if (!G.inside) updateCars(dt); updateShots(dt); } updateProps(dt); updateParticles(dt); if (film) { updateCut(dt); updateInterior(dt); } else if (playing) { updateMissions(dt); updateInterior(dt); updateActivities(dt); updateGarage(dt); updateStory(dt); updateCompanion(dt); } updateFx(dt); if (!film) updateChurch(dt); G.warm -= dt;
     if (playing) { if (G.cut) G.cut.view(real); else if (G.view) G.view(real); else updateCamera(real); if (!G.cut) updateHud(real); } else { const a = G.t * 0.05 + 0.75; G.camera.position.set(-36 + Math.sin(a) * 78, 30 + Math.sin(a * 0.7) * 7, -20 + Math.cos(a) * 78); G.camera.lookAt(-36 + Math.cos(a) * 8, 17, -24); G.cam.yaw = a + Math.PI; }
     updateWeather(); if (film) G.cut?.himmel(); updateSky(playing ? G.focus : { x: -36, z: 0 }); updateWorldLights(); lights(dt); oppdaterDyr(dt); renderPeople(); if (!G.cut) drawShots(); renderCars(); flushPeople();
   }

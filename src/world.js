@@ -19,7 +19,7 @@ const PIER = { x: -144, z0: 290, z1: 392 };
 export const ramps = [];
 export const doors = []; // {key, x, z, id, name, back}
 export const INSIDE_X = 1900; // rommene ligger øst for denne
-const R = rng(316), R2 = rng(1224); // R bestemmer byplanen, R2 pynten. Nye tilfeldigheter skal bruke R2, ellers flytter hele byen seg.
+const tell = (f) => { const g = () => (g.n++, f()); g.n = 0; return g; }, R = tell(rng(316)), R2 = tell(rng(1224)); // R bestemmer byplanen, R2 pynten. Nye tilfeldigheter skal bruke R2, ellers flytter hele byen seg.
 // Ting fx.js og life.js trenger: lyskilder (til lyskartet og glorien), piper og hustak.
 export const glows = [], halos = [], chimneys = [];
 export const glow = (x, z, r, c, a = 1) => glows.push([x, z, r, c, a]); // lys på bakken
@@ -105,6 +105,7 @@ export const PLACES = {
   stave: { x: 0, z: -489, name: 'Stavkirken' },
   ark: { x: PIER.x, z: 364, name: 'Arken' },
   home: { x: -120, z: 62, name: 'Kollektivet' },
+  fredheim: { x: -240.4, z: 57.2, name: 'Fredheim' },
   bibliotek: { x: -108, z: -24, name: 'Nådevik bibliotek' },
   bonnpris: { x: -180, z: 122, name: 'Bønnpris' },
   remi: { x: 108, z: 122, name: 'REMI 3:16' },
@@ -284,6 +285,27 @@ export function buildWorld() {
   const wreath = (x, y, z, s) => kranser.push({ x, y, z: z + s * 0.02, r: s > 0 ? 0 : Math.PI }); wreath.lykt = kranser;
   const kit = { solid, wood, win, neon, snowG, paint, ground, shop, board, snowRoof, shopWin, wreath, glow, halo, window, R: R2, scene, lamps, makeInst, addBoxCollider, roadPos, blockPos, spruce, birch };
 
+  // Fredheim: huset Jonas og Lydia kan kjøpe, med mellombygg og garasje med tre porter (se garage.js og hjem.js)
+  const BRUKT = [192, 462], fredheim = (x, z) => {
+    const V = 0x3f4d52, H = 0xf4f1e8, EIK = 0x9a6236, TAK = 0x2b2f33, hx = x - 11, hz = z + 12, gx = PLACES.fredheim.x, gz = z + 11.5, gf = gz + 5.25, lag = LAY.panel;
+    house(hx, hz, 15, 9.5, 'x', V, 2); Object.assign(doors.at(-1), { key: 'fredheim', id: 'fredheim', name: 'Fredheim', egen: true });
+    // Garasjen: samme kledning, saltak og tre leddporter i eik med lys over
+    F.tre({ x: gx, z: gz, lay: 'panel' }); wood.lay = lag; wall = V; med(solid, LAY.stein, () => solid.box(gx, 0.1, gz, 17.6, 0.5, 10.7, 0x8d8f92)); wood.box(gx, 0.6, gz, 17.4, 3.1, 10.5, V, { uv: [6, 3], noTop: true }); solid.roof = LAY.skifer; med(solid, lag, () => solid.gable(gx, 3.6, gz, 17.4, 3, 10.5, TAK, 'x', V)); snowRoof(gx, 3.6, gz, 17.4, 3, 10.5, 'x', 0.5, true); addBoxCollider(gx, gz, 17.6, 10.7);
+    solid.med(TI.GLATT, () => { for (const q of [-1, 1]) solid.box(gx, 3.2, gz + q * 5.76, 18.4, 0.16, 0.13, H, { bottom: true }); for (const a of [-1, 1]) for (const b of [-1, 1]) solid.box(gx + a * 8.7, 0.6, gz + b * 5.25, 0.22, 3.1, 0.22, H); });
+    for (let k = -1; k <= 1; k++) { const p = gx + k * 5.5; solid.med(TI.GLATT, () => { for (const s of [-1, 1]) solid.rund(p + s * 2.38, 0.15, gf + 0.06, 0.2, 2.85, 0.16, H, 0.02); solid.rund(p, 2.9, gf + 0.06, 5.1, 0.22, 0.2, H, 0.02); solid.box(p, 0.12, gf + 0.1, 4.7, 0.08, 0.4, 0x9a9da0); });
+      solid.med(TI.PLANK, () => { for (let j = 0; j < 5; j++) solid.rund(p, 0.2 + j * 0.54, gf + 0.03, 4.56, 0.525, 0.07, j % 2 ? EIK : 0x925b31, 0.012); }); for (let j = 0; j < 4; j++) { const q = p - 1.65 + j * 1.1; solid.med(TI.GLATT, () => solid.rund(q, 2.44, gf + 0.09, 0.86, 0.36, 0.04, TAK, 0.02)); neon.rund(q, 2.49, gf + 0.115, 0.74, 0.26, 0.02, 0xffc67a, 0.01); } solid.med(TI.GLATT, () => solid.rund(p, 0.95, gf + 0.09, 0.4, 0.05, 0.06, 0x24272b, 0.015)); glow(p, gf + 3, 5.5, 0xffb868, 0.6); }
+    for (const k of [-1.5, -0.5, 0.5, 1.5]) { const p = gx + k * 5.5; solid.med(TI.GLATT, () => solid.rund(p, 2.15, gf + 0.1, 0.16, 0.5, 0.16, 0x24272b, 0.02)); for (const y of [2.09, 2.65]) neon.rund(p, y, gf + 0.1, 0.12, 0.05, 0.12, 0xffd69a, 0.01); halo(p, 2.4, gf + 0.3, 1.5, 0xffb868); }
+    // Mellombygget med takterrasse
+    const mx = (hx + 7.5 + gx - 8.7) / 2, mw = gx - 8.7 - hx - 7.5, mz = z + 9.8; med(solid, LAY.stein, () => solid.box(mx, 0.1, mz, mw, 0.5, 6.2, 0x8d8f92)); wood.box(mx, 0.6, mz, mw, 2.5, 6, V, { uv: [6, 3], noTop: true }); addBoxCollider(mx, mz, mw, 6.2); solid.med(TI.PLANK, () => solid.box(mx, 3.05, mz, mw, 0.16, 6.4, 0x8a6a4a, { bottom: true })); wall = V; for (const s of [-1, 1]) window(mx + s * 1.4, 0.95, mz + 3, 0, 1.7, 1.75);
+    solid.med(TI.GLATT, () => { for (let k = 0; k <= 4; k++) solid.rund(mx - mw / 2 + 0.1 + (k / 4) * (mw - 0.2), 3.2, mz + 3.05, 0.07, 0.95, 0.07, H, 0.01); for (const y of [3.45, 3.75, 4.1]) solid.rund(mx, y, mz + 3.05, mw, 0.05, 0.05, H, 0.01); }); snowG.box(mx, 3.2, mz - 0.1, mw - 0.1, 0.18, 5.9, 0xffffff);
+    // Lyslenker langs takskjeggene
+    for (const [a, b, y, q] of [[gx - 9.1, gx + 9.1, 3.16, gf + 0.58], [mx - mw / 2, mx + mw / 2, 4.06, mz + 3.12]]) for (let p = a, k = 0; p <= b; p += 0.45, k++) TI.paere(neon, p, y - Math.abs(Math.sin(k * 0.52)) * 0.09, q, 0.045, 0xffd890);
+    // Innkjørsel, gangvei, skilt og hage
+    med(ground, TI.BRO, () => { ground.box(gx, 0.1, z + 21.1, 16.8, 0.09, 8.2, 0x8f8a84); ground.box(hx, 0.1, z + 21.2, 2, 0.09, 6.8, 0xa49a8c); }); const sx = x - 4.2, sz = z + 23.2, tex = [signTex('TIL SALGS', 'Fredheim. Garasje til ti biler.', '#f4f1e8', '#a8322a', 512, 174), signTex('FREDHEIM', 'Jonas & Lydia', '#2c3a3e', '#ffe0a0', 512, 174)]; solid.ved(sx, 0.72, sz - 0.1, () => TI.stolpeskilt(solid, 2.9, 0.98)); const m = board(sx, 1.44, sz, 2.9, 0.98, 0, tex[0]); G.fredheim = (solgt) => { m.material.map = m.material.emissiveMap = tex[+solgt]; }; glow(sx, sz + 1.5, 4, 0xffc890, 0.5);
+    for (const q of [x - 23.6, x + 23.7]) hedges.push({ x: q, z: z + 15.5, s: 1 }); for (const [a, b, s] of [[-20.6, 21.5, 0.62], [-7, 21.8, 0.42]]) { spruce.push({ x: x + a, z: z + b, r: s, s }); addBoxCollider(x + a, z + b, 0.5, 0.5, 6); } benches.push({ x: hx - 4, z: z + 18.6, r: 0, c: EIK }); birch.push({ x: x + 0.4, z: z + 1.5, r: 2, s: 1.05 }); addBoxCollider(x + 0.4, z + 1.5, 0.5, 0.5, 6);
+    doors.push({ key: 'garasje', x: gx, z: gf + 1.25, id: 'garasje', name: 'Garasjen på Fredheim', egen: true });
+  };
+
   // To blokker er blitt butikker, og ett kvartal med tårn er blitt bibliotek. De bruker opp like mange tilfeldige tall som før, så resten av byen står stille.
   const RUSED = [22, 25, 12, 52];
   // --- Kvartalene ---
@@ -296,7 +318,7 @@ export function buildWorld() {
     for (const e of [-1, 1]) { paint.quad([x - 29, 0.156, z + e * 28.8 + 0.2], [x + 29, 0.156, z + e * 28.8 + 0.2], [x + 29, 0.156, z + e * 28.8 - 0.2], [x - 29, 0.156, z + e * 28.8 - 0.2], 0xc9cbca); paint.quad([x + e * 28.8 - 0.2, 0.156, z + 29], [x + e * 28.8 + 0.2, 0.156, z + 29], [x + e * 28.8 + 0.2, 0.156, z - 29], [x + e * 28.8 - 0.2, 0.156, z - 29], 0xc9cbca); }
     const down = Math.abs(bi - 3.5) < 2 && Math.abs(bj - 3.5) < 2;
     const lot = (c) => { ground.box(x, 0, z, 49, 0.17, 49, c); C.set(c); if (C.g > C.r * 1.12) lawns.add(id); };
-    for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (const k of [-12, 12]) { const s = a || b; lamps.push({ x: x + (a ? a * 28 : k * s), z: z + (b ? b * 28 : k * s), r: Math.atan2(a, b) }); }
+    for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (const k of [-12, 12]) { const s = a || b; lamps.push({ x: x + (a ? a * 28 : id === '0,4' && b > 0 && k * s > 0 ? 21.5 : k * s), z: z + (b ? b * 28 : k * s), r: Math.atan2(a, b) }); }
     if (R() < 0.7) bins.push({ x: x + 27, z: z + 20 * (R() - 0.5), c: pick([0x2f6e4a, 0x3a5f8a, 0xc4652f], R) });
     if (R() < 0.5) benches.push({ x: x + 20 * (R() - 0.5), z: z + 26.6, r: 0, c: 0x8a5a36 });
 
@@ -360,9 +382,9 @@ export function buildWorld() {
     } else if (down) {
       lot(0x8f9296); const cols = [0xffffff, 0xd8e6f2, 0xe9d9c4, 0xbfd0de];
       for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const h = 13.2 * (1 + Math.floor(R() * 3)) + 6.6; tower(x + a * 12.4, z + b * 12.4, 20, 20, h, pick(cols, R), R() < 0.6 ? office : apt, [b > 0 ? 0 : 2, a > 0 ? 1 : 3]); }
-    } else if (bj <= 1 || (bi === 0 && bj < 5) || (bi === 7 && bj < 3)) { // Villastrøk
-      lot(0x6f9c55); for (let k = 0; k < 6; k++) { const hx = x - 16 + (k % 3) * 16, up = k < 3; house(hx, z + (up ? -13 : 13), 9 + R() * 1.5, 8.5, R() < 0.6 ? 'x' : 'z', pick(HOUSE, R), R() < 0.65 ? 2 : 1, up ? 1 : 0); if (k % 3) hedges.push({ x: hx - 8, z: z + (up ? -15 : 15), s: 1 }); }
-      for (let k = 0; k < 6; k++) tree(x - 21 + k * 8.4, z + (R() - 0.5) * 4);
+    } else if (bj <= 1 || (bi === 0 && bj < 5) || (bi === 7 && bj < 3)) { // Villastrøk. I ett av kvartalene står Fredheim foran i stedet for tre vanlige hus
+      const own = id === '0,4', n0 = [R.n, R2.n]; lot(0x6f9c55); for (let k = 0; k < (own ? 3 : 6); k++) { const hx = x - 16 + (k % 3) * 16, up = k < 3; house(hx, z + (up ? -13 : 13), 9 + R() * 1.5, 8.5, R() < 0.6 ? 'x' : 'z', pick(HOUSE, R), R() < 0.65 ? 2 : 1, up ? 1 : 0); if (k % 3) hedges.push({ x: hx - 8, z: z + (up ? -15 : 15), s: 1 }); }
+      if (own) { for (const [g, n, m] of [[R, n0[0], BRUKT[0]], [R2, n0[1], BRUKT[1]]]) while (g.n < n + m) g(); fredheim(x, z); } else for (let k = 0; k < 6; k++) tree(x - 21 + k * 8.4, z + (R() - 0.5) * 4);
     } else { // Blandede blokker
       lot(0x7f9a68); const cols = [0xf0e2c8, 0xe8c9b0, 0xd7dfd2, 0xf2ead8, 0xcfd6de, 0xe3b9a0]; const h = [9.9, 13.2, 16.5][Math.floor(R() * 3)], c = pick(cols, R);
       if (R() < 0.5) { tower(x, z - 16, 44, 13, h, c, apt); tower(x, z + 16, 44, 13, h, pick(cols, R), apt); for (let k = 0; k < 5; k++) tree(x - 18 + k * 9, z + (R() - 0.5) * 6); } else { tower(x - 16, z, 13, 44, h, c, apt); tower(x + 14, z - 13, 18, 16, h + 3.3, pick(cols, R), apt); tower(x + 14, z + 13, 18, 16, h, pick(cols, R), apt); for (let k = 0; k < 4; k++) tree(x - 3 + R() * 3, z - 18 + k * 12); }

@@ -11,6 +11,7 @@ import { ROOMS, HOMES, here, fade } from './rooms.js';
 import './shops.js';
 import './ark.js';
 import './library.js';
+import './hjem.js';
 import { dress } from './wardrobe.js';
 
 // Rommene ligger langt øst for byen og vises bare når noen er inne i dem. Innredningen står i rooms.js.
@@ -50,7 +51,7 @@ export function leaveRoom(silent) {
   const i = G.inside; if (!i) return; rooms[i.id].hide(); ROOMS[i.id].leave?.(); here.folk.forEach(removePerson); here.folk = []; lamp.intensity = 0; G.inside = null; G.warm = 1.5; if (silent) return;
   place(i.out.x, i.out.z, i.out.back ? Math.PI : 0); if (blocked(G.duo[1 - G.active].x, G.duo[1 - G.active].z)) G.duo[1 - G.active].x -= 1.8; fade(); sfx('door');
 }
-G.leaveRoom = leaveRoom;
+G.leaveRoom = leaveRoom; G.enterRoom = (k) => enterRoom(doors.find((d) => d.key === k));
 const M = new THREE.Matrix4(), W = new THREE.Color(0xffffff);
 function live(r, dt) { // det som rører seg i rommet
   const S = ROOMS[r.id]; daylight(); S.frame?.(r, dt); if (greet > 0 && (greet -= dt) <= 0 && S.greet && here.folk[0]) bubble(here.folk[0], pick(S.greet));
@@ -64,12 +65,13 @@ export function updateInterior(dt) {
   if (G.inside) {
     const r = rooms[G.inside.id];
     if (Math.abs(p.x - r.door.x) < 1 && p.z > r.D / 2 - 0.9 && pushing(p, 1)) { leaveRoom(); return; }
-    let o = null, m = 1e9; for (const q of r.points) { const e = dist(p, q); if (e < q.r && e < m) { m = e; o = q; } } // nærmeste ting vinner
+    let o = null, m = 1e9; for (const q of r.points) { if (q.av?.()) continue; const e = dist(p, q); if (e < q.r && e < m) { m = e; o = q; } } // nærmeste ting vinner
     if (o) { const t = typeof o.label === 'function' ? o.label() : o.label; if (o.menu) choose(o.fn(), t); else { prompt(key(t)); if (tap('use')) o.fn(); } return; }
     if (dist(p, r.door) < 1.5) { prompt(key('Gå ut')); if (tap('use')) leaveRoom(); } return;
   }
   if (G.car || p.state === 'fall') return; for (const d of doors) {
     const dx = Math.abs(d.x - p.x), dir = d.back ? 1 : -1, a = (p.z - d.z) * dir; if (dx > 1.7 || a < -1.7 || a > 2.8) continue; // a: hvor langt inn mot veggen
+    if (d.egen && !G.save.hus) { prompt(key('Kjøp Fredheim')); if (tap('use')) G.kjopHus(); return; }
     prompt(key(`Gå inn: ${d.name}`)); if (tap('use') || (dx < 1.4 && a > 0 && pushing(p, dir) && blocked(p.x, p.z + dir * 0.6))) enterRoom(d); return;
   }
 }

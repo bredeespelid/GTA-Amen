@@ -5,6 +5,7 @@ import { PLACES, SHOPS, books, doors, groundH, roadPos, WATER } from './world.js
 import { makePerson, removePerson, LOOKS, addPoints, setSin, randomLook } from './people.js';
 import { makeCar, removeCar, join } from './cars.js';
 import { enterCar, leaveCar } from './player.js';
+import { gave } from './garage.js';
 import { rooms } from './interior.js';
 import { popup, toast, big, bigOff, dialog, objective, timer, prompt, hasPrompt, bubble, RANKS, PIN } from './hud.js';
 import { sfx } from './audio.js';
@@ -58,7 +59,7 @@ function restore(s) {
   if (G.car) leaveCar(true); G.leaveRoom?.(true); G.sin = 0; G.caught = 0; G.vT = 6; for (const c of [...G.cars]) if (c.driver === 'verge' || (c.type === 'kalv' && !c.mine)) removeCar(c); for (const q of [...G.people]) if (q.kind === 'verge') removePerson(q);
   G.active = s.active; G.duo.forEach((p, i) => { const o = i === s.active ? 0 : 1.3; Object.assign(p, { x: s.x + Math.cos(s.h) * o, z: s.z - Math.sin(s.h) * o, vx: 0, vy: 0, vz: 0, h: s.h, tilt: 0, state: 'idle', pose: null, car: null, dance: 0 }); p.y = groundH(p.x, p.z); });
   Object.assign(G, { hour: s.hour, lastHour: Math.floor(s.hour), clock: s.clock, date: s.date, weapon: s.weapon, hp: 100, safe: 4, warm: 1.5 }); G.save.waffles = Math.max(G.save.waffles, s.waffles); G.save.booms = Math.max(G.save.booms, s.booms); G.cam.yaw = s.yaw; G.cam.pitch = 0.12;
-  if (s.car) { let c = s.car.c; if (c.gone) c = makeCar(s.car.type, s.car.x, s.car.z, s.car.h, { color: s.car.color, mod: s.car.mod }); for (const o of [...G.cars]) if (o !== c && !o.keep && !o.mine && !o.rail && o.driver !== 'player' && dist(o, s.car) < 6) removeCar(o); Object.assign(c, { x: s.car.x, z: s.car.z, y: groundH(s.car.x, s.car.z), h: s.car.h, vx: 0, vy: 0, vz: 0, yaw: 0, hp: 100, told: false, left: 90 }); if (s.car.on) enterCar(c); G.ride = c; }
+  if (s.car) { let c = s.car.c; if (c.gone) { const m = c.mine; c = (m && G.cars.find((q) => q.mine === m)) || makeCar(s.car.type, s.car.x, s.car.z, s.car.h, { color: s.car.color, mod: s.car.mod }); if (m) c.mine = m; } for (const o of [...G.cars]) if (o !== c && !o.keep && !o.mine && !o.rail && o.driver !== 'player' && dist(o, s.car) < 6) removeCar(o); Object.assign(c, { x: s.car.x, z: s.car.z, y: groundH(s.car.x, s.car.z), h: s.car.h, vx: 0, vy: 0, vz: 0, yaw: 0, hp: 100, told: false, left: 90 }); if (s.car.on) enterCar(c); G.ride = c; }
 }
 function retry() { const c = cp; begin(MISSIONS[c.i].play(), c.i); cp = c; run.from = c.k; run.mem = c.mem; restore(c.snap); forceWeather('mission', 'snow'); toast(MISSIONS[c.i].name, c.k > 1 ? 'Fra siste sjekkpunkt' : 'Nytt forsøk', 2600); sfx('bell'); }
 function openRetry() {
@@ -174,7 +175,7 @@ export function updateMissions(dt) {
   if (shopNear && G.car && shopNear === 'gas') { if (G.car.hp < 100 && Math.abs(G.car.f) < 2) { prompt(`${key('E', '«Bruk»:')} Reparer bilen (60 kr)`); if (tap('use')) { if (G.save.kr >= 60) { G.save.kr -= 60; G.car.hp = 100; G.car.told = false; sfx('win'); popup('Som ny! Gjenfødt, faktisk.', '#9dffb0'); } else popup('Ikke nok kollekt', '#ff9f9f'); } } } else if (!G.car && G.save.church.bod && G.save.waffles < 20 && Math.hypot(f.x + 28.5, f.z + 13) < 3) { G.save.waffles = 20; sfx('coin'); popup('Vaffelboden: fylt til 20!', '#ffc04d'); } else if (!G.car && dist(f, PLACES.confess) < 2.6 && G.sin > 0) { prompt(`${key('E', '«Bruk»:')} Skrift dine synder`); if (tap('use')) { setSin(0); G.sin = 0; sfx('amen'); popup('Alt er tilgitt!', '#9dffb0'); } } else if (!G.car && G.nearCar && !G.talking && !hasPrompt() && !G.nearCar.locked) prompt((G.touch ? '«Bil»: ' : '[F] ') + (G.nearCar.driver === 'npc' ? 'Lån bilen' : 'Sett deg inn') + (G.touch ? '' : ` (${G.nearCar.T.name})`));
   if (G.finale) { G.finale.t += dt; for (const p of G.people) if (p !== G.player && !p.car && p.state !== 'fall') p.dance = Math.max(p.dance, 0.5); }
 }
-export function unlocks() { if (G.save.unlocked && !G.cars.some((c) => c.type === 'lam' && c.keep)) makeCar('lam', -112, 68, Math.PI / 2, { keep: { x: -112, z: 68 } }); }
+export const unlocks = () => gave();
 
 // ---------- Synlige markører og gjenstander ----------
 const gold = () => new THREE.MeshStandardMaterial({ color: 0xffc93a, metalness: 0.9, roughness: 0.25, emissive: 0xff9a00, emissiveIntensity: 0.45 });
