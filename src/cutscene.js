@@ -10,6 +10,7 @@ import { U } from './shade.js';
 import { makePerson, LOOKS } from './people.js';
 import { stride } from './figure.js';
 import { B as BEIN, figurKlar } from './avatar.js';
+import { dyr } from './dyr.js';
 import { makeCar, bilKlar } from './cars.js';
 import { sfx, setStation, station } from './audio.js';
 import { here } from './rooms.js';
@@ -77,7 +78,7 @@ class Scene {
   hand(k, side = 'R') { return v.setFromMatrixPosition(this.handM(this.a[k], side)).toArray(); }
   move(dt) {
     for (const p of G.people) {
-      if (p.kind !== 'actor') continue; p.cueT += dt; if (p.goal) { const g = p.goal, dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz), st = Math.min(d, g.sp * dt); if (d < 0.04) { p.goal = null; p.vx = p.vz = 0; if (g.face !== undefined) p.hT = this.ang(p, g.face); } else { p.x += (dx / d) * st; p.z += (dz / d) * st; p.vx = (dx / d) * g.sp; p.vz = (dz / d) * g.sp; p.hT = Math.atan2(dx, dz); p.phase += (g.sp * dt * Math.PI) / stride(g.sp); } }
+      if (p.kind !== 'actor') continue; p.cueT += dt; if (p.goal) { const g = p.goal, dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz), V = (g.v = Math.min(damp(g.v ?? Math.hypot(p.vx, p.vz), g.sp, 7, dt), 0.3 + d * 4)), st = Math.min(d, V * dt); if (d < 0.04) { p.goal = null; p.vx = p.vz = 0; if (g.face !== undefined) p.hT = this.ang(p, g.face); } else { p.x += (dx / d) * st; p.z += (dz / d) * st; p.vx = (dx / d) * V; p.vz = (dz / d) * V; p.hT = Math.atan2(dx, dz); p.phase += (V * dt * Math.PI) / stride(V); } }
       p.y = p.fy ?? groundH(p.x, p.z); p.grounded = true; if (!p.fly) p.h = dampAngle(p.h, p.hT, 6, dt); this.gaze(p, 5, dt);
     }
   }
@@ -139,9 +140,9 @@ class Scene {
   press() { if (this.t > 0.5) this.skip(); }
   skip() { this.skipped = true; this.finish(); }
 
-  // Bildet er svart til skuespillere og biler i scenen er hentet, så ingen bytter utseende foran kameraet.
+  // Bildet er svart til skuespillere, biler og dyr i scenen er hentet, så ingen bytter utseende foran kameraet.
   venter() {
-    if (/[?&]manual/.test(location.search) || this.gittOpp) return false; const nå = performance.now(); let klar = true;
+    if (/[?&]manual/.test(location.search) || this.gittOpp) return false; const nå = performance.now(); let klar = !dyr.venter;
     for (const p of Object.values(this.a)) if (!p.klar) { p.klar = figurKlar(p.look, p.seed); klar &&= p.klar; } for (const c of this.cars) if (!c.klar) { c.klar = bilKlar(c.type); klar &&= c.klar; }
     // Delene er hentet. Figurene settes sammen én for hvert bilde, så det holdes svart til alle har fått sin.
     if (klar && this.ventet) { const N = Object.values(this.a); if (this.etter === undefined) { this.etter = N.length + 3; for (const p of N) { p.gml = false; if (p.av) p.av.vt = undefined; } } if (this.etter-- > 0) return true; this.etter = undefined; }

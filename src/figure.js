@@ -41,7 +41,20 @@ const LL = 0, LR = 1, KL = 2, KR = 3, AL = 4, AR = 5, EL = 6, ER = 7, ZL = 8, ZR
 const q = new Float32Array(N), hash = (n) => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
 export const ACTS = ['phone', 'laugh', 'wave', 'look', 'talk', 'sing', 'cold', 'lean', 'fold', 'nod'];
 // Skrittlengde i meter. Holder føttene i takt med farten.
-export const stride = (sp) => 0.5 + 0.14 * sp;
+export const stride = (sp) => 0.26 + 0.27 * sp; // lengden på ett steg
+// Gangen regnes fra føttene og opp. Foten står stille mot bakken mens kroppen går over den, og svinger så fram i en myk bue. Leddene følger av hvor foten er.
+// fase 0–1 er en hel syklus for ett bein, og B er andelen foten står på bakken. Under B = 0,5 er begge føttene i lufta en kort stund, og da løper man.
+const G1 = 0.398, G2 = 0.395, FH = 0.1, myk = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }, syklus = (v) => { const S = 2 * stride(v); return [S, Math.min(0.58, (0.74 + 0.22 * myk(1.4, 2.6, v)) / S)]; };
+function hofteH(fase, v, run) { const B = syklus(v)[1], u = fase / (Math.PI * 2) - 0.25; return 0.868 - 0.024 * myk(1.4, 3.2, v) + (0.018 * clamp(v / 1.3, 0, 1) * (1 - run) - 0.036 * run) * Math.cos(Math.PI * 4 * (u - B / 2)); }
+function steg(fase, v, run, l, kn, f) {
+  let u = fase / (Math.PI * 2) - 0.25; u -= Math.floor(u); const [S, B] = syklus(v), E = S * B, fram = E * 0.41, bak = E - fram, hel = -0.26 * clamp(v / 1.2, 0, 1) * (1 - run * 0.7), taa = 0.3 + 0.35 * clamp(v / 1.4, 0, 1) + run * 0.25; let z, y = 0, th;
+  if (u < B) { const s = u / B; z = fram - E * s; th = hel * (1 - myk(0, 0.22, s)) + taa * myk(0.5, 1.05, s); }
+  else { const s = (u - B) / (1 - B), m = -Math.min(E * (1 - B) / B, E * 1.15), a = s * s, c = a * s; z = -bak * (2 * c - 3 * a + 1) + m * (c - 2 * a + s) + fram * (3 * a - 2 * c) + m * (c - a); const h = Math.sin(Math.PI * s ** 0.8); y = h * h * (0.05 + 0.05 * clamp(v / 1.4, 0, 1) + run * 0.26); th = taa * myk(0.5, 1.05, 1) * (1 - myk(0, 0.7, s)) + hel * myk(0.35, 1, s); }
+  const st = Math.sin(th), ct = Math.cos(th); if (th > 0) z += FH * st + 0.12 * (1 - ct); const D = hofteH(fase, v, run) - FH * ct - (th > 0 ? 0.085 * st : -0.05 * st) - y; let d = Math.hypot(z, D); if (d > 0.768) d = 0.768 + 0.021 * (1 - Math.exp((0.768 - d) / 0.021)); d = Math.max(d, 0.25);
+  const k = Math.PI - Math.acos(clamp((G1 * G1 + G2 * G2 - d * d) / (2 * G1 * G2), -1, 1)), la = Math.atan2(-z, D) - Math.acos(clamp((G1 * G1 + d * d - G2 * G2) / (2 * G1 * d), -1, 1)); q[l] = la; q[kn] = k; q[f] = th - la - k;
+}
+// Høyden på hoften glir fra én positur til den neste, så ingen hopper når de stanser eller setter seg.
+function hofte(p, rå) { if (p.hk !== p.key) { p.hd = p.hk === undefined || p.bt >= 1 ? 0 : p.hl - rå; p.hk = p.key; } const e = p.bt * p.bt * (3 - 2 * p.bt); return (p.hl = rå + p.hd * (1 - e)); }
 export function actOf(p) {
   if (p.actT > 0) return p.act; if (p === G.player && !(p.still > 4)) return null; if (p.talk > G.t) return 'talk';
   const s = (G.t + p.seed * 3) / 6, n = Math.floor(s), r = hash(n + p.seed); return r < 0.5 ? null : r < 0.72 ? 'look' : r < 0.84 ? 'laugh' : r < 0.93 ? (p.kind === 'flock' ? 'clap' : 'look') : p.fixed ? null : 'phone';
@@ -59,14 +72,13 @@ function gesture(p, a, t) {
   else if (a === 'varme') arms(-0.75, -0.75, -1.85, -1.85 + s * 0.05, -0.36, -0.36); else if (a === 'prat') { const k = Math.max(0, 1 - c / 3.2); arms(0.02, -0.18 - (0.22 + Math.sin(t * 2.6) * 0.16) * k, -0.3, -0.45 - (0.75 + Math.sin(t * 3.7) * 0.25) * k, 0.1, 0.06); } else if (a === 'lese') { arms(-0.55, -0.55, -1.45, -1.45, -0.2, -0.2); q[HP] = 0.24; }
 }
 function pose(p, t, sp) {
-  q.fill(0); q[KL] = q[KR] = 0.05; q[AL] = q[AR] = 0.05; q[EL] = q[ER] = -0.22; q[ZL] = q[ZR] = 0.1; let k = 'idle';
+  q.fill(0); q[KL] = q[KR] = 0.05; q[AL] = q[AR] = 0.05; q[EL] = q[ER] = -0.22; q[ZL] = q[ZR] = 0.1; let k = 'idle', gh = 0;
   if (p.pose === 'sit' && !(p.dance > 0)) { k = 'sit'; q[LL] = q[LR] = p.car ? -1.6 : -1.45; q[KL] = q[KR] = p.car ? 0.3 : 1.3; q[AL] = q[AR] = p.car ? -1.1 : -0.55; q[EL] = q[ER] = p.car ? -0.35 : -0.9; q[HY] = p.car ? 0 : Math.sin(t * 0.5) * 0.3; } else if (p.state === 'fall') { k = 'fall'; q[LL] = Math.sin(t * 9) * 0.5; q[LR] = -q[LL]; q[AL] = -2.4; q[AR] = -2; q[ZL] = q[ZR] = 0.7; } else if (p.state === 'dance' || p.dance > 0) {
     k = 'dance'; const s = Math.sin(t * 9), v = Math.floor(p.seed) % 3; q[LL] = s * 0.25; q[LR] = -q[LL]; q[KL] = 0.3 + s * 0.25; q[KR] = 0.3 - s * 0.25; q[TW] = s * 0.25; q[HP] = Math.abs(s) * 0.15;
     if (v === 0) { q[AL] = q[AR] = -2.7 + s * 0.25; q[ZL] = q[ZR] = 0.35; q[EL] = q[ER] = -0.3 - s * 0.2; } else if (v === 1) { q[AL] = q[AR] = -1.9; q[ZL] = q[ZR] = 0.05 + Math.abs(s) * 0.35; q[EL] = q[ER] = -0.7; } else { q[AL] = -1.6 + s * 0.9; q[AR] = -1.6 - s * 0.9; q[EL] = q[ER] = -1; q[ZL] = q[ZR] = 0.3; }
   } else if (!p.grounded && p.y > groundH(p.x, p.z) + 0.3) { k = 'air'; q[LL] = -0.7; q[LR] = 0.3; q[KL] = 1; q[KR] = 0.7; q[AL] = -1; q[AR] = -0.8; q[ZL] = q[ZR] = 0.6; } else if (sp > 0.3) {
-    k = 'go'; const s = Math.sin(p.phase), c = Math.cos(p.phase), run = clamp((sp - 2.2) / 4, 0, 1), a = Math.min(0.8, Math.asin(Math.min(0.72, stride(sp) / 1.64)) + 0.02);
-    q[LL] = -s * a - run * 0.12; q[LR] = s * a - run * 0.12; q[KL] = 0.08 + Math.max(0, c) * (0.75 + run * 0.85) + run * 0.2; q[KR] = 0.08 + Math.max(0, -c) * (0.75 + run * 0.85) + run * 0.2; q[FL] = -Math.max(0, s) * 0.3 + Math.max(0, -s) * 0.45; q[FR] = -Math.max(0, -s) * 0.3 + Math.max(0, s) * 0.45;
-    const w = 0.5 + run * 0.35; q[AL] = s * w; q[AR] = -s * w; q[EL] = -0.25 - run * 1.1 + Math.min(0, -s) * 0.2; q[ER] = -0.25 - run * 1.1 + Math.min(0, s) * 0.2; q[ZL] = q[ZR] = 0.08 + run * 0.06; q[LEAN] = 0.02 + run * 0.2; q[TW] = s * (0.07 + run * 0.09); q[HP] = -q[LEAN] * 0.7; q[HY] = -q[TW] * 0.8;
+    k = 'go'; const v = p.gs = G.t - (p.drawn ?? -9) > 0.5 || p.gs === undefined ? sp : damp(p.gs, sp, 9, G.dt), s = Math.sin(p.phase), run = clamp((v - 2) / 3.5, 0, 1); steg(p.phase, v, run, LL, KL, FL); steg(p.phase + Math.PI, v, run, LR, KR, FR); gh = hofteH(p.phase, v, run);
+    const w = (0.16 + 0.3 * clamp(v / 1.5, 0, 1)) + run * 0.35; q[AL] = s * w + run * 0.12; q[AR] = -s * w + run * 0.12; q[EL] = -0.34 - run * 1.25 + s * (0.1 + run * 0.18); q[ER] = -0.34 - run * 1.25 - s * (0.1 + run * 0.18); q[ZL] = q[ZR] = 0.08 + run * 0.06; q[LEAN] = 0.02 + run * 0.17; q[TW] = s * (0.05 + run * 0.09); q[HP] = -q[LEAN] * 0.7; q[HY] = -q[TW] * 0.8;
   } else { q[AL] += Math.sin(t * 1.3) * 0.03; q[AR] -= Math.sin(t * 1.3) * 0.03; q[LEAN] = Math.sin(t * 1.7) * 0.012; q[TW] = Math.sin(t * 0.4) * 0.05; }
   const act = p.cue !== undefined ? p.cue || null : k === 'idle' || (k === 'go' && sp < 2.4 && p.actT > 0) || (k === 'sit' && !p.car) ? actOf(p) : null; let mood = 0;
   if (act === 'phone') { q[AR] = -1.9; q[ER] = -2.1; q[ZR] = -0.12; q[HY] = -0.12; q[HP] = 0.08; } else if (act === 'laugh') { const s = Math.sin(t * 17); q[AL] = q[AR] = -0.45; q[EL] = q[ER] = -1.55; q[ZL] = q[ZR] = -0.22; q[LEAN] = -0.09 + s * 0.022; q[HP] = -0.24 + s * 0.05; mood = 2; } else if (act === 'wave') { q[AR] = -2.75; q[ER] = -0.35; q[ZR] = 0.32 + Math.sin(t * 11) * 0.3; mood = 1; } else if (act === 'look') q[HY] = Math.sin(t * 0.9) * 0.85; else if (act === 'talk') { q[AR] = -0.45 + Math.sin(t * 2.6) * 0.22; q[ER] = -1.1 + Math.sin(t * 3.7) * 0.3; q[AL] = -0.25; q[EL] = -0.75 + Math.sin(t * 2.1) * 0.25; q[HP] = Math.sin(t * 4.3) * 0.05; } else if (act === 'clap') { const s = Math.abs(Math.sin(t * 7)); q[AL] = q[AR] = -0.95; q[EL] = q[ER] = -0.8; q[ZL] = q[ZR] = -0.42 + s * 0.3; mood = 1; }
@@ -79,7 +91,8 @@ function pose(p, t, sp) {
   // Myk overgang når noen bytter fra én positur til en annen
   const key = k + (act || '') + (p.aim > 0 ? 'a' : '') + (p.shout > 0 ? 's' : ''); if (!p.j) { p.j = new Float32Array(N); p.from = new Float32Array(N); p.key = key; p.bt = 1; p.drawn = G.t; } if (key !== p.key) { p.from.set(p.j); p.key = key; p.bt = 0; }
   p.bt = G.t - p.drawn > 0.5 ? 1 : Math.min(1, p.bt + G.dt * 5.5); p.drawn = G.t; const e = p.bt * p.bt * (3 - 2 * p.bt); for (let i = 0; i < N; i++) p.j[i] = p.from[i] + (q[i] - p.from[i]) * e;
-  return { k, act, mood: k === 'dance' ? 2 : k === 'fall' ? -1 : mood };
+  const g = p.y; p.ys = p.grounded === false || p.car || p.ys === undefined || Math.abs(g - p.ys) > 0.45 || G.t - (p.yt ?? -9) > 0.3 ? g : damp(p.ys, g, 16, G.dt); p.yt = G.t; // fortauskanter tas i ett mykt steg
+  return { k, act, gh, hofte, mood: k === 'dance' ? 2 : k === 'fall' ? -1 : mood };
 }
 function limb(base, x, y, z, rx, rz, l1, bend, l2, r1, r2, c1, c2, g1, g2) { // etterlater A ved håndleddet eller ankelen
   E.set(rx, 0, rz); T.makeRotationFromEuler(E); T.setPosition(x, y, z); A.multiplyMatrices(base, T); put(g1, A, 0, -l1 / 2, 0, r1 * 2, l1 + r1, r1 * 2, c1);
@@ -100,8 +113,8 @@ export function drawPerson(p, d = 0) {
   const av = avatarFor(p, d); if (av?.vent) return; if (!av) p.gml = true; const k = av ? p.look : fjern(p), t = G.t + p.seed, sp = Math.hypot(p.vx, p.vz), near = d < 17, mid = d < 45, st = pose(p, t, sp), j = p.j, sit = st.k === 'sit', fat = k.wide || 1, robe = k.robe, skirt = k.skirt, her = k.her ?? (k.long || ['long', 'bob', 'bun', 'braids'].includes(k.hs)), hi = her ? 1 : 0;
   if (av) { tegnAvatar(av, p, st, t, sp); if (p.blessed || p.halo || k.halo) put(halos, av.hodeM, 0, 0.27 + Math.sin(t * 3) * 0.02, 0, 0.8, 0.8, 0.8, 0xffffff); if (st.act === 'phone') { M.copy(av.haandM); put(boxes, av.haandM, ...av.tlf, 0.012, 0.145, 0.07, 0x15151a); } return; }
   // Hoftene følger det beinet som står på bakken, så føttene verken svever eller synker.
-  let hip = sit ? 0.47 : st.k === 'fall' || st.k === 'air' ? 0.9 : Math.max(depth(j[LL], j[KL], j[FL]), depth(j[LR], j[KR], j[FR])); if (st.k === 'go') hip += Math.abs(Math.cos(p.phase)) * 0.07 * clamp((sp - 2.5) / 4, 0, 1); if (st.k === 'dance') hip += Math.abs(Math.sin(t * 9)) * 0.05;
-  E.set(0, p.h + j[TW] * 0.3, 0); qa.setFromEuler(E); root.compose(pv.set(p.x, p.y, p.z), qa, sv.setScalar(k.size || 1));
+  let hip = sit ? 0.47 : st.k === 'fall' || st.k === 'air' ? 0.9 : Math.max(depth(j[LL], j[KL], j[FL]), depth(j[LR], j[KR], j[FR])); if (st.gh) hip = st.gh; if (st.k === 'dance') hip += Math.abs(Math.sin(t * 9)) * 0.05; hip = st.hofte(p, hip);
+  E.set(0, p.h + j[TW] * 0.3, 0); qa.setFromEuler(E); root.compose(pv.set(p.x, p.ys ?? p.y, p.z), qa, sv.setScalar(k.size || 1));
   if (p.tilt) { T.makeRotationX(-p.tilt * Math.PI / 2); T.setPosition(0, p.tilt * 0.15, 0); root.multiply(T); }
   const { pants, shirt, skin } = k, legs = robe ? shirt : skirt ? k.tights ?? skin : pants, shoe = k.shoes || 0x2a2622, lr = skirt ? 0.07 : 0.085 * Math.sqrt(fat);
   for (const s of [-1, 1]) { const i = s < 0 ? 0 : 1; limb(root, s * 0.095 * fat, hip, 0, j[LL + i], 0, THIGH, j[KL + i], SHIN, lr, lr * 0.76, sit && skirt ? k.skirt : legs, robe ? pants : legs, cut.thigh, skirt || k.knee ? cut.calf : cut.trouser); T.makeRotationX(j[FL + i]); T.setPosition(0, -SHIN, 0); A.multiply(T); if (mid) { put(cut.shoe, A, 0, 0, 0, 1.12, 1, 1, shoe); put(cut.sole, A, 0, 0, 0, 1.12, 1, 1, k.sole ?? 0xe9e4da); } else put(balls, A, 0, -0.015, 0.065, 0.115, 0.1, 0.29, shoe); }
