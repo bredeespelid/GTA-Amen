@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>GTA: Gospel Treenigheten Allmennkirke</title>
+<title>Gudspel</title>
+<link rel="canonical" href="https://gudspel.no/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Gudspel"><meta property="og:locale" content="nb_NO">
+<meta property="og:url" content="https://gudspel.no/"><meta property="og:title" content="Gudspel">
+<meta property="og:description" content="Et norsk 3D-actionspill rett i nettleseren. Mindre kriminalitet, mer vafler.">
+<meta property="og:image" content="https://gudspel.no/ikon/deling.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Jonas og Lydia foran domkirken i Nådevik, med tittelen Gudspel">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="ikon/180.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gudspel"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:search" content="A Norwegian open-world 3D driving and action game played in the browser. The player walks and drives around a fjord town, blesses people with waffles and gospel shouts, and completes story missions for a church. A comedic, family-friendly parody of open-world crime games, with sunset colours, neon and northern lights.">
 <meta name="description" content="Et norsk 3D-actionspill i nettleseren. Mindre kriminalitet, mer vafler.">
 <meta name="theme-color" content="#1b1230">
@@ -16,12 +24,14 @@
 <div id="loading">Tenner lysene i Nådevik …</div>
 
 <section id="title" class="panel">
-  <div class="logo"><h1>GTA</h1><p>Gospel Treenigheten Allmennkirke</p></div>
+  <div class="logo"><h1>GUDSPEL</h1><p>Mindre kriminalitet, mer vafler</p></div>
   <nav>
     <button id="start" class="primary">Start spillet</button>
     <button id="new" hidden>Nytt spill</button>
     <button id="kind">Snill modus: av</button>
     <button id="full">Fullskjerm</button>
+    <button id="app" hidden>Installer som app</button>
+    <button id="khent" hidden>Hent lagret spill</button>
   </nav>
   <footer>Parodi. Ikke tilknyttet Rockstar Games, Take-Two eller noe kirkesamfunn.</footer>
 </section>
@@ -96,6 +106,7 @@
       <label>Stemmer <select data-set="voice"><option value="on">På (laget med KI)</option><option value="off">Av, bare tekst</option></select></label>
       <label>Radio <input type="range" min="0" max="1" step="0.05" data-set="music"></label>
       <label>Musefølsomhet <input type="range" min="0.3" max="2.5" step="0.1" data-set="sens"></label>
+      <label>Ta vare på spillet <button id="kvis">Lagringskode</button></label>
     </div>
     <footer><p id="pmis"></p><button id="abort">Avbryt oppdrag</button><button id="resume" class="primary">Fortsett</button></footer>
   </div>
@@ -106,6 +117,9 @@
 </section>
 <section id="sideboard" class="panel">
   <div class="sheet small"><header><h2 id="sidename"></h2><p id="sidesub"></p></header><div id="siderows"></div><footer><button id="sideagain">En gang til</button><button id="sideclose" class="primary">Ferdig</button></footer></div>
+</section>
+<section id="kode" class="panel">
+  <div class="sheet small"><header><h2>Lagringskode</h2></header><p id="kmsg"></p><textarea id="kfelt" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Lagringskode" placeholder="Lim inn koden her"></textarea><footer><button id="klukk">Lukk</button><button id="kkopi">Kopier min kode</button><button id="kinn" class="primary">Hent spillet</button></footer></div>
 </section>
 <section id="bok" class="panel"><div id="bokark"></div></section>
 <section id="salon" class="panel"><div id="salbox"><header><h2 id="salname"></h2><p id="salsub"></p><b id="salkr"></b></header><div id="saltabs"></div><div id="salitems"></div><footer><button id="salbuy" class="primary" hidden></button><button id="salclose">Ferdig</button></footer></div></section>

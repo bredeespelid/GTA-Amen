@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { G, clamp, loadSave, writeSave, resetSave } from './util.js';
+import { G, clamp, loadSave, writeSave, resetSave } from './util.js'; import { initApp } from './app.js';
 import { U, quality, initSky, updateSky, skyQuality, initParticles, updateParticles, initWeather, updateWeather } from './gfx.js';
 import { GradePass, renderMirror, freeMirror } from './post.js';
 import { buildWorld, updateProps, updateWorldLights, groundH, books, blocked, PLACES, doors } from './world.js';
@@ -129,6 +129,7 @@ function ui() {
   for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { for (const e of document.querySelectorAll('[data-tab]')) e.classList.toggle('sel', e === b); for (const e of document.querySelectorAll('.tab')) e.classList.toggle('on', e.id === b.dataset.tab); if (b.dataset.tab === 't-map') drawBigMap($('bigmap')); sfx('ui'); };
   for (const e of document.querySelectorAll('[data-set]')) e.oninput = () => { const k = e.dataset.set; G.settings[k] = e.type === 'range' ? +e.value : e.value; if (k === 'quality') applyQuality(); writeSave(); }; syncUi();
   addEventListener('keydown', (e) => { if (e.repeat) return; if (G.mode === 'title' && e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') play(); else if ((G.mode === 'pause' && ['KeyP', 'KeyM'].includes(e.code)) || (G.mode === 'shop' && e.code === 'KeyE')) { if ($('offer').classList.contains('on')) { setTimeout(() => { I.hit.clear(); $('oyes').click(); }, 30); return; } e.stopImmediatePropagation(); setTimeout(() => { I.hit.clear(); play(true); }, 30); } });
+  initApp(hasSave);
   document.addEventListener('visibilitychange', () => { holdAudio(document.hidden); if (document.hidden && G.mode === 'play') pause(); });
 }
 setInterval(() => { if (G.mode === 'play') writeSave(); }, 15000);

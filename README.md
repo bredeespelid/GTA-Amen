@@ -1,4 +1,4 @@
-# GTA: Gospel Treenigheten Allmennkirke
+# Gudspel
 
 Et norsk 3D-actionspill i nettleseren. Åpen by, biler, radio og oppdrag, men med mindre kriminalitet og flere vafler.
 

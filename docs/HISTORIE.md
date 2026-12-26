@@ -1,4 +1,4 @@
-# Historien i GTA: Gospel Treenigheten Allmennkirke
+# Historien i Gudspel
 
 Dette er fasiten. All dialog, alle scener og all småprat skal stemme med den.
 

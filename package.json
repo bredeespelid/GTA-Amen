@@ -2,7 +2,7 @@
   "name": "gta-amen",
   "private": true,
   "type": "module",
-  "description": "GTA: Gospel Treenigheten Allmennkirke – et norsk nettleserspill",
+  "description": "Gudspel – et norsk nettleserspill",
   "scripts": {
     "start": "python3 -m http.server 8080",
     "test": "node test/smoke.mjs"
