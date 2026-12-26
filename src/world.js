@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G, rng, mod, clamp, smooth, pick, TAU } from './util.js';
 import { Geo, snowy, fx, canvasTex, signTex, U, puff } from './gfx.js';
 import { LM } from './shade.js';
 import { makeWater } from './water.js';
 import { dressCity } from './winter.js';
 import * as F from './fasade.js';
+import * as N from './natur.js';
 
 // Byen: 8x8 kvartaler. Vei nummer i ligger på (i-4)*PITCH i begge retninger.
 // +x er øst, +z er sør.
@@ -293,12 +293,15 @@ export function buildWorld() {
   // To blokker er blitt butikker, og ett kvartal med tårn er blitt bibliotek. De bruker opp like mange tilfeldige tall som før, så resten av byen står stille.
   const RUSED = [22, 25, 12, 52];
   // --- Kvartalene ---
+  const lawns = new Set(), plen = (x, z) => { // høyden på plenen her, eller null der det ikke gror
+    const bi = Math.round(x / PITCH + 3.5), bj = Math.round(z / PITCH + 3.5), dx = Math.abs(x - blockPos(bi)), dz = Math.abs(z - blockPos(bj)); if (bi < 0 || bj < 0 || bi > 7 || bj > 7) { const h = z < -290 && Math.hypot(x - ISLE.x, z - ISLE.z) < 80 ? terrainH(x, z) : -9; return h > 0.4 && !blocked(x, z) ? h : null; }
+    if (dx > 24.3 || dz > 24.3 || !lawns.has(bi + ',' + bj) || blocked(x, z)) return null; if (bi === 4 && bj === 3 && (dx < 1.7 || dz < 1.7 || Math.hypot(dx, dz) < 9.3)) return null; return 0.16; };
   for (let bi = 0; bi < 8; bi++) for (let bj = 0; bj < 8; bj++) {
     const x = blockPos(bi), z = blockPos(bj), id = bi + ',' + bj;
     ground.box(x, -0.3, z, 58, 0.45, 58, 0xa2a4a5); // fortau med kantstein
     for (const e of [-1, 1]) { paint.quad([x - 29, 0.156, z + e * 28.8 + 0.2], [x + 29, 0.156, z + e * 28.8 + 0.2], [x + 29, 0.156, z + e * 28.8 - 0.2], [x - 29, 0.156, z + e * 28.8 - 0.2], 0xc9cbca); paint.quad([x + e * 28.8 - 0.2, 0.156, z + 29], [x + e * 28.8 + 0.2, 0.156, z + 29], [x + e * 28.8 + 0.2, 0.156, z - 29], [x + e * 28.8 - 0.2, 0.156, z - 29], 0xc9cbca); }
     const down = Math.abs(bi - 3.5) < 2 && Math.abs(bj - 3.5) < 2;
-    const lot = (c) => ground.box(x, 0, z, 49, 0.17, 49, c);
+    const lot = (c) => { ground.box(x, 0, z, 49, 0.17, 49, c); C.set(c); if (C.g > C.r * 1.12) lawns.add(id); };
     for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) for (const k of [-12, 12]) { const s = a || b; lamps.push({ x: x + (a ? a * 28 : k * s), z: z + (b ? b * 28 : k * s), r: Math.atan2(a, b) }); }
     if (R() < 0.7) bins.push({ x: x + 27, z: z + 20 * (R() - 0.5), c: pick([0x2f6e4a, 0x3a5f8a, 0xc4652f], R) });
     if (R() < 0.5) benches.push({ x: x + 20 * (R() - 0.5), z: z + 26.6, r: 0, c: 0x8a5a36 });
@@ -411,7 +414,7 @@ export function buildWorld() {
   for (let z = PIER.z0 + 4; z < PIER.z1; z += 14) for (const s of [-1, 1]) solid.cyl(PIER.x + s * 4.8, -5, z, 0.25, 0.25, 6.2, 6, 0x5a4430);
   for (let k = 0; k < 9; k++) { palms.push({ x: 20 + k * 31 + R() * 6, z: 299 + R() * 3, y: -0.05, r: R() * 6, s: 1 + R() * 0.35 }); parasols.push({ x: 30 + k * 28 + R() * 8, z: 309 + R() * 5, y: -0.1, c: [0xff5d8f, 0x25c9e6, 0xffd166, 0xffffff][k % 4] }); }
   palms.forEach((p) => addBoxCollider(p.x, p.z, 0.5, 0.5, 6));
-  hedges.forEach((h) => { solid.box(h.x, 0.15, h.z, 0.8, 1.1, 14, 0x3f6e38); addBoxCollider(h.x, h.z, 0.8, 14, 1.3); });
+  hedges.forEach((h) => { addBoxCollider(h.x, h.z, 0.8, 14, 1.3); });
 
   // --- Ramper i gatene ---
   for (const [x, z, sx, sz] of [[-216, -108, 0, -1], [216, 108, 0, 1], [-108, 288, -1, 0], [108, -216, 1, 0], [-288, 108, 0, 1]]) ramps.push({ x, z, sx, sz, len: 11, w: 5.5, h: 2.6 });
@@ -437,16 +440,12 @@ export function buildWorld() {
   G.neonMat = new THREE.MeshBasicMaterial({ vertexColors: true }); put(neon.mesh(G.neonMat, false), 1);
 
   // --- Vegetasjon og gatemøbler ---
-  const mat = flat(), leafy = fx(flat(), { sway: 0.0022 }), palmy = fx(flat(), { sway: 0.0045 });
-  let g = new Geo(); g.cyl(0, 0, 0, 0.22, 0.14, 1.6, 6, 0x5a4030); for (let k = 0; k < 4; k++) g.cyl(0, 1 + k * 1.25, 0, 1.9 - k * 0.42, 0, 2.3 - k * 0.15, 8, [0x24492f, 0x2a5436, 0x2f5e3c, 0x356844][k], k); plant(g.build(), leafy, spruce);
-  // Bjørkene står nakne om vinteren. Bare Edens hage er alltid grønn.
-  const limb = (g, a, b, r0, r1, c) => { const d = V1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), u = new THREE.Vector3(Math.abs(d.y) > 0.9 ? 1 : 0, Math.abs(d.y) > 0.9 ? 0 : 1, 0).cross(d).normalize(), v = new THREE.Vector3().crossVectors(d, u), P = (p, k, r) => { const t = (k / 4) * TAU, x = Math.cos(t) * r, y = Math.sin(t) * r; return [p[0] + u.x * x + v.x * y, p[1] + u.y * x + v.y * y, p[2] + u.z * x + v.z * y]; }; for (let k = 0; k < 4; k++) g.quad(P(a, k, r0), P(a, k + 1, r0), P(b, k + 1, r1), P(b, k, r1), c); };
-  g = new Geo(); limb(g, [0, 0, 0], [0.05, 2.4, 0], 0.15, 0.1, 0xe4e0d8); limb(g, [0.05, 2.4, 0], [0, 5, 0.08], 0.1, 0.025, 0xb8aea4); g.box(0, 1.1, 0.1, 0.14, 0.12, 0.1, 0x333333); for (let k = 0; k < 9; k++) { const a = k * 2.4, y = 1.9 + k * 0.3, l = 1.5 - k * 0.1, e = [Math.cos(a) * l * 0.8, y + l * 0.95, Math.sin(a) * l * 0.8]; limb(g, [0.03, y, 0], e, 0.045, 0.015, 0x7a6458); for (const q of [-0.6, 0.6]) limb(g, [e[0] * 0.55, y + l * 0.52, e[2] * 0.55], [Math.cos(a + q) * l * 1.05, y + l * (0.95 + q * 0.2), Math.sin(a + q) * l * 1.05], 0.022, 0.008, 0x6a5248); }
-  plant(g.build(), leafy, birch); for (const t of birch) if (R2() < 0.42) { for (let k = 0; k < 9; k++) { const a = k * 2.4 + 0.5, h = 1.9 + k * 0.33, l = (1.3 - k * 0.09); halo(t.x + Math.cos(a) * l * 0.7 * t.s, (h + 0.7) * t.s, t.z + Math.sin(a) * l * 0.7 * t.s, 0.75, 0xffc878, 0.35); } glow(t.x, t.z, 5, 0xffb060, 0.5); }
-  const blobs = []; for (const [x, y, z, r] of [[0, 3.8, 0, 1.35], [0.8, 3.2, 0.3, 0.9], [-0.7, 3.4, -0.4, 0.95], [0.1, 4.7, 0.1, 0.9]]) { const s = new THREE.IcosahedronGeometry(r, 1); s.translate(x, y, z); const n = s.attributes.position.count, c = new Float32Array(n * 3), k = 0.85 + R() * 0.25; for (let i = 0; i < n; i++) { C.set(0x6fae48).multiplyScalar(k * (0.72 + 0.1 * (s.attributes.position.getY(i) - y + r))); c.set([C.r, C.g, C.b], i * 3); } s.setAttribute('color', new THREE.BufferAttribute(c, 3)); s.deleteAttribute('uv'); blobs.push(s); }
-  g = new Geo(); g.cyl(0, 0, 0, 0.18, 0.1, 2.8, 6, 0x8a6a50); const trunk = g.build(); trunk.deleteAttribute('uv'); const nT = trunk.toNonIndexed(); plant(mergeGeometries([nT, ...blobs]), leafy, eden);
-  g = new Geo(); for (let k = 0; k < 14; k++) { const a = k * 2.4, r = 1.25 + (k % 3) * 0.12; g.box(Math.cos(a) * r, 2.6 + (k % 7) * 0.33, Math.sin(a) * r, 0.17, 0.17, 0.17, k === 5 ? 0xffd23f : 0xd8232f); } plant(g.build(), mat, eden.filter((e) => e.apple), false);
-  g = new Geo(); for (let k = 0; k < 7; k++) g.cyl(Math.sin(k * 0.25) * 0.35, k * 0.85, 0, 0.2 - k * 0.012, 0.16 - k * 0.01, 0.9, 7, k % 2 ? 0x9a7a52 : 0x8a6b46); for (let k = 0; k < 9; k++) { const a = (k / 9) * TAU, dx = Math.cos(a), dz = Math.sin(a), px = 0.35; let r0 = 0, y0 = 5.95; for (let s = 1; s <= 4; s++) { const r1 = s * 0.75, y1 = 5.95 + 0.75 * Math.sin(s * 0.55) - s * s * 0.09, w0 = s === 1 ? 0.1 : 0.42 - s * 0.05, w1 = s === 4 ? 0.02 : 0.38 - s * 0.05; const P = (r, y, w) => [px + dx * r - dz * w, y, dz * r + dx * w]; g.quad(P(r0, y0, w0), P(r1, y1, w1), P(r1, y1, -w1), P(r0, y0, -w0), 0x3f9a55); g.quad(P(r0, y0, -w0), P(r1, y1, -w1), P(r1, y1, w1), P(r0, y0, w0), 0x357f49); r0 = r1; y0 = y1; } } plant(g.build(), palmy, palms);
+  const mat = flat();
+  // Bjørkene står nakne når snøen ligger, og får lauv når den er borte. Bare Edens hage er alltid grønn.
+  const busker = [], bed = [], ex = blockPos(4), ez = blockPos(3); for (let k = 0; k < 28; k++) { const a = (k / 28) * TAU; bed.push({ x: ex + Math.sin(a) * 5.75, z: ez + Math.cos(a) * 5.75, r: a, y: 0.24 }); } for (const a of [-1, 1]) for (const b of [-1, 1]) for (let k = 0; k < 5; k++) busker.push({ x: ex + a * (2.6 + k * 0.95), z: ez + b * (10.6 - (k * (k + 2)) * 0.17), r: k * 2 + a + b, y: 0.17, s: 1 + (k % 2) * 0.2 });
+  for (const t of birch) if (R2() < 0.42) { for (let k = 0; k < 9; k++) { const a = k * 2.4 + 0.5, h = 1.9 + k * 0.33, l = (1.3 - k * 0.09); halo(t.x + Math.cos(a) * l * 0.7 * t.s, (h + 0.7) * t.s, t.z + Math.sin(a) * l * 0.7 * t.s, 0.75, 0xffc878, 0.35); } glow(t.x, t.z, 5, 0xffb060, 0.5); }
+  N.plant({ spruce, birch, eden, palms, hedges, busker, bed, plen }); let g;
+plant(N.epler(), mat, eden.filter((e) => e.apple), false);
   g = new Geo(); g.cyl(0, 0, 0, 0.05, 0.05, 2.3, 6, 0xffffff); g.cyl(0, 2, 0, 1.6, 0, 0.7, 10, 0xffffff); plant(g.build(), mat, parasols);
   g = new Geo(); g.cyl(0, 0, 0, 0.12, 0.08, 6.4, 7, 0x4a5058); g.box(0, 6.3, 0.9, 0.12, 0.12, 2, 0x4a5058); g.box(0, 6.2, 1.8, 0.34, 0.14, 0.9, 0x33383e); knockable(makeInst(g.build(), mat, lamps), lamps, 'lamp');
   g = new Geo(); g.cyl(0, 0, 0, 0.35, 0.42, 1.1, 10, 0xffffff); g.cyl(0, 1.1, 0, 0.45, 0.3, 0.18, 10, 0xcccccc); knockable(makeInst(g.build(), mat, bins), bins, 'bin');
@@ -475,6 +474,7 @@ function bakeLights() {
 let lastNight = -1;
 const kit2 = { doors, tiles, nightMats, fresh: () => { lastNight = -1; } };
 export function updateWorldLights() {
+  N.oppdaterNatur();
   F.fasader(kit2);
   const s = U.snow.value; G.snowCap.visible = s > 0.04; G.snowCap.position.y = (s - 1) * 0.3;
   const n = U.lamp.value; if (Math.abs(n - lastNight) < 0.01) return; lastNight = n;
