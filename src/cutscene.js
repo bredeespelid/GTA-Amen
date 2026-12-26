@@ -133,7 +133,7 @@ class Scene {
     if (/[?&]manual/.test(location.search) || this.gittOpp) return false; const nå = performance.now(); let klar = true;
     for (const p of Object.values(this.a)) if (!p.klar) { p.klar = figurKlar(p.look, p.seed); klar &&= p.klar; } for (const c of this.cars) if (!c.klar) { c.klar = bilKlar(c.type); klar &&= c.klar; }
     // Delene er hentet. Figurene settes sammen én for hvert bilde, så det holdes svart til alle har fått sin.
-    if (klar && this.ventet) { const N = Object.values(this.a); if (this.etter === undefined) { this.etter = N.length + 3; for (const p of N) { p.gml = false; if (p.av) p.av.ny = undefined; } } if (this.etter-- > 0) return true; this.etter = undefined; }
+    if (klar && this.ventet) { const N = Object.values(this.a); if (this.etter === undefined) { this.etter = N.length + 3; for (const p of N) { p.gml = false; if (p.av) p.av.vt = undefined; } } if (this.etter-- > 0) return true; this.etter = undefined; }
     if (klar) { if (this.ventet) { this.ventet = 0; this.black = this.t < 0.5 ? 1 : 0.6; this.blackV = Math.min(this.blackV, 2); this.paintBlack(); } return false; }
     this.ventet ||= nå; this.vb = (this.vb || 0) + 1; if (nå - this.ventet > 9000 && this.vb > 40) { this.gittOpp = true; this.paintBlack(); return false; } if (this.t < 0.5) $('cblack').style.opacity = 1; return true;
   }
