@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { G, clamp, wrap, dampAngle, damp, forceWeather } from './util.js';
 import { tap } from './input.js';
 import { groundH } from './world.js';
+import { U } from './shade.js';
 import { makePerson, LOOKS } from './people.js';
 import { stride } from './figure.js';
 import { B as BEIN, figurKlar } from './avatar.js';
@@ -92,18 +93,29 @@ class Scene {
   ots(a, b, o = {}) { const { side = 1, back = 1.25, off = 0.78, up = 0.12, fov = 28 } = o; this.cam({ kind: 'ots', see: [b], face: [b], tau: 7, fov, at: (q) => { const p = this.head(a), h = this.head(b), dx = h[0] - p[0], dz = h[2] - p[2], d = Math.hypot(dx, dz) || 1, x = dx / d, z = dz / d, r = back - 0.08 * q; return [[p[0] - x * r - z * off * side, Math.max(p[1], h[1]) * 0.5 + p[1] * 0.5 + up, p[2] - z * r + x * off * side], [h[0] + (p[0] - h[0]) * 0.06, h[1] - 0.06, h[2] + (p[2] - h[2]) * 0.06]]; }, ...o }); }
   // Flere i bildet, sett fra siden. bias dreier mot den ene.
   two(ks, o = {}) { const { side = 1, d = 3, up = 0, bias = 0, fov = 34, low = 0.12, push = 0.25 } = o; const A = this.head(ks[0]), B = this.head(ks.at(-1)), a0 = Math.atan2(B[0] - A[0], B[2] - A[2]) + side * Math.PI / 2 + bias; this.cam({ kind: 'two', see: ks, face: [], tau: 7, fov, at: (q) => { const H = ks.map((k) => this.head(k)), c = [0, 1, 2].map((i) => H.reduce((s, h) => s + h[i], 0) / H.length), r = d - push * q; return [[c[0] + Math.sin(a0) * r, c[1] + up, c[2] + Math.cos(a0) * r], [c[0], c[1] - low, c[2]]]; }, ...o }); }
+  // Flytur langs en myk kurve. P er kameraets punkter, L det kameraet ser på.
+  fly(P, L, sec, o = {}) { const c = (A) => new THREE.CatmullRomCurve3(A.map((q) => new THREE.Vector3(...q)), false, 'centripetal'), a = c(P), b = c(L), p = new THREE.Vector3(), q = new THREE.Vector3(); this.cam({ see: [], fov: 58, up: 0, shake: 0.05, ease: o.rett ? (t) => Math.min(1, t / sec) : (t) => { const k = Math.min(1, t / sec); return k * k * (3 - 2 * k) * 0.6 + (1 - (1 - k) ** 1.6) * 0.4; }, at: (k) => [a.getPoint(k, p).toArray(), b.getPoint(k, q).toArray()], ...o }); }
+  // Skyer og nordlys i scenen, uavhengig av været
+  himmel() { if (this.sky) { U.cover.value = this.sky[0]; U.heaven.value = this.sky[1]; } }
   // Følger en skuespiller med fast avstand.
   track(k, off, o = {}) { const up = o.look ?? 0; this.cam({ kind: 'track', see: [k], tau: 6, fov: 36, at: (q) => { const p = this.head(k); return [[p[0] + off[0] * (1 - 0.1 * q), Math.max(p[1] + off[1], groundH(p[0] + off[0], p[2] + off[2]) + 0.3), p[2] + off[2] * (1 - 0.1 * q)], [p[0], p[1] + up, p[2]]]; }, ...o }); }
   view(dt) {
     const c = G.camera, s = this.shot; if (!s) return; this.ct += dt; const t = this.ct, k = s.ease ? s.ease(t) : 1 - Math.exp(-t / (s.tau || 5)), [p, l] = s.at(k, t), n = s.shake ?? 0.012, tall = portrait(), wide = innerWidth / innerHeight;
-    c.position.set(p[0] + Math.sin(t * 0.71) * n + Math.sin(t * 1.9) * n * 0.3, Math.max(p[1] + Math.sin(t * 0.93 + 1) * n, G.inside ? 0.3 : groundH(p[0], p[2]) + 0.25), p[2] + Math.cos(t * 0.63) * n); c.lookAt(l[0], l[1], l[2]); c.updateMatrixWorld();
+    c.position.set(p[0] + Math.sin(t * 0.71) * n + Math.sin(t * 1.9) * n * 0.3, Math.max(p[1] + Math.sin(t * 0.93 + 1) * n, G.inside ? 0.3 : groundH(p[0], p[2]) + 0.25), p[2] + Math.cos(t * 0.63) * n); c.lookAt(l[0], l[1], l[2]); if (s.roll) c.rotateZ(s.roll(k)); c.updateMatrixWorld(); this.fokus(s, p, dt);
     let T = Math.tan((s.fov || 40) * Math.PI / 360); const up = s.up ?? (s.see?.length ? (tall ? 0.24 : 0.16) : 0.04);
     if (s.see?.length) { const V = m1.copy(c.matrixWorld).invert(); for (const q of s.see) { if (!this.a[q]) continue; v.fromArray(this.head(q)).applyMatrix4(V); const z = Math.max(0.2, -v.z), r = 0.2, top = this.a[q].look.mitra ? 0.43 : r; T = Math.max(T, (Math.abs(v.x) + r) / z / (wide * 0.9), (v.y + top) / z / (0.76 - up), (r - v.y) / z / (0.34 + up)); } } else if (wide < 1.7) T *= Math.sqrt(1.7 / wide);
     T = Math.min(T, 1.2); c.fov = Math.atan(T) * 360 / Math.PI; c.setViewOffset(innerWidth, innerHeight, 0, (up * innerHeight) / 2, innerWidth, innerHeight);
     // Inne flyttes taklampa mot kameraet, så ansiktene ikke står med ryggen til lyset.
     if (G.inside) { const L = here.lamp, [q0, , i0] = this.old.lamp; if (s.see?.length) { const h = this.head(s.see.at(-1)), dx = p[0] - h[0], dz = p[2] - h[2], d = Math.hypot(dx, dz) || 1, r = Math.max(3.2, d); L.position.set(h[0] + (dx / d) * r + (dz / d) * 1.8, h[1] + 1.7, h[2] + (dz / d) * r - (dx / d) * 1.8); L.intensity = i0 * 0.5; } else { L.position.copy(q0); L.intensity = i0; } }
-    if (!G.inside) { const L = here.lamp, near = s.see?.length && s.key !== 0; L.color.set(s.warm ?? 0xffd6ae); L.intensity = 0; if (near) { const h = this.head(s.see.at(-1)), flom = 1 - 0.65 * clamp((12 - Math.hypot(h[0] + 36, h[2] + 14)) / 5, 0, 1), // flomlyset foran kirken gir det meste selv
- dx = p[0] - h[0], dz = p[2] - h[2], d = Math.hypot(dx, dz) || 1, r = clamp(d, 2.1, 2.6); L.position.set(h[0] + (dx / d) * r + (dz / d) * 1.1, h[1] + 0.8, h[2] + (dz / d) * r - (dx / d) * 1.1); L.intensity = (s.key ?? 1) * this.keyI * (0.35 + G.night * 4) * flom; } }
+    if (!G.inside) { const L = here.lamp, near = s.see?.length && s.key !== 0; L.color.set(s.warm ?? 0xffd6ae); L.intensity = 0; this.rim = s.rimlys ? s.rimlys(t) : null; if (near) { const h = this.head(s.see.at(-1)), flom = 1 - 0.65 * clamp((12 - Math.hypot(h[0] + 36, h[2] + 14)) / 5, 0, 1), // flomlyset foran kirken gir det meste selv
+ dx = p[0] - h[0], dz = p[2] - h[2], d = Math.hypot(dx, dz) || 1, r = clamp(d, 2.1, 2.6); L.position.set(h[0] + (dx / d) * r + (dz / d) * 1.7, h[1] + 0.9, h[2] + (dz / d) * r - (dx / d) * 1.7); L.intensity = (s.key ?? 1) * this.keyI * (0.35 + G.night * 3.6) * flom;
+      if (G.night > 0.3) this.rim = { x: h[0] - (dx / d) * 1.5 - (dz / d) * 1.3, y: h[1] + 0.9, z: h[2] - (dz / d) * 1.5 + (dx / d) * 1.3, c: s.rimc ?? 0x9fc4ff, i: (s.rim ?? 1) * 9 * G.night * flom }; } // kantlys bakfra, så skuespilleren løsner fra bakgrunnen
+    }
+  }
+  // Skarpheten følger den det handler om. s.fokus er en skuespiller, et punkt eller meter. Bytter den underveis i et klipp, glir skarpheten over.
+  fokus(s, p, dt) {
+    const L = (this.lens ||= { f: 0, on: 0, N: 2 }), w = s.fokus ?? s.see?.at(-1); let f = 0; if (typeof w === 'number') f = w; else if (w && (typeof w !== 'string' || this.a[w])) { const h = this.at(w); f = Math.hypot(h[0] - p[0], h[1] - p[1], h[2] - p[2]); }
+    L.on = f && s.fokus !== 0 ? 1 : 0; L.N = s.blender || (G.inside ? 2.8 : 2); if (f) L.f = this.fs === s && L.f ? damp(L.f, f, 4, dt) : f; this.fs = s;
   }
   // ---------- Tid og replikker ----------
   *hold(s) { let t = 0; yield; while (t < s && !(t > 0.35 && tap('next'))) { t += G.dt; yield; } }
@@ -132,7 +144,7 @@ class Scene {
     if (/[?&]manual/.test(location.search) || this.gittOpp) return false; const nå = performance.now(); let klar = true;
     for (const p of Object.values(this.a)) if (!p.klar) { p.klar = figurKlar(p.look, p.seed); klar &&= p.klar; } for (const c of this.cars) if (!c.klar) { c.klar = bilKlar(c.type); klar &&= c.klar; }
     // Delene er hentet. Figurene settes sammen én for hvert bilde, så det holdes svart til alle har fått sin.
-    if (klar && this.ventet) { const N = Object.values(this.a); if (this.etter === undefined) { this.etter = N.length + 3; for (const p of N) { p.gml = false; if (p.av) p.av.ny = undefined; } } if (this.etter-- > 0) return true; this.etter = undefined; }
+    if (klar && this.ventet) { const N = Object.values(this.a); if (this.etter === undefined) { this.etter = N.length + 3; for (const p of N) { p.gml = false; if (p.av) p.av.vt = undefined; } } if (this.etter-- > 0) return true; this.etter = undefined; }
     if (klar) { if (this.ventet) { this.ventet = 0; this.black = this.t < 0.5 ? 1 : 0.6; this.blackV = Math.min(this.blackV, 2); this.paintBlack(); } return false; }
     this.ventet ||= nå; this.vb = (this.vb || 0) + 1; if (nå - this.ventet > 9000 && this.vb > 40) { this.gittOpp = true; this.paintBlack(); return false; } if (this.t < 0.5) $('cblack').style.opacity = 1; return true;
   }
