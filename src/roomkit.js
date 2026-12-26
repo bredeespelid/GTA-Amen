@@ -5,6 +5,7 @@ import { addBoxCollider } from './world.js';
 import { U, quality } from './shade.js';
 import { Form, flate, I, initInne, inneNiva, settKart, skyggekart, speil, uteMaterial } from './inne.js';
 import { utstyr } from './ting.js';
+import { nyttDyr, fjernDyr, enkel } from './dyr.js';
 import { vareark, SETT, formen, farge, rute, rygg, omslag } from './vare.js';
 
 // Byggesett for rommene i rooms.js. Alt måles fra midten av rommet: døra er på +z,
@@ -183,7 +184,9 @@ export function buildRoom(r, S) {
     o.m(); k.candle(o, 0.78, 1.3, 0.42, 0.2); k.candle(o, 0.66, 1.3, 0.46, 0.13); return o.block(0, 0.4, 2, 0.85, 1.4);
   };
   k.candle = (o, a, y, b, h = 0.35, c = 0xfff6e0) => { const F = o.F, t = Math.min(0.026, 0.012 + h * 0.03); o.m('papir').drei(a, y, b, [[t * 1.05, 0], [t, h - 0.01], [t * 0.8, h], [0, h - 0.006]], c, 7, { lett: h < 0.3 }).lysdrei(a, y + h, b, [[0.001, 0], [0.011, 0.016], [0.013, 0.03], [0.006, 0.06], [0.001, 0.085]], 0xffc860, 6); o.F = F; return o; };
-  k.cat = (x, y, z, f, c = 0x4a4650) => at(x, z, f).ball(0, y + 0.14, 0, 0.2, c, 0.75).ball(0.02, y + 0.26, 0.2, 0.11, c).box(-0.04, y + 0.33, 0.2, 0.04, 0.08, 0.03, c).box(0.08, y + 0.33, 0.2, 0.04, 0.08, 0.03, c).box(0.16, y + 0.02, 0.1, 0.05, 0.05, 0.4, c).box(-0.02, y + 0.27, 0.305, 0.02, 0.02, 0.01, 0x9adf6a).box(0.06, y + 0.27, 0.305, 0.02, 0.02, 0.01, 0x9adf6a);
+  // Dyrene (dyr.js) kommer inn når rommet vises, og går ut når det skjules. gammel er det enkle dyret, bare til nød.
+  k.dyr = (art, x, y, z, f, gammel, o = {}) => (r.dyrListe ||= []).push(() => { const d = nyttDyr(art, { ...o, gammel: () => enkel(gammel) }); d.g.position.set(x, y, z); d.g.rotation.y = (f * Math.PI) / 2; return d; });
+  k.cat = (x, y, z, f, c = 0x4a4650) => k.dyr('katt', x, y, z, f, (o) => o.ball(0, 0.14, 0, 0.2, c, 0.75).ball(0.02, 0.26, 0.2, 0.11, c).box(-0.04, 0.33, 0.2, 0.04, 0.08, 0.03, c).box(0.08, 0.33, 0.2, 0.04, 0.08, 0.03, c).box(0.16, 0.02, 0.1, 0.05, 0.05, 0.4, c), { hvile: true, tint: c === 0xc88a4a ? undefined : c });
   k.piano = (x, z, f, c = 0x1c1614) => { const o = at(x, z, f), F = c === 0x1c1614 || c === 0x2a1a14 ? 'lakk' : null; o.m(F).box(0, 0.08, -0.12, 1.42, 1.12, 0.34, c).box(0, 1.2, -0.1, 1.54, 0.04, 0.42, c).box(0, 0, -0.1, 1.5, 0.08, 0.4, mix(c, 0, 0.3)).box(0, 0.6, 0.2, 1.5, 0.08, 0.34, c); for (const s of [-1, 1]) o.box(s * 0.725, 0.08, -0.1, 0.06, 1.12, 0.4, c).box(s * 0.7, 0.68, 0.2, 0.1, 0.12, 0.34, c).drei(s * 0.68, 0, 0.3, [[0.045, 0], [0.03, 0.05], [0.028, 0.2], [0.05, 0.36], [0.032, 0.46], [0.05, 0.6]], c, 8).box(s * 0.4, 0.86, 0.056, 0.42, 0.26, 0.012, mix(c, 0xffffff, 0.05)); o.m('porselen').box(0, 0.68, 0.24, 1.3, 0.03, 0.2, 0xf6f2e6); const n = 26; for (let i = 0; i <= n; i++) { const a = (i / n - 0.5) * 1.3; o.box(a, 0.711, 0.24, 0.0025, 0.0008, 0.2, 0x4a4640, { r: 0, flat: true }); if (i && i < n && ![0, 3].includes(i % 7)) o.box(a, 0.71, 0.2, 0.024, 0.014, 0.12, 0x111111, { flat: true }); } o.m(F).box(0, 0.98, 0.075, 0.6, 0.02, 0.05, c).m('papir').box(0.125, 1.0, 0.09, 0.24, 0.31, 0.006, 0xfaf6ea).box(-0.125, 1.0, 0.09, 0.24, 0.31, 0.006, 0xf6f1e2); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) o.box(s * 0.125, 1.04 + i * 0.045, 0.0935, 0.2, 0.004, 0.001, 0x6a6660, { r: 0, flat: true }); o.m('gull'); for (const s of [-1, 0, 1]) o.box(s * 0.08, 0.03, 0.12, 0.03, 0.012, 0.1, 0xd9b45a); return o.m().block(0, 0.02, 1.5, 0.7, 1.25); };
   k.cross = (o, y, b, s, c, lit) => { const F = o.F, t = s * 0.115; if (lit) o.glow(0, y, b, t, s, 0.07, c).glow(0, y + s * 0.62, b, s * 0.6, t, 0.068, c); else { o.m('gull').box(0, y, b, t, s, 0.07, c).box(0, y + s * 0.62, b, s * 0.6, t, 0.068, c); } o.F = F; return o; };
 
@@ -267,7 +270,8 @@ export function buildRoom(r, S) {
   r.show = () => { // skiltene deler ett ark, som males på nytt når noen kommer inn
     const c = atlas.image.getContext('2d'); c.clearRect(0, 0, SIZE, SIZE); for (const { x, y, w, h, draw } of signs) { c.save(); c.translate(x, y); c.beginPath(); c.rect(-3, -3, w + 6, h + 6); c.clip(); draw(c, w, h); c.restore(); } atlas.needsUpdate = true;
     settKart(kart); I.rom.value.set(W, D, H); I.c2.value.set(fl.c2 ?? fl.c); I.c3.value.set(wall.stripe ?? 0xffffff); vist = vis; lv = -1; daylight(); grp.visible = true; speil(G.renderer, grp, 0, Math.min(1.7, H * 0.5), 0);
+    r.dyrene ||= (r.dyrListe || []).map((fn) => { const d = fn(); grp.add(d.g); return d; });
   };
-  r.hide = () => { grp.visible = false; vist = null; geo.dispose(); };
+  r.hide = () => { grp.visible = false; vist = null; r.dyrene?.forEach(fjernDyr); r.dyrene = null; geo.dispose(); };
   return grp;
 }

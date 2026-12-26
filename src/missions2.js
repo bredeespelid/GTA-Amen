@@ -1,6 +1,6 @@
 // Oppdrag 7–12: veien fram mot julekonserten. Legges til i listen fra missions.js.
 import * as THREE from 'three';
-import { G, clamp, wrap, dist, pick, rand, dampAngle } from './util.js';
+import { G, clamp, wrap, dist, pick, rand, damp, dampAngle } from './util.js';
 import { tap } from './input.js';
 import { PLACES, groundH, collide, doors } from './world.js';
 import { LOOKS, randomLook, bless, adopt, removePerson } from './people.js';
@@ -13,6 +13,7 @@ import { rooms, enterRoom } from './interior.js';
 import { cut, MONSEN } from './cutscene.js';
 import { SCENES, drums } from './scenes.js';
 import { HYMNS, LEVELS, startOrgan, organ } from './organ.js';
+import { nyttDyr, dyrKlar } from './dyr.js';
 import { MISSIONS, Fail, say, mark, unmark, go, wait, npc, car, key, setTime, setHour, onEnd, at, again, mem } from './missions.js';
 
 const J = 'Jonas', L = 'Lydia', B = 'Biskop Bodil', M = 'Magnus', N = 'Noa';
@@ -72,10 +73,10 @@ function* baptism() {
 
 // ---------- 8: Sauene ----------
 const PEN = { x: 19, z: -50 }, HAGE = { x: 36, z: -36 };
-function sheep(x, z, wool = 0xf4f0e6) {
-  const o = { x, z, y: groundH(x, z), h: rand(0, 6), v: 0, t: 0, hop: 0, legs: [], say: rand(1, 6) };
-  o.g = thing((g) => { part(g, 'ball', wool, 0, 0.72, 0, 0.78, 0.7, 1.12); for (const [a, b, c] of [[0.2, 0.92, 0.2], [-0.2, 0.92, -0.1], [0.12, 0.95, -0.32], [-0.14, 0.93, 0.34], [0.3, 0.7, -0.05], [-0.3, 0.7, 0.1], [0, 0.78, -0.5]]) part(g, 'ball', wool, a, b, c, 0.42, 0.4, 0.42); part(g, 'ball', 0x3a322e, 0, 0.98, 0.66, 0.3, 0.32, 0.46); part(g, 'ball', wool, 0, 1.14, 0.54, 0.32, 0.22, 0.28); for (const s of [-1, 1]) { part(g, 'ball', 0x3a322e, s * 0.21, 1.04, 0.56, 0.24, 0.09, 0.12, { rz: -s * 0.4 }); part(g, 'ball', 0xffffff, s * 0.1, 1.04, 0.83, 0.08, 0.08, 0.05); part(g, 'ball', 0x111111, s * 0.1, 1.04, 0.86, 0.04, 0.05, 0.03); for (const f of [-1, 1]) o.legs.push(part(g, 'cyl', 0x3a322e, s * 0.2, 0.22, f * 0.32, 0.11, 0.46, 0.11)); } });
-  o.draw = () => { const w = o.v > 0.3 ? Math.sin(G.t * (6 + o.v * 2)) * 0.5 : 0; o.legs.forEach((l, i) => (l.rotation.x = i % 3 ? w : -w)); o.g.position.set(o.x, o.y + Math.max(0, Math.sin(o.hop * Math.PI)) * 1.3, o.z); o.g.rotation.y = o.h; };
+const gammelSau = (wool) => () => { const g = new THREE.Group(); part(g, 'ball', wool, 0, 0.72, 0, 0.78, 0.7, 1.12); for (const [a, b, c] of [[0.2, 0.92, 0.2], [-0.2, 0.92, -0.1], [0.12, 0.95, -0.32], [-0.14, 0.93, 0.34], [0.3, 0.7, -0.05], [-0.3, 0.7, 0.1], [0, 0.78, -0.5]]) part(g, 'ball', wool, a, b, c, 0.42, 0.4, 0.42); part(g, 'ball', 0x3a322e, 0, 0.98, 0.66, 0.3, 0.32, 0.46); part(g, 'ball', wool, 0, 1.14, 0.54, 0.32, 0.22, 0.28); for (const s of [-1, 1]) { part(g, 'ball', 0x3a322e, s * 0.21, 1.04, 0.56, 0.24, 0.09, 0.12, { rz: -s * 0.4 }); part(g, 'ball', 0xffffff, s * 0.1, 1.04, 0.83, 0.08, 0.08, 0.05); part(g, 'ball', 0x111111, s * 0.1, 1.04, 0.86, 0.04, 0.05, 0.03); for (const f of [-1, 1]) part(g, 'cyl', 0x3a322e, s * 0.2, 0.22, f * 0.32, 0.11, 0.46, 0.11); }  return g; };
+function sheep(x, z, tint, horn) {
+  const o = { x, z, y: groundH(x, z), h: rand(0, 6), v: 0, t: 0, hop: 0, say: rand(1, 6) }, d = nyttDyr('sau', { skala: horn ? 1.2 : rand(1.08, 1.16), tint, horn, gammel: gammelSau(tint ? 0x4a4038 : 0xf4f0e6) }); o.g = d.g; o.d = d; thing((g) => g.add(d.g)); d.g.rotation.order = 'YXZ';
+  o.draw = () => { d.v = o.v; d.hvile = !!o.baaret; d.g.position.set(o.x, o.y + (o.baaret || 0) + Math.max(0, Math.sin(o.hop * Math.PI)) * 1.3, o.z); d.g.rotation.set(o.hop > 0 ? -Math.cos(o.hop * Math.PI) * -0.35 : 0, o.h, 0); }; o.draw();
   return o;
 }
 function herd(s) {
@@ -90,7 +91,7 @@ function herd(s) {
   if (!s.in && pd < 6) { s.in = true; s.hop = 1; s.h = Math.atan2(px, pz); s.x += (px / pd) * 1.5; s.z += (pz / pd) * 1.5; return true; } return false;
 }
 function* lost() {
-  npc(LOOKS.bodil, bodilPos); if (at(0)) yield* cut(SCENES.sauene);
+  npc(LOOKS.bodil, bodilPos); dyrKlar('sau'); if (at(0)) yield* cut(SCENES.sauene);
   const S = [[46, -50], [50, -34], [46, -24], [28, -20]].map(([x, z]) => sheep(x, z)), penned = () => S.filter((s) => s.in).length;
   thing((g) => { g.position.set(PEN.x, 0.15, PEN.z); for (let k = 0; k < 16; k++) { const a = (k / 16) * 6.283, b = a + 6.283 / 32; part(g, 'cyl', 0x8a5a36, Math.sin(a) * 5, 0.45, Math.cos(a) * 5, 0.14, 0.95, 0.14); for (const y of [0.4, 0.75]) part(g, 'box', 0xa8744a, Math.sin(b) * 4.9, y, Math.cos(b) * 4.9, 1.95, 0.1, 0.06, { ry: b }); } part(g, 'box', 0xe0c060, 1.5, 0.2, -1.5, 1.6, 0.5, 1); });
   // Spilleren holdes utenfor gjerdet, sauene hopper over.
@@ -99,15 +100,15 @@ function* lost() {
   const pen = !at(1); if (pen) S.forEach((s, i) => Object.assign(s, { in: true, x: PEN.x - 2 + i * 1.3, z: PEN.z + (i % 2) }));
   if (!pen) yield* along(go({ x: 24, z: -36 }, 'Gå til Edens hage', { r: 8, foot: true }), flock); const m = mark(PEN, { r: 0, quiet: true, color: '#7cf57c' });
   while (penned() < 4) { flock(); const f = S.filter((s) => !s.in).sort((a, b) => dist(a, G.player) - dist(b, G.player))[0]; if (f) { f.color = '#ffffff'; G.target = f; } objective(`Gjet sauene inn i folden: ${penned()}/4. Gå bak dem${G.weapon === 0 ? ', eller rop Halleluja' : ''}`); yield; }
-  G.target = null; objective(''); unmark(m); const r = sheep(261.5, -252, 0x4a4038); r.h = -Math.PI / 2; const both = () => { flock(); r.draw(); };
+  G.target = null; objective(''); unmark(m); const r = sheep(261.5, -252, 0x5a4a3e, true); r.h = -Math.PI / 2; const both = () => { flock(); r.draw(); };
   if (!pen) yield* along(say([L, 'Fire. Det skulle være fem.'], [J, 'Fire av fem er et godt resultat.'], [L, 'Jonas. Det finnes en ganske kjent historie om akkurat dette.'], [J, 'Hva om han ikke vil bli funnet?'], [L, 'Han heter Ronny. Han står på det høyeste punktet i byen og roper.']), both);
   const free = at(2); if (free) yield* along(go(r, 'Finn Ronny på toppen av Himmelspretten', { r: 2.4, foot: true }), both);
   while (free && !(dist(G.player, r) < 3 && tap('use'))) { both(); G.target = r; objective('Ronny vil ikke gå. Han vil bæres'); if (dist(G.player, r) < 3) prompt(`${key('E', '«Bruk»:')} Løft Ronny opp på skuldrene`); yield; }
   G.target = null; objective(''); prompt(''); at(3); sfx('jump'); bubble(r, 'Bæ.'); let air = 0;
-  const ride = () => { flock(); const p = G.player, c = G.car; r.v = 0; if (c) { r.x = c.x; r.z = c.z; r.y = c.y + c.T.H - 0.2; r.h = c.h; if (!c.grounded) air += G.dt; else { if (air > 0.7) { popup('Ronny vil hoppe igjen!', '#ffc04d'); bubble(r, 'BÆÆÆ!'); } air = 0; } } else { r.x = p.x - Math.sin(p.h) * 0.08; r.z = p.z - Math.cos(p.h) * 0.08; r.y = p.y + 0.95; r.h = p.h + Math.PI / 2; } r.draw(); if ((r.say -= G.dt) < 0) { r.say = rand(8, 14); bubble(r, c && Math.abs(c.f) > 25 ? pick(['Bæææææ!', 'Fortere!']) : 'Bæ.'); } };
+  const ride = () => { flock(); const p = G.player, c = G.car; r.v = 0; r.baaret = c ? 0.2 : 0.3; if (c) { r.x = c.x; r.z = c.z; r.y = c.y + c.T.H - 0.2; r.h = c.h; if (!c.grounded) air += G.dt; else { if (air > 0.7) { popup('Ronny vil hoppe igjen!', '#ffc04d'); bubble(r, 'BÆÆÆ!'); } air = 0; } } else { r.x = p.x - Math.sin(p.h) * 0.36; r.z = p.z - Math.cos(p.h) * 0.36; r.y = p.y + 0.95; r.h = p.h + Math.PI / 2; } r.draw(); if ((r.say -= G.dt) < 0) { r.say = rand(8, 14); bubble(r, c && Math.abs(c.f) > 25 ? pick(['Bæææææ!', 'Fortere!']) : 'Bæ.'); } };
   if (free) yield* along(say([J, 'Han er tyngre enn han ser ut.'], [L, 'Det er samvittigheten din. Kom, han kan ligge på biltaket.']), ride);
   yield* along(go({ x: PEN.x + 8, z: PEN.z + 3 }, 'Bær Ronny hjem til folden i Edens hage', { r: 4.5, foot: true, color: '#7cf57c' }), ride);
-  Object.assign(r, { x: PEN.x + 2, z: PEN.z, in: true, hop: 1, y: 0.15 }); S.push(r); sfx('hallelujah'); confetti(PEN.x, 2, PEN.z, 40);
+  Object.assign(r, { x: PEN.x + 2, z: PEN.z, in: true, hop: 1, y: 0.15, baaret: 0 }); S.push(r); sfx('hallelujah'); confetti(PEN.x, 2, PEN.z, 40);
   yield* along(wait(1.2), flock); yield* cut(SCENES.ull);
 }
 
@@ -178,12 +179,15 @@ function* mystery() {
 
 // ---------- 11: Måkene på Arkebrygga ----------
 const TABLE = { x: -144, z: 354 }, PLATES = 12;
+const gammelMaake = () => { const g = new THREE.Group(); part(g, 'ball', 0xffffff, 0, 0, 0, 0.3, 0.28, 0.8); part(g, 'ball', 0xffffff, 0, 0.14, 0.4, 0.24, 0.24, 0.26); part(g, 'cone', 0xffa82e, 0, 0.12, 0.6, 0.09, 0.24, 0.09, { rx: Math.PI / 2 }); part(g, 'box', 0x9aa6b2, 0, 0.02, -0.48, 0.24, 0.04, 0.3); for (const s of [-1, 1]) { part(g, 'ball', 0x111111, s * 0.1, 0.18, 0.46, 0.05, 0.05, 0.05); const w = new THREE.Group(); part(w, 'box', 0xaab6c2, s * 0.4, 0, 0, 0.75, 0.04, 0.34); part(w, 'box', 0x2a2e36, s * 0.9, 0, -0.04, 0.3, 0.04, 0.22); g.add(w);  }  g.scale.setScalar(2.1); g.position.y = 0.7; return g; };
 function gull(from) {
-  const o = { x: TABLE.x + from[0], y: rand(9, 15), z: TABLE.z + from[1], h: 0, wet: 0, mode: 'in', flap: rand(0, 6), wings: [], color: '#ffffff', vx: 0, vz: 0 };
-  o.g = thing((g) => { g.scale.setScalar(2.1); part(g, 'ball', 0xffffff, 0, 0, 0, 0.3, 0.28, 0.8); part(g, 'ball', 0xffffff, 0, 0.14, 0.4, 0.24, 0.24, 0.26); part(g, 'cone', 0xffa82e, 0, 0.12, 0.6, 0.09, 0.24, 0.09, { rx: Math.PI / 2 }); part(g, 'box', 0x9aa6b2, 0, 0.02, -0.48, 0.24, 0.04, 0.3); for (const s of [-1, 1]) { part(g, 'ball', 0x111111, s * 0.1, 0.18, 0.46, 0.05, 0.05, 0.05); const w = new THREE.Group(); part(w, 'box', 0xaab6c2, s * 0.4, 0, 0, 0.75, 0.04, 0.34); part(w, 'box', 0x2a2e36, s * 0.9, 0, -0.04, 0.3, 0.04, 0.22); g.add(w); o.wings.push([w, s]); } o.food = part(g, 'cyl', 0xe0a548, 0, -0.2, 0.55, 0.42, 0.06, 0.42); o.food.visible = false; });
-  o.draw = () => { const k = o.mode === 'sit' ? -1.2 : Math.sin((o.flap += G.dt * (o.mode === 'in' ? 9 : 12))) * 0.6; for (const [w, s] of o.wings) w.rotation.z = s * k; o.g.position.set(o.x, o.y, o.z); o.g.rotation.y = o.h; }; return o;
+  const o = { x: TABLE.x + from[0], y: rand(9, 15), z: TABLE.z + from[1], h: 0, wet: 0, mode: 'in', flap: rand(0, 6), slag: 0, color: '#ffffff', vx: 0, vz: 0 };
+  const d = nyttDyr('maake', { skala: 3.5, gammel: gammelMaake, pose: (ror) => { const u = o.sit || 0, k = o.slag * (1 - u); ror(0, -0.22 * u); ror(5, 0.2 * u); for (const [i, s] of [[12, 1], [16, -1]]) { ror(i, 0, s * 1.58 * u, s * (k - 0.1 * u)); ror(i + 1, 0, s * -0.22 * u, s * (Math.sin(o.flap - 0.9) * 0.5 * (1 - u))); ror(i + 2, 0, s * -0.1 * u, s * (Math.sin(o.flap - 1.5) * 0.3 * (1 - u))); } } });
+  o.g = thing((g) => { d.g.position.y = -0.7; g.add(d.g); o.food = part(g, 'cyl', 0xe0a548, 0, -0.42, 1.15, 0.88, 0.12, 0.88); o.food.visible = false; });
+  o.draw = () => { o.flap += G.dt * (o.mode === 'in' ? 9 : 12); o.slag = Math.sin(o.flap) * 0.6; o.sit = damp(o.sit || 0, o.mode === 'sit' ? 1 : 0, 6, G.dt); o.g.position.set(o.x, o.y, o.z); o.g.rotation.y = o.h; }; return o;
 }
 function* gulls() {
+  dyrKlar('maake');
   npc(LOOKS.bodil, bodilPos); if (at(0)) yield* cut(SCENES.vaflene);
   const noa = npc(NOA, { x: -147, z: 351 }), plates = []; thing((g) => { g.position.set(TABLE.x, 0.2, TABLE.z); part(g, 'box', 0xffffff, 0, 0.85, 0, 5, 0.1, 1.5); part(g, 'box', 0xd8336f, 0, 0.7, 0, 5.04, 0.24, 1.54); for (const s of [-1, 1]) for (const z of [-0.6, 0.6]) part(g, 'box', 0x8a5a36, s * 2.3, 0.4, z, 0.12, 0.8, 0.12); for (let i = 0; i < PLATES; i++) { const p = new THREE.Group(); part(p, 'cyl', 0xf4f4f4, 0, 0, 0, 0.55, 0.03, 0.55); for (let k = 0; k < 5; k++) part(p, 'cyl', 0xe0a548, Math.sin(k * 1.257) * 0.12, 0.07, Math.cos(k * 1.257) * 0.12, 0.24, 0.1, 0.24); p.position.set(-2.05 + (i % 6) * 0.82, 0.93, i < 6 ? -0.36 : 0.36); g.add(p); plates.push(p); } });
   if (at(1)) { yield* go({ x: -144, z: 346 }, 'Kjør til Arkebrygga og gå ut til Noa', { r: 4, foot: true });
@@ -226,9 +230,9 @@ function* concert() {
   unmark(m); objective(''); star.visible = true; star.position.set(TOP.x, TOP.y, TOP.z); star.rotation.z = 0; const shine = () => { star.rotation.y = G.t * 0.7; if (!G.inside && Math.random() < G.dt * 9) puff(TOP.x, TOP.y, TOP.z, { color: 0xffe08a, spread: 5, vy: -0.5, life: 1.8, size: 0.3, glow: 1.8 }); }; sfx('hallelujah'); G.flash = { x: TOP.x, z: TOP.z, t: 1.6 }; confetti(TOP.x, TOP.y, TOP.z, 120); G.clock = 16.33; at(2); popup('Stjerna er på plass!', '#ffd23f'); yield* along(wait(2), shine);
   // Lysprosesjon: folk du velsigner, tenner et lys og går etter deg.
   const flame = [], T = []; const join2 = (q) => { if (T.includes(q) || T.length >= 14 || q.kind === 'verge' || q.kind === 'flock' || q === bodil) return; q.kind = 'mission'; q.state = q.base = 'idle'; q.goal = null; T.push(q); flame.push(thing((g) => { part(g, 'cyl', 0xfff8e8, 0, 0, 0, 0.07, 0.34, 0.07); part(g, 'ball', 0xffa530, 0, 0.3, 0, 0.17, 0.3, 0.17, { glow: true }); })); popup(`Lys nummer ${T.length} er tent`, '#ffe08a'); };
-  const C = [[-50, 56], [-24, 57], [-57, 42], [-14, 40], [-50, 32], [-22, 31], [-36, 45], [-34, 14]].map(([x, z]) => npc({ ...randomLook(), robe: false }, { x, z }, rand(0, 6), { want: true })); onEnd(() => { for (const q of T) if (!C.includes(q)) { q.kind = 'ped'; q.goal = null; q.hidden = false; q.state = 'walk'; adopt(q); } });
+  const C = [[-50, 56], [-24, 57], [-57, 42], [-14, 40], [-50, 32], [-22, 31], [-36, 45], [-34, 14]].map(([x, z]) => npc({ ...randomLook(), robe: false, ruff: undefined }, { x, z }, rand(0, 6), { want: true })); /* prester kan ikke velsignes, så de ville stoppet oppdraget */ G.onBless = join2; onEnd(() => { for (const q of T) if (!C.includes(q)) { q.kind = 'ped'; q.goal = null; q.hidden = false; q.state = 'walk'; adopt(q); } });
   const walk = () => { shine(); let i = 0; for (const q of T) { const o = i ? T[i - 1] : G.player, d = dist(q, o), f = flame[i]; q.goal = o; q.goalR = i % 2 ? 1.5 : 1.9; q.goalSpeed = d > 14 ? 11 : d > 4 ? 7.6 : 4; if (d > 70 && !G.inside) { q.x = o.x + 1; q.z = o.z + 1; q.y = groundH(q.x, q.z); } f.visible = !q.hidden; f.position.set(q.x + Math.sin(q.h) * 0.36 - Math.cos(q.h) * 0.2, q.y + 1.22, q.z + Math.cos(q.h) * 0.36 + Math.sin(q.h) * 0.2); i++; } };
-  yield* along(say([J, 'Da mangler vi bare publikum.'], [L, 'Vi lager lysprosesjon. Velsign folk, så går de med oss til kirken.'], [J, 'Og klokka?'], [L, 'Den vet du like godt som jeg.']), walk); G.weapon = 0; G.onBless = join2;
+  yield* along(say([J, 'Da mangler vi bare publikum.'], [L, 'Vi lager lysprosesjon. Velsign folk, så går de med oss til kirken.'], [J, 'Og klokka?'], [L, 'Den vet du like godt som jeg.']), walk); G.weapon = 0;
   const ms = C.map((q) => mark(q, { r: 0, quiet: true, color: '#ffe08a' })); while (T.length < 8) { walk(); C.forEach((q, i) => { if (T.includes(q)) { q.want = false; unmark(ms[i]); } else { ms[i].x = q.x; ms[i].z = q.z; } }); G.target = ms.filter((_, i) => !T.includes(C[i])).sort((a, b) => dist(a, G.focus) - dist(b, G.focus))[0]; objective(`Samle lysprosesjonen: ${T.length}/8. Rop Halleluja til folk på Torget`); yield; }
   ms.forEach(unmark); G.target = null; const door = doors.find((d) => d.key === 'church'), r = rooms.church, o = r.points.find((p) => p.label === 'Spill orgel'); yield* along(go(PLACES.church, 'Led lysprosesjonen til Allmennkirken', { r: 4, foot: true }), walk);
   yield* along(say([B, 'Så mange! Kom inn, kom inn. Det er plass til alle. Det er liksom hele greia vår.']), walk); G.clock = 16.87; yield* cut(SCENES.bussen); G.onBless = null; for (const q of T) q.hidden = true; flame.forEach((f) => (f.visible = false));

@@ -10,6 +10,7 @@ import { U } from './shade.js';
 import { makePerson, LOOKS } from './people.js';
 import { stride } from './figure.js';
 import { B as BEIN, figurKlar } from './avatar.js';
+import { dyr } from './dyr.js';
 import { makeCar, bilKlar } from './cars.js';
 import { sfx, setStation, station } from './audio.js';
 import { here } from './rooms.js';
@@ -140,9 +141,9 @@ class Scene {
   press() { if (this.t > 0.5) this.skip(); }
   skip() { this.skipped = true; this.finish(); }
 
-  // Bildet er svart til skuespillere og biler i scenen er hentet, så ingen bytter utseende foran kameraet.
+  // Bildet er svart til skuespillere, biler og dyr i scenen er hentet, så ingen bytter utseende foran kameraet.
   venter() {
-    if (/[?&]manual/.test(location.search) || this.gittOpp) return false; const nå = performance.now(); let klar = true;
+    if (/[?&]manual/.test(location.search) || this.gittOpp) return false; const nå = performance.now(); let klar = !dyr.venter;
     for (const p of Object.values(this.a)) if (!p.klar) { p.klar = figurKlar(p.look, p.seed); klar &&= p.klar; } for (const c of this.cars) if (!c.klar) { c.klar = bilKlar(c.type); klar &&= c.klar; }
     // Delene er hentet. Figurene settes sammen én for hvert bilde, så det holdes svart til alle har fått sin.
     if (klar && this.ventet) { const N = Object.values(this.a); if (this.etter === undefined) { this.etter = N.length + 3; for (const p of N) { p.gml = false; if (p.av) p.av.vt = undefined; } } if (this.etter-- > 0) return true; this.etter = undefined; }

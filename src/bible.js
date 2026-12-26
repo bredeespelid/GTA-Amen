@@ -16,6 +16,7 @@ import { ROOMS, here, fade } from './rooms.js';
 import { say, mark, unmark, wait, key, onEnd } from './missions.js';
 import { thing, part, along, confetti, ROBE } from './missions2.js';
 import { beast, kinds } from './ark.js';
+import { nyttDyr, fjernDyr, dyrKlar, enkel } from './dyr.js';
 import { $, board, runSide } from './side.js';
 import { BOK, initLibrary } from './library.js';
 import { ting3d } from './roomkit.js';
@@ -60,7 +61,11 @@ function build(fn, x = 0, z = 0, h = 0) {
 }
 const LION = (o) => { const a = beast(o, { c: 0xd9a24e, l: 0.95, h: 0.5, r: 0.36, leg: 0.085, neck: 0.22, lean: 0.2, head: 0.24, snout: 0xf0d29a, ear: 0.08 }); for (let i = 0; i < 12; i++) { const t = (i / 12) * 6.283; o.ball(Math.cos(t) * 0.3, a.hy + Math.sin(t) * 0.3, a.hb - 0.16, 0.17, i % 2 ? 0x8a4f22 : 0x9c5c28); } o.ball(0, a.y - 0.25, -1.15, 0.09, 0x8a4f22); };
 const DONKEY = (o) => { const a = beast(o, { c: 0x8c8078, l: 0.95, h: 0.62, r: 0.33, leg: 0.06, neck: 0.4, lean: 0.3, head: 0.19, snout: 0xd8d0c8, ear: 0.05 }); for (const s of [-1, 1]) o.ball(s * 0.1, a.hy + 0.28, a.hb - 0.08, 0.065, 0x7a6e66, 2.6); o.box(0, a.y + 0.24, 0, 0.62, 0.08, 0.7, 0xb8553a); };
-function animal(fn, x, z, h = 0, lag = build) { const q = { m: lag(fn), x: X + x, z, y: 0, h, vx: 0, vz: 0, sit: 0 }; S.beasts.push(q); return q; }
+const ART = new Map([[LION, 'love'], [DONKEY, 'esel'], [kinds.sau, 'sau'], [kinds.gris, 'gris']]), TRENGS = { daniel: 'love', samaritan: 'esel', moses: 'sau', son: 'gris' };
+function animal(fn, x, z, h = 0, lag = build) {
+  const art = ART.get(fn), q = { x: X + x, z, y: 0, h, vx: 0, vz: 0, sit: 0 }; S.beasts.push(q); if (!art) { q.m = lag(fn); return q; }
+  const d = (q.d = nyttDyr(art, { gammel: () => enkel(fn) })); d.g.position.set(q.x, 0, z); d.g.rotation.y = h; G.scene.add(d.g); onEnd(() => fjernDyr(d)); return q;
+}
 // Kulissene bygges med de samme formene og overflatene som rommene: stein, puss, tre, stoff og vann
 function kulisse(fn, x = 0, z = 0, h = 0, rom) { let rr = 7; const m = ting3d((o, k) => { o.k = k; o.R = () => ((rr = (rr * 16807) % 2147483647) / 2147483647); fn(o, k); }); m.matrixAutoUpdate = true; m.frustumCulled = false; m.position.set(X + x, 0, z); m.rotation.y = h; G.scene.add(m); onEnd(() => { G.scene.remove(m); m.geometry.dispose(); }); return m; }
 // Havet som deler seg: en blokk på 1×1×1 med bølger i flatene, og en skumkam langs kanten
@@ -111,7 +116,7 @@ function step(q, dt) {
 function frame() {
   const dt = G.dt, p = G.player; G.weapon = 0; G.safe = Math.max(G.safe, 0.5); const last = S.trail.at(-1); if (!last || dist(last, p) > 0.4) { S.trail.push({ x: p.x, z: p.z }); if (S.trail.length > 160) S.trail.shift(); }
   const c = G.camera.position; for (const q of here.folk) { step(q, dt); q.hidden = Math.hypot(q.x - c.x, q.z - c.z) < 1.5 && q.y < 3; }
-  for (const q of S.beasts) { const v = step(q, dt); q.sit = damp(q.sit, q.rest ? 1 : 0, 3, dt); q.m.position.set(q.x, q.y + (v ? Math.abs(Math.sin(G.t * (3 + v * 1.6))) * 0.05 : 0), q.z); q.m.rotation.set(0, q.h, v ? Math.sin(G.t * (3 + v * 1.6)) * 0.025 : 0); q.m.scale.set(1 + q.sit * 0.08, 1 - q.sit * 0.42 + Math.sin(G.t * 1.8) * 0.01, 1); }
+  for (const q of S.beasts) { const v = step(q, dt); if (q.d) { q.d.v = v; q.d.hvile = !!q.rest; q.d.g.position.set(q.x, q.y, q.z); q.d.g.rotation.y = q.h; continue; } q.sit = damp(q.sit, q.rest ? 1 : 0, 3, dt); q.m.position.set(q.x, q.y + (v ? Math.abs(Math.sin(G.t * (3 + v * 1.6))) * 0.05 : 0), q.z); q.m.rotation.set(0, q.h, v ? Math.sin(G.t * (3 + v * 1.6)) * 0.025 : 0); q.m.scale.set(1 + q.sit * 0.08, 1 - q.sit * 0.42 + Math.sin(G.t * 1.8) * 0.01, 1); }
   for (const q of G.duo) { S.bound?.(q); for (const o of S.solids) { const d = dist(q, o); if (d < o.r) { const a = d < 0.01 ? 0 : Math.atan2(q.x - o.x, q.z - o.z); q.x = o.x + Math.sin(a) * o.r; q.z = o.z + Math.cos(a) * o.r; } } const d = Math.hypot(q.x - X, q.z); if (d > R) { q.x = X + ((q.x - X) / d) * R; q.z = (q.z / d) * R; } }
   S.tick?.(dt);
 }
@@ -259,7 +264,7 @@ export const STORIES = [
   { id: 'son', name: 'Den bortkomne sønnen', ref: 'Lukas 15,11–32', play: son, teaser: 'Fra fest til grisebinge og hjem igjen.', what: 'En sønn krever arven, sløser bort alt og ender som grisepasser. Når han går hjem for å be om unnskyldning, løper faren ham i møte og lager fest.', idea: 'Jesus fortalte dette for å vise hvordan Gud tar imot den som kommer tilbake.', made: 'I Bibelen snakker ikke de to brødrene sammen, og vi får ikke vite hva storebror gjorde.', quiz: { q: 'Hva gjorde faren da han så sønnen langt borte?', a: ['Lukket døra', 'Ba ham vente ute', 'Løp ham i møte'], r: 2, hint: 'Han var raskere enn man skulle tro' } },
 ];
 const read = () => (G.save.bible ||= {}), count = () => STORIES.filter((s) => read()[s.id]).length;
-function* tell(s) { Object.assign(S, { story: s, solids: [], beasts: [], trail: [], tick: null, bound: null, done: false, lift: false, goal: null, meter: null, quiz: null }); yield* along((function* () { yield* s.play(); G.player.cue = undefined; yield* quiz(s.quiz); })(), () => { if (G.inside?.id === 'bibel') frame(); }); }
+function* tell(s) { Object.assign(S, { story: s, solids: [], beasts: [], trail: [], tick: null, bound: null, done: false, lift: false, goal: null, meter: null, quiz: null }); const art = TRENGS[s.id]; if (art && !/[?&]manual/.test(location.search)) for (let t = 0; t < 8 && !dyrKlar(art); t += G.dt) yield; yield* along((function* () { yield* s.play(); G.player.cue = undefined; yield* quiz(s.quiz); })(), () => { if (G.inside?.id === 'bibel') frame(); }); }
 function start(s) { runSide(s.name, tell(s), { stop() {}, done: () => finish(s) }); }
 function finish(s) {
   const first = !read()[s.id], grew = learn(s.id); read()[s.id] = 1; const n = count(), all = first && n === STORIES.length; if (first) { G.save.kr += 120; if (all) G.save.kr += 777; } addPoints(first ? 60 : 20, true); writeSave(); sfx('win'); const next = STORIES.find((q) => !read()[q.id]);

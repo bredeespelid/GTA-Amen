@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { G, clamp, rand, pick, damp, TAU } from './util.js';
 import { Geo, snowy } from './gfx.js';
-import { U, SKY_U, SKY_FN, FOG_FN, skyUniforms } from './shade.js';
+import { U, SKY_U, SKY_FN, FOG_FN, skyUniforms, quality } from './shade.js';
 import { doors, blocked } from './world.js';
 import { makePerson, removePerson, adopt } from './people.js';
 import { sfx } from './audio.js';
 import { tramAt, STOPS, TRAM_LEN, FLAGS, CAROUSEL } from './winter.js';
 import { water } from './water.js';
+import { dyreform } from './dyr.js';
 
 let glowMat, bodyMat, Q = null; const mesh = (g, m, s = true) => { const q = new THREE.Mesh(g.build ? g.build() : g, m); q.castShadow = s; q.receiveShadow = s; return q; };
 
@@ -66,12 +67,13 @@ function moveBoats(dt, light) {
 }
 
 // ---------- Måker og flagg (beveger seg helt i shaderen) ----------
-let gulls, flags, ride, rideT = 0;
+let gulls, gullNy = null, flags, ride, rideT = 0;
 function initGulls() {
   const g = new Geo(); g.quad([-0.07, 0, 0.32], [0.07, 0, 0.32], [0.09, 0, -0.3], [-0.09, 0, -0.3], 0xffffff); g.quad([0.07, -0.02, 0.32], [-0.07, -0.02, 0.32], [-0.09, -0.02, -0.3], [0.09, -0.02, -0.3], 0xe8ecf0); g.tri([-0.03, 0, 0.32], [0.03, 0, 0.32], [0, -0.01, 0.42], 0xf0a030); for (const s of [-1, 1]) { g.quad([s * 0.06, 0, 0.14], [s * 0.5, 0.02, 0.16], [s * 0.5, 0.02, -0.1], [s * 0.06, 0, -0.14], 0xd6dde6); g.quad([s * 0.5, 0.02, 0.16], [s * 0.98, 0.0, -0.02], [s * 0.94, 0, -0.1], [s * 0.5, 0.02, -0.1], 0x8f9aa8); }
   const spots = [[-150, 11, 345, 26], [-180, 13, 300, 34], [-70, 16, 300, 30], [-36, 41, -22, 20], [140, 10, 315, 40], [0, 26, -505, 34]], n = 36, o = new Float32Array(n * 4), q = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const s = spots[i % 6]; o.set([s[0] + ((i * 37) % 17) - 8, s[1] + ((i * 23) % 9), s[2] + ((i * 53) % 21) - 10, s[3] * (0.45 + ((i * 29) % 10) / 14)], i * 4); q.set([(i * 2.4) % TAU, (0.2 + ((i * 13) % 7) * 0.02) * (i % 2 ? 1 : -1), 0.85 + ((i * 7) % 5) * 0.09], i * 3); }
   const geo = new THREE.InstancedBufferGeometry(), src = g.build(); geo.index = src.index; geo.setAttribute('position', src.attributes.position); geo.setAttribute('color', src.attributes.color); geo.setAttribute('o', new THREE.InstancedBufferAttribute(o, 4)); geo.setAttribute('q', new THREE.InstancedBufferAttribute(q, 3)); geo.instanceCount = n;
-  gulls = new THREE.Mesh(geo, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: skyUniforms, vertexShader: 'attribute vec3 color; attribute vec4 o; attribute vec3 q; uniform float uT; varying vec3 vC, vW; void main(){ float a=q.x+uT*q.y; vec3 p=position; float gl=smoothstep(-.2,.5,sin(uT*.45+q.x*5.)); float f=sin(uT*9.+q.x*7.)*(1.-gl*.85)+.18*gl; float w=abs(p.x); p.y+=w*f*.62-w*w*.22; p*=q.z*1.25; float bk=.35*sign(q.y); p=vec3(p.x*cos(bk)-p.y*sin(bk),p.x*sin(bk)+p.y*cos(bk),p.z); float d=sign(q.y); vec2 t=vec2(-sin(a),cos(a))*d; vec3 c=o.xyz+vec3(cos(a)*o.w,sin(uT*.3+q.x*3.)*2.2,sin(a)*o.w); vW=c+vec3(t.y*p.x+t.x*p.z,p.y,-t.x*p.x+t.y*p.z); vC=color; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }', fragmentShader: `varying vec3 vC, vW; uniform float uSunI; uniform vec3 uAmb; ${SKY_U} ${SKY_FN} ${FOG_FN} void main(){ gl_FragColor=vec4(air(vC*(uAmb*1.1+uSunCol*uSunI*.7),vW),1.); }` })); gulls.frustumCulled = false; gulls.userData.mirror = 2; G.scene.add(gulls);
+  // Den ordentlige måka (NY) hentes først. Den enkle over brukes bare om det ikke går, så ingen ser dem bytte.
+  gulls = new THREE.Mesh(geo, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...skyUniforms, uMap: { value: null } }, vertexShader: '\n#ifdef NY\n varying vec2 vU;\n#endif\n attribute vec3 color; attribute vec4 o; attribute vec3 q; uniform float uT; varying vec3 vC, vW; void main(){ float a=q.x+uT*q.y; vec3 p=position; float gl=smoothstep(-.2,.5,sin(uT*.45+q.x*5.)); float f=sin(uT*9.+q.x*7.)*(1.-gl*.85)+.18*gl; float w=abs(p.x); p.y+=w*f*.62-w*w*.22; p*=q.z*1.25; float bk=.35*sign(q.y); p=vec3(p.x*cos(bk)-p.y*sin(bk),p.x*sin(bk)+p.y*cos(bk),p.z); float d=sign(q.y); vec2 t=vec2(-sin(a),cos(a))*d; vec3 c=o.xyz+vec3(cos(a)*o.w,sin(uT*.3+q.x*3.)*2.2,sin(a)*o.w); vW=c+vec3(t.y*p.x+t.x*p.z,p.y,-t.x*p.x+t.y*p.z); vC=color;\n#ifdef NY\n vU=uv; vC=vec3(.86+.2*normal.y);\n#endif\n gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }', fragmentShader: `varying vec3 vC, vW;\n#ifdef NY\n varying vec2 vU; uniform sampler2D uMap;\n#endif\n uniform float uSunI; uniform vec3 uAmb; ${SKY_U} ${SKY_FN} ${FOG_FN} void main(){ vec3 c=vC;\n#ifdef NY\n c*=texture2D(uMap,vU).rgb;\n#endif\n gl_FragColor=vec4(air(c*(uAmb*1.1+uSunCol*uSunI*.7),vW),1.); }` })); gulls.frustumCulled = false; gulls.userData.mirror = 2; G.scene.add(gulls);
 }
 function initFlags() {
   const n = FLAGS.length, p = new THREE.PlaneGeometry(1, 1, 14, 5).translate(0.5, -0.5, 0), geo = new THREE.InstancedBufferGeometry(), o = new Float32Array(n * 3); FLAGS.forEach(([x, z, h], i) => o.set([x, (z < -400 ? 7 : z > 290 ? 0.2 : 0.15) + h - 0.1, z], i * 3)); geo.index = p.index; geo.setAttribute('position', p.attributes.position); geo.setAttribute('uv', p.attributes.uv); geo.setAttribute('o', new THREE.InstancedBufferAttribute(o, 3)); geo.instanceCount = n;
@@ -96,8 +98,13 @@ export function initLife() {
   bodyMat = snowy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.85); glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
   G.scene.add(fleet); initBoats(); initGulls(); initFlags(); initRide(); addTram(STOPS[3].s - 40); addTram(STOPS[1].s - 60);
 }
-export function lifeQuality(q) { gulls.geometry.instanceCount = q.gulls; boats.forEach((b, i) => (b.on = i < q.boats)); trams.forEach((t, i) => (t.on = i < q.trams)); }
+function nyeMaaker() {
+  const a = dyreform('maake'); if (a === null) return; if (!a) { gullNy = false; return; }
+  const gml = gulls.geometry, S = 1.6; gullNy = [1, 2].map((i) => { const g = a.geo(i, THREE.InstancedBufferGeometry); g.setAttribute('position', a.geo(i).attributes.position.clone().applyMatrix4(new THREE.Matrix4().makeScale(S, S, S).setPosition(0, -0.21 * S, 0))); for (const k of ['skinIndex', 'skinWeight', 'aP']) g.deleteAttribute(k); for (const k of 'oq') g.setAttribute(k, gml.attributes[k]); return g; });
+  gulls.material.defines = { NY: 1 }; gulls.material.uniforms.uMap.value = a.map; gulls.material.needsUpdate = true; gml.dispose(); lifeQuality(quality());
+}
+export function lifeQuality(q) { if (gullNy) gulls.geometry = gullNy[q.lv > 1 ? 0 : 1]; gulls.geometry.instanceCount = q.gulls; boats.forEach((b, i) => (b.on = i < q.boats)); trams.forEach((t, i) => (t.on = i < q.trams)); }
 export function updateLife(dt, light) {
-  const out = !G.inside, n = U.lamp.value, c = G.camera.position; glowMat.color.setRGB(0.24 + n * 1.35, 0.27 + n * 1.2, 0.3 + n * 1.0); gulls.visible = flags.visible = out;
+  const out = !G.inside, n = U.lamp.value, c = G.camera.position; glowMat.color.setRGB(0.24 + n * 1.35, 0.27 + n * 1.2, 0.3 + n * 1.0); flags.visible = out; if (gullNy === null) nyeMaaker(); gulls.visible = out && gullNy !== null;
   if (G.cut) cutLast = true; if (out) for (const t of trams) moveTram(t, dt); cutLast = !!G.cut; moveBoats(dt, light); ride.visible = out && Math.abs(c.x - CAROUSEL.x) < 160 && Math.abs(c.z - CAROUSEL.z) < 160; rideT += dt; ride.rotation.y = rideT * 0.7; useDoors(dt);
 }
