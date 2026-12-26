@@ -254,7 +254,8 @@ function patch(s) {
       { float ph=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17, a=max(transformed.y-.6,0.); a=a*a*uSway*uWind; transformed.x+=a*(sin(uT*1.3+ph)+.35*sin(uT*3.1+ph*2.+transformed.x)); transformed.z+=a*.7*sin(uT*1.1+ph*1.7); }
     #endif`);
   let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${def}${va ? 'varying float vAir;' : ''}${HEAD}${o.win ? `flat varying float vS; ${cut ? 'flat varying vec4 vF, vA, vB; float gSh=1.;' : ''} ${ROOM} ${WIN}` : ''}\n vec4 gLM=vec4(0.); float gWet=0., gSnow=0., gRut=0.;${lay ? ' flat varying float vL; flat varying vec4 vK;' : ''}${det ? '\n vec3 dN=vec3(0.);\n uniform highp sampler2DArray uDet;' : ''}`)
-    .replace('#include <fog_fragment>', `#ifdef USE_FOG
+    .replace('#include <fog_fragment>', `if(!(dot(gl_FragColor.rgb,vec3(1.))<600.)) gl_FragColor.rgb=vec3(.3); // en ugyldig lysverdi får aldri slippe ut i bildet, der blir den til en lysende flekk
+    #ifdef USE_FOG
       if(uOut>.5) gl_FragColor.rgb=${va ? 'mix(gl_FragColor.rgb,uFog,vAir)' : 'air(gl_FragColor.rgb,vFW)'};
     #endif`);
   if (lit) {

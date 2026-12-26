@@ -66,7 +66,7 @@ const scenarios = {
     const { G, avatarer: A, setQuality } = __gta, T = window.T, vent = async () => { for (let i = 0; i < 400; i++) { T.run(1 / 30); if (i > 12 && !A.venter) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error('figurene ble aldri ferdig lastet: ' + A.venter); };
     setQuality('medium'); G.save.mission = 6; T.run(1); await vent(); T.run(0.5); T.assert(G.duo[0].av?.m?.visible, 'Jonas er ikke byttet ut'); const n = A.aktive; T.assert(n >= 1 && n <= 40, 'antall: ' + n);
     const bm = G.duo[0].av.m.skeleton.boneMatrices; T.assert(bm.every(Number.isFinite), 'ugyldig skjelett'); __gta.openWardrobe && (G.duo[0].look.robe = true); await vent(); T.run(0.5); T.assert(G.duo[0].av.f.key.includes('kappe'), 'kappa mangler'); delete G.duo[0].look.robe;
-    setQuality('low'); T.run(0.2); T.assert(!G.duo[0].av?.m?.visible, 'lav grafikk skal bruke de enkle figurene'); return `${n} synlige, ${A.lastet} deler lastet`;
+    setQuality('low'); await vent(); T.run(0.5); T.assert(G.duo[0].av?.m?.visible, 'lav grafikk skal også ha de nye figurene'); const synes = G.people.filter((p) => !p.hidden && !p.car && Math.hypot(p.x - G.camera.position.x, p.z - G.camera.position.z) < 60); T.assert(synes.every((p) => p.av?.m), 'noen på gata er gamle figurer'); return `${n} synlige, ${A.lastet} deler lastet`;
   },
   'Oppdrag 1–3': () => {
     const { G } = __gta, T = window.T, v = () => G.cars.find((c) => c.keep);

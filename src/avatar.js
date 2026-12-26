@@ -23,7 +23,7 @@ const HODER = {
 const avst = (a, b) => Math.hypot(((a >> 16) & 255) - ((b >> 16) & 255), ((a >> 8) & 255) - ((b >> 8) & 255), (a & 255) - (b & 255)) / 255, NARHET = { pony: 'bun', bun: 'pony', braids: 'pony', curly: 'short', long: 'pony', bob: 'short', bald: 'short', short: 'curly' };
 const herav = (k) => k.her ?? (k.long || ['long', 'bob', 'bun', 'braids'].includes(k.hs));
 function velgHode(k, seed) {
-  if (k.hode) return k.hode; const her = !!herav(k), hs = k.hs || (k.long ? 'long' : 'short'); let best = 1e9, ut = her ? 'f1' : 'm3', i = 0;
+  if (k.hode) return k.hode; if (k.dummy) return 'm6'; const her = !!herav(k), hs = k.hs || (k.long ? 'long' : 'short'); let best = 1e9, ut = her ? 'f1' : 'm3', i = 0;
   for (const id in HODER) { const h = HODER[id]; if (!!h.her !== her) continue; const s = avst(k.skin ?? 0xe3ab82, h.hud) * 2.2 + (k.hair === null || k.hair === undefined ? 0 : avst(k.hair, h.haar) * 1.1) + (h.hs === hs ? 0 : NARHET[hs] === h.hs ? 0.35 : 0.7) + (!!k.beard === !!h.beard ? 0 : 0.6) + (Math.sin(seed * 7.1 + i++ * 2.3) + 1) * 0.13; if (s < best) { best = s; ut = id; } }
   return ut;
 }
@@ -65,7 +65,7 @@ function del(id, foran) { let q = lager.get(id); if (!q) { lager.set(id, (q = { 
 const VS = `attribute vec4 aD; varying vec3 vR; varying vec2 vU; flat varying vec3 vD; uniform sampler2D uMorf; uniform float uMw[12]; uniform float uFat; uniform int uHn;`;
 // Fyldig eller slank kropp: huden og klærne flyttes langs normalen, mest rundt magen.
 const FORM = `{ float a=aD.x, y=position.y; if(a>7.5){ float w=a<8.5||a>15.5?.13+.16*exp(-pow((y-1.06)/.17,2.))*(.55+.45*normal.z):a<9.5?.1:a<10.5?.13*smoothstep(.1,.8,y):0.; w*=smoothstep(1.56,1.40,y); transformed+=vec3(normal.x,normal.y*.3,normal.z)*uFat*w; } }`;
-const FS = `varying vec3 vR; varying vec2 vU; flat varying vec3 vD; uniform sampler2D uHa, uHn2, uHt, uKa, uKn, uKm; uniform vec3 uTo[4], uX[12], uHud, uHaar, uHansk, uTights, uB1, uB2; uniform vec4 uTa, uLys; uniform float uStrikk, uKne, uSlips, uErme, uTi, uHa2, uSkinn;
+const FS = `varying vec3 vR; varying vec2 vU; flat varying vec3 vD; uniform sampler2D uHa, uHn2, uHt, uKa, uKn, uKm; uniform vec3 uTo[4], uX[12], uHud, uHaar, uHansk, uTights, uB1, uB2; uniform vec4 uTa, uLys; uniform vec3 uDukke; uniform float uStrikk, uKne, uSlips, uErme, uTi, uHa2, uSkinn;
   float aSkin=0., aHair=0., aRgh=.8, aRim=.8; vec3 aNm=vec3(0.,0.,1.); 
   float lf(float l, float m, vec3 t){ return pow(clamp(l/m,.02,2.4),mix(1.,.42,smoothstep(.12,.6,dot(t,vec3(.3,.6,.1))))); } // lyse klær får mildere folder enn mørke, som i virkeligheten
   float hs1(vec2 p){ return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5); }
@@ -91,6 +91,7 @@ const MAP = `{ vec2 dx=dFdx(vU), dy=dFdy(vU); float P=vD.x; vec3 c; float al=1.;
     vec3 ut=c; ut=mix(ut,t0*lf(l,ly.x,t0),w.x*uTa.x); ut=mix(ut,uTo[1]*lf(l,ly.y,uTo[1]),w.y*uTa.y); ut=mix(ut,t2*lf(l,ly.z,t2),w.z*uTa.z); ut=mix(ut,uTo[3]*clamp(l/uLys.w,.35,1.12),w.w*uTa.w);
     aSkin=hud; vec3 h=c*uHud*uHansk; if(P>11.5&&uHa2>.5){ h=uHansk*(.6+.8*l); aSkin=0.; aRgh=.95; } if(P>9.5&&P<10.5&&uTi>.5){ h=uTights*clamp(l/.4,.4,1.6); aSkin=0.; aRgh=.8; } ut=min(ut,vec3(.8)); c=mix(ut,h,hud); if(uSkinn>.5) aRgh=mix(aRgh,.38,w.x); if(P<8.5&&vR.y>1.3) aSkin*=1.; }
   else { int k=int(P-15.5); c=uX[k]*vD.y; aRgh=vD.z; float fw=max(length(dx),length(dy)); if(aRgh>.75){ vec2 q=vU*vec2(260.,260.); c*=1.+.10*sin(q.x)*sin(q.y)*smoothstep(.006,.0015,fw)*1.; } }
+  if(uDukke.x>0.&&(P<7.5||aSkin>.5)){ c=uDukke; aSkin=aHair=0.; aRgh=.42; aNm=vec3(0.,0.,1.); al=1.; } // utstillingsdukke
   diffuseColor.rgb*=c; diffuseColor.a=al; }`;
 const NORM = `if(abs(aNm.x)+abs(aNm.y)>.002){ vec3 q0=dFdx(-vViewPosition), q1=dFdy(-vViewPosition); vec2 s0=dFdx(vU), s1=dFdy(vU); vec3 a=cross(q1,normal), b=cross(normal,q0), T=a*s0.x+b*s1.x, Bt=a*s0.y+b*s1.y; float d=max(dot(T,T),dot(Bt,Bt)), k=d==0.?0.:inversesqrt(d)*faceDirection; normal=normalize(T*(aNm.x*k)+Bt*(aNm.y*k)+normal*aNm.z); }`;
 // Huden slipper lyset litt rundt kanten av skyggen, og blir varm der. Hår får en myk glans på tvers av hodet.
@@ -120,7 +121,7 @@ const former = new Map();
 function form(H, K, X, key) {
   let f = former.get(key); if (f) return f; const nH = H.n, nK = K.n, L = []; for (let i = 0; i < NB; i++) L.push([K.ledd[i * 3] / 100, K.ledd[i * 3 + 1] / 100, K.ledd[i * 3 + 2] / 100]);
   const a = HALS[H.kvinne ? 1 : 0], b = HALS[K.kvinne ? 1 : 0], off = [0, b[1] - a[1], b[2] - a[2]], hs = K.kvinne || !H.kvinne ? 1 : 1.04; if (off[1]) for (const i of [B.eyeL, B.eyeR]) L[i] = [Math.sign(L[i][0]) * 0.0302 * hs, (1.612 - a[1]) * hs + b[1], (0.029 - a[2]) * hs + b[2]];
-  const P = [], N = [], U = [], S = [], W = [], D = [], I0 = [], I1 = [], rom = { P, N, U, S, W, D, I0, I1, L, nH, H, K, off, X };
+  const P = [], N = [], U = [], S = [], W = [], D = [], I0 = [], I1 = [], I2 = [], rom = { P, N, U, S, W, D, I0, I1, L, nH, H, K, off, X };
   for (let i = 0; i < nH; i++) { P.push((H.pos[i * 3] / 3e4 - a[0]) * hs + b[0], (H.pos[i * 3 + 1] / 3e4 + 0.9 - a[1]) * hs + b[1], (H.pos[i * 3 + 2] / 3e4 - a[2]) * hs + b[2]); D.push(H.del[i], 1, 0.6, 0); }
   for (let i = 0; i < nK; i++) { P.push(K.pos[i * 3] / 3e4, K.pos[i * 3 + 1] / 3e4 + 0.9, K.pos[i * 3 + 2] / 3e4); D.push(K.del[i], 1, 0.8, 0); }
   for (const q of [H, K]) { for (let i = 0; i < q.n; i++) N.push(q.nor[i * 3] / 127, q.nor[i * 3 + 1] / 127, q.nor[i * 3 + 2] / 127); for (const v of q.uv) U.push(v / 65535); S.push(...q.si); for (const v of q.sw) W.push(v / 255); }
@@ -128,10 +129,10 @@ function form(H, K, X, key) {
   const krage = (x, z) => { const v = (Math.atan2(x, z - (K.kvinne ? -0.055 : 0)) / Math.PI) * 18, i = Math.round(v); return Math.min(...[-1, 0, 1].map((e) => K.krage[(((i + e) % 36) + 36) % 36] || 200)); };
   const under = (i) => { if (D[i * 4] === 5) return true; if (D[i * 4] !== 3) return false; const y = P[i * 3 + 1] * 100, k = krage(P[i * 3], P[i * 3 + 2]); return k < 190 && y < k - 1.6; };
   const inn = (ut, src, o) => { for (let t = 0; t < src.length; t += 3) { const q = [src[t] + o, src[t + 1] + o, src[t + 2] + o]; if (!o && q.every(under)) continue; if (rom.skjul && q.every(rom.skjul)) continue; ut.push(...q); } };
-  const etter = plagg(rom); inn(I0, H.i0, 0); inn(I0, K.i0, nH); inn(I1, H.i1, 0); inn(I1, K.i1, nH); etter?.();
+  const etter = plagg(rom); inn(I0, H.i0, 0); inn(I0, K.i0, nH); inn(I1, H.i1, 0); inn(I1, K.i1, nH); inn(I2, H.i2 || H.i1, 0); inn(I2, K.i2 || K.i1, nH); etter?.(); for (let t = 0; t < I1.length; t += 3) if (I1[t] >= nH + nK) I2.push(I1[t], I1[t + 1], I1[t + 2]);
   const at = { position: new THREE.BufferAttribute(new Float32Array(P), 3), normal: new THREE.BufferAttribute(new Float32Array(N), 3), uv: new THREE.BufferAttribute(new Float32Array(U), 2), skinIndex: new THREE.BufferAttribute(new Uint8Array(S), 4), skinWeight: new THREE.BufferAttribute(new Float32Array(W), 4), aD: new THREE.BufferAttribute(new Float32Array(D), 4) };
   const geo = (I) => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(P.length / 3 > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); return g; };
-  former.set(key, (f = { g: [geo(I0), geo(I1)], nH, L, brukt: G.t, key, tri: [I0.length / 3, I1.length / 3], stell: stell(L) })); return f;
+  former.set(key, (f = { g: [geo(I0), geo(I1), geo(I2)], nH, L, brukt: G.t, key, tri: [I0.length / 3, I1.length / 3, I2.length / 3], stell: stell(L) })); return f;
 }
 
 // ---------- Hvilestilling ----------
@@ -154,38 +155,40 @@ function stell(L) {
 const VENT = { vent: true }, manuell = /[?&]manual/.test(location.search), tid = () => performance.now() / 1000;
 // Begynner å hente delene til et utseende. Svarer true når alt er klart (eller ikke skal hentes).
 export function figurKlar(look, seed = 1) {
-  if (avatarer.av || !NOK[G.settings.quality] || look.dummy || feil > 6) return true;
+  if (avatarer.av || feil > 6) return true;
   return ['h-' + velgHode(look, seed), 'k-' + velgKropp(look, seed)].map((id) => !!del(id, true) || !!lager.get(id).feil).every(Boolean) && (klar || !varmer);
 }
 // Den som ikke har vært i bildet ennå, vises først når den nye figuren er klar. Da slipper man å se to utgaver etter hverandre.
-const vent = (p, a, sek) => { if (manuell || p.gml || a.m) return null; a.ny ??= tid(); return tid() - a.ny < sek ? VENT : null; };
+const vent = (p, a) => { if (manuell) return null; a.vt ??= tid(); return tid() - a.vt < 60 ? VENT : null; };
 
 // ---------- Figurene som er i bruk ----------
 let grense = 0, antall = 0; const alle = new Set(), dist = [], gruppe = new THREE.Group();
 export const avatarer = { get aktive() { return antall; }, get lastet() { return [...lager.values()].filter((q) => q.v).length; }, get venter() { return ko.length + paa + gang + (varmer && !klar ? 1 : 0); }, alle, former, av: false };
-const lin = (h) => new THREE.Color(h ?? 0x808080), NOK = { low: 0, medium: 9, high: 16, ultra: 24 }, REKKE = { low: 0, medium: 20, high: 30, ultra: 42 };
+const lin = (h) => new THREE.Color(h ?? 0x808080);
+// Alle folk er realistiske, på alle avstander. Detaljene avtar: [helt nett, lettere nett] i meter, så det letteste.
+const NIVÅ = { low: [0, 7], medium: [8, 20], high: [13, 32], ultra: [18, 45] };
 function nokkel(k) { let s = ''; for (const q in k) if (q !== 'name') s += q + ':' + k[q] + ';'; return s; }
 export function avatarFor(p, d) {
-  const q = G.settings.quality; if (avatarer.av || !NOK[q] || p.look.dummy || feil > 6) return null; dist.push(d); const helt = !!p.look.hode || p.kind === 'actor'; if (d > REKKE[q] || (d > grense && !helt)) return null;
-  let a = p.av; if (!a) p.av = a = { p, k: null }; const k = p.look, sg = a.look === k && G.t - (a.sjekk || -9) < 0.25 && G.t >= a.sjekk ? a.k : ((a.sjekk = G.t), (a.look = k), nokkel(k));
+  const q = G.settings.quality; if (avatarer.av || feil > 6) return null; const helt = !!p.look.hode || p.kind === 'actor' || d < 15;
+  let a = p.av; if (!a) p.av = a = { p, k: null, nr: avnr++ }; const k = p.look, sg = a.look === k && G.t - (a.sjekk || -9) < 0.25 && G.t >= a.sjekk ? a.k : ((a.sjekk = G.t), (a.look = k), nokkel(k));
   if (sg !== a.k || a.q !== q) { // nye klær eller ny person: finn deler. Den forrige figuren blir stående til de nye klærne er hentet.
     const hid = velgHode(k, p.seed), kid = velgKropp(k, p.seed), H = del('h-' + hid, helt), K = del('k-' + kid, helt); if (lager.get('h-' + hid).feil || lager.get('k-' + kid).feil) return null;
-    if (!H || !K) return a.m && klar ? bruk(a, d) : vent(p, a, helt ? 8 : 2); if (!helt && laget >= 1) return a.m && klar ? bruk(a, d) : vent(p, a, 2); laget++; kle(a, k, H, K, hid, kid); a.k = sg; a.q = q; a.for = k;
+    if (!H || !K) return a.m && klar ? bruk(a, d) : vent(p, a); if (laget >= (p.kind === 'actor' ? 4 : 2)) return a.m && klar ? bruk(a, d) : vent(p, a); laget++; kle(a, k, H, K, hid, kid); a.k = sg; a.q = q; a.for = k;
   }
-  return a.m && (klar || varm(a)) ? bruk(a, d) : a.m && !klar && !p.gml && !manuell && tid() - (a.ny ??= tid()) < 8 ? VENT : null;
+  if (a.m && !klar) varm(a); return a.m && klar ? bruk(a, d) : a.m && !manuell && tid() - (a.vt ??= tid()) < 60 ? VENT : null;
 }
 // Shaderen lages i bakgrunnen første gang, så bildet ikke stopper opp. Den gamle figuren står der så lenge.
 let klar = false, varmer = false; function varm(a) { if (varmer) return false; varmer = true; const r = G.renderer, t = r.getRenderTarget(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), ok = () => { klar = true; rt.dispose(); }; r.setRenderTarget(rt); try { if (r.extensions.has('KHR_parallel_shader_compile')) r.compileAsync(a.m, G.camera, G.scene).then(ok, ok); else { r.compile(a.m, G.camera, G.scene); ok(); } } catch { ok(); } r.setRenderTarget(t); return false; }
 let laget = 0;
-function bruk(a, d) { a.sett = G.t; a.tegnet = true; a.f.brukt = G.t; antallNaa++; const nar = d < (quality().lv > 1 ? 13 : 8); a.m.geometry = a.f.g[nar ? 0 : 1]; a.nar = nar; return a; }
+function bruk(a, d) { a.sett = G.t; a.tegnet = true; a.f.brukt = G.t; antallNaa++; const N = NIVÅ[G.settings.quality] || NIVÅ.medium; a.m.geometry = a.f.g[d < N[0] ? 0 : d < N[1] ? 1 : 2]; a.d = d; const nar = d < Math.max(N[0], 5) && !a.p.look.dummy; a.nar = nar; return a; }
 let antallNaa = 0;
 // Hodet som er valgt til en forbipasserende, brukes også på avstand, så ingen skifter hårfarge når man kommer nærmere.
-export function fjern(p) { const k = p.look; if (k.hode || k.dummy || G.settings.quality === 'low' || avatarer.av) return k; if (p.fk !== k) { p.fk = k; const h = HODER[velgHode(k, p.seed)]; p.fl = !h ? k : { ...k, skin: h.hud, hair: k.hair === null ? null : h.haar, hs: h.hs, beard: h.beard, sleeve: k.sleeve === k.skin && k.sleeve !== undefined ? h.hud : k.sleeve, tights: k.tights === k.skin && k.tights !== undefined ? h.hud : k.tights }; } return p.fl; }
+export function fjern(p) { const k = p.look; if (k.hode || k.dummy || avatarer.av) return k; if (p.fk !== k) { p.fk = k; const h = HODER[velgHode(k, p.seed)]; p.fl = !h ? k : { ...k, skin: h.hud, hair: k.hair === null ? null : h.haar, hs: h.hs, beard: h.beard, sleeve: k.sleeve === k.skin && k.sleeve !== undefined ? h.hud : k.sleeve, tights: k.tights === k.skin && k.tights !== undefined ? h.hud : k.tights }; } return p.fl; }
 function kle(a, k, H, K, hid, kid) {
   const X = plaggliste(k, K, kid), key = hid + '|' + kid + '|' + X.key, f = form(H, K, X, key); let u = a.u;
-  if (!u) { u = a.u = {}; for (const n of ['uMorf', 'uHa', 'uHn2', 'uHt', 'uKa', 'uKn', 'uKm', 'uFat', 'uHn', 'uStrikk', 'uKne', 'uSlips', 'uErme', 'uTi', 'uHa2', 'uSkinn', 'uHud', 'uHaar', 'uHansk', 'uTights', 'uB1', 'uB2', 'uTa', 'uLys', 'uTo', 'uX']) u[n] = { value: 0 }; u.uMw = { value: new Float32Array(12) }; }
+  if (!u) { u = a.u = {}; for (const n of ['uMorf', 'uHa', 'uHn2', 'uHt', 'uKa', 'uKn', 'uKm', 'uFat', 'uHn', 'uStrikk', 'uKne', 'uSlips', 'uErme', 'uTi', 'uHa2', 'uSkinn', 'uHud', 'uHaar', 'uHansk', 'uTights', 'uB1', 'uB2', 'uTa', 'uLys', 'uTo', 'uX', 'uDukke']) u[n] = { value: 0 }; u.uMw = { value: new Float32Array(12) }; }
   const S = (n, v) => (u[n].value = v), v3 = (c) => new THREE.Vector3(c.r, c.g, c.b), rgb = (h) => v3(lin(h)), del3 = (x, y) => new THREE.Vector3(x[0] / y[0], x[1] / y[1], x[2] / y[2]);
-  S('uMorf', H.mt); S('uHa', H.a); S('uHt', H.m); S('uKa', K.a); S('uKn', K.nt); S('uKm', K.m); S('uHn2', H.nt); S('uHn', f.nH); S('uFat', clamp((k.wide || 1) - 1 - (H.kvinne && !K.kvinne ? 0.12 : 0), -0.22, 0.35));
+  S('uDukke', k.dummy ? rgb(k.skin).multiplyScalar(0.9) : new THREE.Vector3(-1, 0, 0)); S('uMorf', H.mt); S('uHa', H.a); S('uHt', H.m); S('uKa', K.a); S('uKn', K.nt); S('uKm', K.m); S('uHn2', H.nt); S('uHn', f.nH); S('uFat', clamp((k.wide || 1) - 1 - (H.kvinne && !K.kvinne ? 0.12 : 0), -0.22, 0.35));
   S('uStrikk', k.band !== undefined && k.jacket === undefined && !k.robe && !k.vest ? (K.kvinne ? 2 : 1) : 0); S('uB1', rgb(kid === 'mdress' && k.tie !== undefined ? k.tie : k.band ?? 0)); S('uB2', rgb(k.band2 ?? k.band ?? 0)); S('uSlips', kid === 'mdress' && k.tie !== undefined ? 1 : 0); S('uKne', k.knee ? 1 : 0);
   const ytter = k.jacket ?? k.shirt, vest = k.vest, inn = vest ? k.sleeve ?? 0xffffff : (k.robe && !k.ruff) || k.jacket === undefined ? 0xf1f3f6 : k.shirt; S('uErme', vest ? 1 : 0); const dus = (h) => rgb(h).multiplyScalar(0.8); S('uTo', [dus(ytter), rgb(inn), rgb(k.robe ? k.shirt : kid === 'fkjole' || (k.skirt !== undefined && ['fskjort', 'fdrakt', 'fbluse', 'fsommer'].includes(kid)) ? k.skirt ?? k.shirt : X.L.some(([n]) => n === 'skjort') ? k.tights ?? k.skin : k.pants), dus(k.shoes ?? 0x2a2622)]); S('uTa', new THREE.Vector4(1, 1, 1, 1)); S('uLys', new THREE.Vector4(...K.lys));
   S('uHud', new THREE.Vector3(1.07, 0.985, 0.93)); S('uHansk', k.gloves !== undefined ? rgb(k.gloves) : del3(H.hud, K.hud)); S('uHa2', k.gloves !== undefined ? 1 : 0); S('uTi', k.tights !== undefined && k.tights !== k.skin ? 1 : 0); S('uTights', rgb(k.tights ?? 0)); S('uHaar', new THREE.Vector3(...H.haar)); S('uX', X.farger.map((c) => (c === 'haar' ? new THREE.Vector3(...H.haar).multiplyScalar(1.3) : rgb(c)))); while (u.uX.value.length < 12) u.uX.value.push(new THREE.Vector3(1, 1, 1)); S('uSkinn', ytter === 0x1c1a1c ? 1 : 0);
@@ -229,11 +232,14 @@ function ansikt(a, p, st, t) {
   const bt = t * 0.31, bi = Math.floor(bt), bf = (bt - bi) / 0.31 - stoy(bi + p.seed) * 2.4, bl = (x) => (x > 0 && x < 0.2 ? Math.sin((x / 0.2) * Math.PI) : 0); w[0] = Math.max(w[0], bl(bf), stoy(bi * 1.7) < 0.2 ? bl(bf - 0.28) : 0); w[9] *= 1 - w[0];
   const g = a.u.uMw.value, k = Math.min(1, G.dt * 11 + (a.ny ? 1 : 0)); for (let i = 0; i < 12; i++) g[i] = i === 0 || i === 3 || i === 11 ? w[i] : g[i] + (w[i] - g[i]) * k; a.ny = false; for (let i = 0; i < 12; i++) if (Math.abs(g[i]) < 0.004) g[i] = 0;
 }
+let bilde_nr = 0, avnr = 0; const kam = new THREE.Frustum(), ku = new THREE.Sphere();
 export function tegnAvatar(a, p, st, t, sp) {
   const j = p.j, L = a.f.L, S = a.f.stell, k = p.look, sit = st.k === 'sit', sc = (k.size || 1) * (a.kvinne ? 1.03 : a.hid[0] === 'f' || k.her ? 0.965 : 1), m = a.m, go = st.k === 'go', C = go ? clamp(sp / 1.4, 0, 1) : 0;
   let hip = sit ? 0.49 : st.k === 'fall' || st.k === 'air' ? 0.9 : Math.max(dyp(j[0], j[2], j[14]), dyp(j[1], j[3], j[15])); if (go) hip += Math.abs(Math.cos(p.phase)) * 0.07 * clamp((sp - 2.5) / 4, 0, 1); if (st.k === 'dance') hip += Math.abs(Math.sin(t * 9)) * 0.05; hip += L[0][1] - (L1 + L2 + FOTH) - (a.kvinne ? 0.031 : 0);
   // Roten: plass, retning og fall
   eul(q0, 0, p.h + j[11] * 0.3, 0); m.matrix.compose(v0.set(p.x, p.y, p.z), q0, en.setScalar(sc)); if (p.tilt) { T.makeRotationX((-p.tilt * Math.PI) / 2); T.setPosition(0, p.tilt * 0.15, 0); m.matrix.multiply(T); } m.matrixWorld.copy(m.matrix); m.matrixWorldNeedsUpdate = false;
+  // De som er utenfor bildet eller langt unna, trenger ikke nytt skjelett i hvert bilde.
+  if (a.sm === a.f && a.hodeM && p.kind !== 'actor' && !p.grip && !p.car) { if (a.d > 6 && !kam.intersectsSphere(ku.set(v0, 2.6))) return; if (a.d > 22 && (bilde_nr + a.nr) % (a.d > 50 ? 4 : 2)) return; } a.sm = a.f;
   const pust = Math.sin(t * 1.55), sv = Math.sin(p.phase); eul(qb, j[10] + pust * 0.006, j[11], go ? sv * 0.02 * C : 0); eul(R[0], j[10] * 0.15, go ? -sv * 0.07 * C : j[11] * 0.2, go ? -sv * 0.045 * C : 0); PO[0].set(go ? sv * 0.013 * C : 0, hip, 0);
   R[1].copy(R[0]).slerp(qb, 0.45); R[2].copy(R[0]).slerp(qb, 0.8); R[3].copy(qb); eul(q0, j[13] - (sit ? 0 : 0.02), j[12], go ? 0 : Math.sin(t * 0.37 + p.seed) * 0.02); qh.copy(qb).multiply(q0); if (go) qh.slerp(eul(q1, j[13] * 0.6, j[12], 0), 0.35); R[5].copy(qh); R[4].copy(qb).slerp(qh, 0.45);
   // Øynene leter litt rundt, og følger etter før hodet er framme.
@@ -265,14 +271,14 @@ export function tegnAvatar(a, p, st, t, sp) {
 }
 // Etter hvert bilde: skjul dem som ikke ble tegnet, og rydd bort det som ikke er brukt på en stund.
 export function flushAvatars() {
-  const q = G.settings.quality; dist.sort((a, b) => a - b); grense = dist.length > NOK[q] ? dist[NOK[q] - 1] + 0.3 : REKKE[q]; dist.length = 0; antall = antallNaa; antallNaa = 0; laget = 0;
+  bilde_nr++; kam.setFromProjectionMatrix(T.multiplyMatrices(G.camera.projectionMatrix, G.camera.matrixWorldInverse)); antall = antallNaa; antallNaa = 0; laget = 0;
   for (const a of alle) { a.m.visible = !!a.tegnet; if (!a.tegnet && (a.p.gone || G.t - a.sett > 25 || G.t < a.sett)) { gruppe.remove(a.m); a.m.material.dispose(); a.m.customDepthMaterial.dispose(); a.m.skeleton.dispose(); alle.delete(a); a.p.av = null; } a.tegnet = false; }
-  if (former.size > 34) for (const [k, f] of former) if (G.t - f.brukt > 20) { f.g.forEach((g) => g.dispose()); former.delete(k); if (former.size < 28) break; }
+  if (former.size > 60) for (const [k, f] of former) if (G.t - f.brukt > 20) { f.g.forEach((g) => g.dispose()); former.delete(k); if (former.size < 50) break; }
 }
 // Hentes før spillet starter: først hovedpersonene slik de er kledd, så de andre når det er ledig.
 export function initAvatars(LOOKS) {
   gruppe.userData.mirror = 2; gruppe.matrixAutoUpdate = false; G.scene.add(gruppe);
-  if (typeof DecompressionStream === 'undefined' || typeof createImageBitmap === 'undefined') { avatarer.av = true; return; } if (G.settings.quality === 'low') return;
+  if (typeof DecompressionStream === 'undefined' || typeof createImageBitmap === 'undefined') { avatarer.av = true; return; }
   for (const w of ['jonas', 'lydia', 'bodil', 'mammon', 'verge']) if (LOOKS[w]) figurKlar(LOOKS[w]);
   // Resten legges i nettleserens mellomlager, én om gangen, så folk på gata er klare når de dukker opp.
   if (manuell || navigator.connection?.saveData) return;
