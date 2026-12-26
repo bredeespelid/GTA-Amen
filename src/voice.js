@@ -3,11 +3,13 @@ import { bus } from './audio.js';
 // Stemmene i filmscenene. Lydfilene ligger ferdige i voice/, samlet i én pakke per scene og noen for byen, og lages av tools/stemmer. Mangler en replikk lyd, vises bare teksten.
 let scenes = {}, secs = {}, at = {}, bib = {}; const clips = new Map();
 export const voiceId = (who, text) => { let h = 2166136261; for (const c of `${who}|${text}`) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
-export function initVoice() { fetch('voice/index.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) { scenes = j.scenes; secs = j.secs; at = j.at; bib = j.bib || {}; if (G.cut) preload(G.cut.def.id); else if (G.mode === 'play') readyVoices(); } }).catch(() => {}); }
+export function initVoice() { fetch('voice/index.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) { scenes = j.scenes; secs = j.secs; at = j.at; bib = j.bib || {}; if (G.cut) preload(G.cut.def.id); else if (G.mode === 'play') readyVoices(); else if (on()) sceneReady(G.save?.seen.opening ? FIRST[G.save.mission] : 'opening'); } }).catch(() => {}); }
 const on = () => G.settings.voice !== 'off' && G.settings.volume > 0;
 // Lydfilene hentes i det stille mens man spiller, den nærmeste scenen først. Da ligger de klare når oppdraget går over i scenen.
 const files = new Map(), FIRST = ['kallet', 'kaffe', 'koret', 'vekkelse', 'kollekten', 'noklene', 'planen', 'sauene', 'stjerna', 'krybba', 'vaflene', 'julaften'];
 const pack = (n) => { if (!files.has(n)) files.set(n, fetch(`voice/${n}.mp3`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => { files.delete(n); return null; })); return files.get(n); };
+// Henter pakken til en scene, og svarer true når den er her. Introen hentes alt på startskjermen og venter litt på tregt nett.
+const inne = new Set(); let prøvd = 0; export function sceneReady(scene) { const id = scenes[scene]?.[0]; if (!id || !on() || inne.has(scene)) return true; const nå = performance.now(); if (nå - prøvd < 700) return false; prøvd = nå; pack(at[id][0]).then((a) => a && inne.add(scene)); return false; }
 const file = (id) => { const [n, from, len] = at[id]; return pack(n).then((a) => a && a.slice(from, from + len)); }; // at: hvor i pakken replikken ligger
 let filling = false;
 async function fill(from) {
@@ -24,7 +26,7 @@ export const readyVoices = () => { if (!G.cut) preload(G.save.seen.opening ? FIR
 export function speak(who, text) {
   const id = voiceId(who, text), dur = secs[id], p = dur && on() ? load(id) : null; if (!p) return null; let src = null, gain = null, done = false; const V = { dur, ended: false, failed: false, stop() { if (done) return; done = true; if (G.voice === V) G.voice = null; if (src) { const t = gain.context.currentTime; gain.gain.setTargetAtTime(0, t, 0.03); src.stop(t + 0.2); } } }, t0 = performance.now();
   p.then((buf) => {
-    if (done) return; if (!buf || performance.now() - t0 > 1500) { V.failed = true; return; } const { ctx, out } = bus(); src = ctx.createBufferSource(); src.buffer = buf; gain = ctx.createGain(); gain.gain.value = 1.25; let n = src;
+    if (done) return; if (!buf || performance.now() - t0 > (G.cut ? 2800 : 1500)) { V.failed = true; return; } const { ctx, out } = bus(); src = ctx.createBufferSource(); src.buffer = buf; gain = ctx.createGain(); gain.gain.value = 1.25; let n = src;
     if (who === 'radio') for (const [type, f] of [['highpass', 420], ['lowpass', 2900]]) { const q = ctx.createBiquadFilter(); q.type = type; q.frequency.value = f; n.connect(q); n = q; }
     n.connect(gain).connect(out); src.onended = () => { V.ended = true; if (!hold.has(id)) clips.delete(id); if (G.voice === V) G.voice = null; }; src.start(); G.voice = V;
   });
