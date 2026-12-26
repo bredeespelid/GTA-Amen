@@ -7,6 +7,7 @@ if 'q' in MODE: m.t3.tfmr=torch.ao.quantization.quantize_dynamic(m.t3.tfmr,{torc
 W=WhisperModel('small',device='cpu',compute_type='int8',cpu_threads=3)
 TALL={'etter 21':'etter tjueen','1994':'nitten nittifire','HIMMELFERD':'Himmelferd','FLØY':'fløy','FØRST':'Først','VI VANT':'Vi vant','91':'nittién','17.00':'sytten','24.':'tjuefjerde','2,4':'to komma fire','1316':'tretten seksten','48 000':'førtiåtte tusen','PS:':'P S:','740 000':'sju hundre og førti tusen'}
 def uttale(t):
+    if t.strip().lower() in ('ok.','ok'): return 'Okei, okei.'
     for a,b in TALL.items(): t=t.replace(a,b)
     return re.sub(r'[«»]','',t).replace('…','...')
 def norm(t): return re.sub(r'[^a-zæøåé0-9 ]','',uttale(t).lower().replace('dét','det').replace('én','en').replace('é','e')).split()

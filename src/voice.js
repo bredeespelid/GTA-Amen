@@ -1,23 +1,24 @@
 import { G } from './util.js';
 import { bus } from './audio.js';
-// Stemmene i filmscenene. Lydfilene ligger ferdige i voice/, og lages av tools/stemmer. Mangler en replikk lyd, vises bare teksten.
-let scenes = {}, secs = {}; const clips = new Map();
+// Stemmene i filmscenene. Lydfilene ligger ferdige i voice/, samlet i én pakke per scene og noen for byen, og lages av tools/stemmer. Mangler en replikk lyd, vises bare teksten.
+let scenes = {}, secs = {}, at = {}; const clips = new Map();
 export const voiceId = (who, text) => { let h = 2166136261; for (const c of `${who}|${text}`) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
-export function initVoice() { fetch('voice/index.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) { scenes = j.scenes; secs = j.secs; if (G.cut) preload(G.cut.def.id); else if (G.mode === 'play') readyVoices(); } }).catch(() => {}); }
+export function initVoice() { fetch('voice/index.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) { scenes = j.scenes; secs = j.secs; at = j.at; if (G.cut) preload(G.cut.def.id); else if (G.mode === 'play') readyVoices(); } }).catch(() => {}); }
 const on = () => G.settings.voice !== 'off' && G.settings.volume > 0;
 // Lydfilene hentes i det stille mens man spiller, den nærmeste scenen først. Da ligger de klare når oppdraget går over i scenen.
 const files = new Map(), FIRST = ['kallet', 'kaffe', 'koret', 'vekkelse', 'kollekten', 'noklene', 'planen', 'sauene', 'stjerna', 'krybba', 'vaflene', 'julaften'];
-const file = (id) => { if (!files.has(id)) files.set(id, fetch(`voice/${id}.mp3`).then((r) => { if (!r.ok) throw new Error(id); return r.arrayBuffer(); }).catch(() => { files.delete(id); return null; })); return files.get(id); };
+const pack = (n) => { if (!files.has(n)) files.set(n, fetch(`voice/${n}.mp3`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => { files.delete(n); return null; })); return files.get(n); };
+const file = (id) => { const [n, from, len] = at[id]; return pack(n).then((a) => a && a.slice(from, from + len)); }; // at: hvor i pakken replikken ligger
 let filling = false;
 async function fill(from) {
-  if (filling || !on()) return; const names = Object.keys(scenes); if (!names.length) return; filling = true; const at = Math.max(0, names.indexOf(from)), ids = [...names.slice(at), ...names.slice(0, at)].flatMap((n) => scenes[n]);
-  await Promise.all([0, 1, 2, 3].map(async () => { while (ids.length) await file(ids.shift()); })); filling = false;
+  if (filling || !on()) return; const names = Object.keys(scenes); if (!names.length) return; filling = true; const i = Math.max(0, names.indexOf(from)), list = [...names.slice(i), ...names.slice(0, i)];
+  await Promise.all([0, 1, 2, 3].map(async () => { while (list.length) await pack(at[scenes[list.shift()][0]][0]); })); filling = false;
 }
-function load(id) { if (!clips.has(id)) { const b = bus(); if (!b) return null; clips.set(id, file(id).then((a) => { if (!a) throw new Error(id); return b.ctx.decodeAudioData(a.slice(0)); }).catch(() => { clips.delete(id); return null; })); } return clips.get(id); }
+function load(id) { if (!clips.has(id)) { const b = bus(); if (!b) return null; clips.set(id, file(id).then((a) => { if (!a) throw new Error(id); return b.ctx.decodeAudioData(a); }).catch(() => { clips.delete(id); return null; })); } return clips.get(id); }
 // Scenen som spilles og de to neste ligger ferdig pakket ut. Resten ligger som små filer.
 export function preload(scene) { const names = Object.keys(scenes), at = names.indexOf(scene), L = at < 0 ? [] : names.slice(at, at + 3).flatMap((n) => scenes[n]); for (const id of clips.keys()) if (!L.includes(id)) clips.delete(id); if (on()) for (const id of L) load(id); fill(scene); }
 // Samtaler ute i byen hentes først når de kan bli aktuelle. L: [hvem, replikk]
-export const warmUp = (L) => { if (on()) for (const [w, t] of L) { const id = voiceId(w, t); if (secs[id]) file(id); } };
+export const warmUp = (L) => { if (on()) for (const [w, t] of L) { const id = voiceId(w, t); if (secs[id]) pack(at[id][0]); } };
 export const readyVoices = () => { if (!G.cut) preload(G.save.seen.opening ? FIRST[G.save.mission] : 'opening'); };
 export function speak(who, text) {
   const id = voiceId(who, text), dur = secs[id], p = dur && on() ? load(id) : null; if (!p) return null; let src = null, gain = null, done = false; const V = { dur, ended: false, failed: false, stop() { if (done) return; done = true; if (G.voice === V) G.voice = null; if (src) { const t = gain.context.currentTime; gain.gain.setTargetAtTime(0, t, 0.03); src.stop(t + 0.2); } } }, t0 = performance.now();
