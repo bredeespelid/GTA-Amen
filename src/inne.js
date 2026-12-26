@@ -6,7 +6,7 @@ import { U, SKY_U, quality } from './shade.js';
 
 // ---------- Overflater ----------
 // Tallet er plassen i shaderen. Rekkefølgen etter navnet: nummer, ruhet, metall.
-const FLATE = { malt: [0, 0.55, 0], lakk: [0, 0.22, 0], plast: [0, 0.38, 0], papir: [0, 0.9, 0], porselen: [0, 0.12, 0], glass: [0, 0.05, 0], metall: [0, 0.34, 1], krom: [0, 0.12, 1], gull: [0, 0.32, 0.72], jern: [0, 0.6, 1],
+const FLATE = { malt: [0, 0.55, 0], lakk: [0, 0.22, 0], plast: [0, 0.38, 0], papir: [0, 0.9, 0], porselen: [0, 0.12, 0], glass: [0, 0.05, 0], metall: [0, 0.34, 1], krom: [0, 0.12, 1], speil: [0, 0.03, 1], gull: [0, 0.32, 0.72], jern: [0, 0.6, 1],
   tre: [1, 0.42, 0], matt: [1, 0.7, 0], stoff: [2, 0.95, 0], teppe: [3, 0.98, 0], puss: [4, 0.92, 0], skinn: [5, 0.42, 0], stein: [6, 0.85, 0], tapet: [7, 0.85, 0], gtre: [8, 0.75, 0], marmor: [9, 0.2, 0], gulv: [10, 0.36, 0], parkett: [11, 0.3, 0], ull: [12, 0.98, 0],
   panel: [13, 0.4, 0], perle: [14, 0.45, 0], logg: [15, 0.7, 0], flis: [16, 0.24, 0], himling: [17, 0.95, 0], glod: [18, 1, 0], rute: [19, 0.1, 0], glassmaleri: [20, 0.3, 0], skilt: [21, 0.6, 0], vare: [22, 0.45, 0], vann: [23, 0.03, 0], lov: [24, 0.5, 0], bord: [25, 0.6, 0], kake: [26, 0.8, 0], disko: [27, 0.15, 0] };
 export const flate = (n) => FLATE[n];
@@ -220,8 +220,8 @@ const TEXF = `precision highp float; precision highp sampler2DArray; varying vec
     #endif
     // Lampene
     vec3 lys=mix(uBakke,uSky,N.y*.5+.5)*.3183*ao, sp=vec3(0.), F0=mix(vec3(.04),base,me); float a2=max(ru*ru,.0025); a2*=a2; float nv=max(dot(N,-V),.02);
-    for(int i=0;i<NL;i++){ vec4 p=uLP[i], s=uLS[i]; vec3 c=uLC[i]; vec3 d=p.xyz-P; vec3 dd=d; dd.x+=clamp(-d.x,-s.x,s.x); dd.z+=clamp(-d.z,-s.y,s.y); if(s.w>1.5) dd.y+=clamp(-d.y,-s.z,s.z); float l=length(dd), n; vec3 L=dd/max(l,.05); n=max(dot(N,L)*.92+.08,0.); float at=1./pow(max(l,.95),1.1);
-      if(s.w>1.5) at*=max(L.x*-sign(-p.x)*1.+0.,0.)*1.4; else if(s.w>.5) at*=smoothstep(-.25,.5,L.y); vec3 E=c*at*.3183*vis; lys+=E*n; lys+=c*at*.3183*(G.y<-.5?.4:.13)*ao;
+    for(int i=0;i<NL;i++){ vec4 p=uLP[i], s=uLS[i]; vec3 c=uLC[i]; vec3 d=p.xyz-P; vec3 dd=d; dd.x+=clamp(-d.x,-s.x,s.x); dd.z+=clamp(-d.z,-s.y,s.y); if(s.w>1.5) dd.y+=clamp(-d.y,-s.z,s.z); float l=length(dd), n; vec3 L=dd/max(l,.05); n=max(dot(N,L)*.92+.08,0.); float at=1./pow(max(l,.95),1.1), a0=at;
+      if(s.w>1.5) at*=max(L.x*-sign(-p.x)*1.+0.,0.)*1.4; else if(s.w>.5) at*=smoothstep(-.25,.5,L.y); vec3 E=c*at*.3183*vis; lys+=E*n; lys+=c*(G.y<-.5&&s.w<1.5?a0*.4:at*.13)*.3183*ao;
       #if LV>0
       vec3 H=normalize(L-V); float nh=max(dot(N,H),0.), dn=nh*nh*(a2-1.)+1.; sp+=E*max(dot(N,L),0.)*min(a2/(dn*dn)*.25/max(nv,.25),6.)*(F0+(1.-F0)*pow(1.-max(dot(H,-V),0.),5.))*mix(.5,1.,ru);
       #endif
