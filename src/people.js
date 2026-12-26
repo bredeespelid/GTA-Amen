@@ -119,7 +119,7 @@ function spawnPed() {
 
 export function updatePeople(dt) {
   G.bookT = Math.max(0, (G.bookT || 0) - dt); const f = G.focus, want = G.settings.quality === 'low' ? 14 : G.touch ? 20 : 34;
-  let peds = 0; for (const p of G.people) if (p.kind === 'ped') peds++;
+  let peds = 0; for (const p of G.people) if (p.kind === 'ped' && !(G.onBless && (p.blessed || priest(p)))) peds++; // skal man velsigne mange, kommer det nye for dem som er velsignet
   if (!G.inside && peds < want && Math.abs(f.x) < 340 && Math.abs(f.z) < 340) spawnPed();
   for (let i = G.people.length - 1; i >= 0; i--) {
     const p = G.people[i]; p.aim -= dt; p.shout -= dt; p.stun = (p.stun || 0) - dt; p.actT = (p.actT || 0) - dt; if (p.dance > 0) p.dance -= dt;

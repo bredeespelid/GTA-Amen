@@ -72,7 +72,11 @@ async function boot() {
 let last = 0;
 function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (raw > 0.001) { step(jevn(raw)); watchFps(raw); varmTekstur(); } if (G.mode !== 'organ') draw(); }
 let level = null, swap = [];
-function draw() { for (let i = 0; i < 2 && swap.length; i++) swap.pop().needsUpdate = true; renderMirror(); linse.stillInn(); const uten = plain.enabled; if (linse.enabled) plain.enabled = false; bloom.enabled = quality().bloom || (!!G.cut && quality().lv > 0); composer.render(); plain.enabled = uten; }
+// Solskyggene koster like mye som en tredel av bildet. Inne skinner ikke sola, så der tegnes de ikke. På middels tegnes de annethvert bilde
+// ute (skyggen og matrisen dens hører sammen, så den ligger riktig likevel). Høy og ultra tegner dem hver gang.
+let skygge = 0, inneSist = null;
+function skygger() { const s = G.renderer.shadowMap, inne = G.inside && G.sun.intensity === 0; s.autoUpdate = !inne && (quality().lv > 1 || !!G.cut || inneSist !== inne || (skygge = !skygge)); inneSist = inne; }
+function draw() { for (let i = 0; i < 2 && swap.length; i++) swap.pop().needsUpdate = true; renderMirror(); skygger(); linse.stillInn(); const uten = plain.enabled; if (linse.enabled) plain.enabled = false; bloom.enabled = quality().bloom || (!!G.cut && quality().lv > 0); composer.render(); plain.enabled = uten; }
 // Alle shadere lages før spillet starter, også for ting som er skjult akkurat nå (regn, tåke, lys, rom).
 function precompile() { const off = []; G.renderer.setRenderTarget(composer.readBuffer); // samme fargerom som når det tegnes, ellers lages alt to ganger
   G.scene.traverse((o) => { if (!o.visible) { off.push(o); o.visible = true; } }); G.renderer.compile(G.scene, G.camera); G.renderer.setRenderTarget(null); for (const o of off) o.visible = false; }

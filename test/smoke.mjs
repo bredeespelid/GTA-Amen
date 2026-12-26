@@ -83,7 +83,7 @@ const scenarios = {
     const { G } = __gta, T = window.T, v = () => G.cars.find((c) => c.keep);
     T.accept(0); T.until(() => G.talking, 5, null, 'samtale'); const said = document.querySelector('#dialog span').textContent; T.run(30); T.assert(document.querySelector('#dialog span').textContent === said, 'replikken byttet av seg selv'); T.until(() => !G.talking && G.target, 30, T.follow, 'dialog'); T.tp(G.player, v().x, v().z - 1.6); __gta.I.hit.add('enter'); T.run(0.1); T.assert(G.car === v(), `kom ikke inn i bilen, men i ${G.car?.type}, nærmest ${G.nearCar?.type}, tilstand ${G.player.state}`);
     T.until(() => /Halleluja/.test(document.getElementById('objective').textContent), 60, T.follow, 'møte Bodil');
-    const bless = () => { T.follow(); if (Math.random() < 0.05) { const q = G.people.find((p) => p.kind === 'ped' && !p.blessed); if (q) { T.tp(G.player, q.x, q.z - 2); G.cam.yaw = 0; } } __gta.I.hit.add('fire'); }; T.until(() => G.save.mission === 1, 90, bless, 'oppdrag 1 ferdig'); 
+    const bless = () => { T.follow(); if (Math.random() < 0.05) { const q = G.people.find((p) => p.kind === 'ped' && !p.blessed && !p.look.ruff && !p.look.mitra); if (q) { T.tp(G.player, q.x, q.z - 2); G.cam.yaw = 0; } } __gta.I.hit.add('fire'); }; T.until(() => G.save.mission === 1, 90, bless, 'oppdrag 1 ferdig'); 
     T.accept(1);
     const waf = () => { T.follow(); if (G.talking || !G.target) return; T.tp(G.player, G.target.x, G.target.z - 5); G.cam.yaw = 0; G.cam.pitch = 0.1; __gta.I.hit.add('fire'); }; T.until(() => G.save.mission === 2, 150, waf, 'oppdrag 2 ferdig');
     T.accept(2); const bus = () => G.cars.find((c) => c.type === 'buss');
@@ -91,7 +91,7 @@ const scenarios = {
   },
   'Oppdrag 4–6': () => {
     const { G } = __gta, T = window.T; G.save.mission = 3; T.accept(3);
-    T.until(() => G.save.mission === 4, 160, () => { T.follow(); if (G.talking) return; if (Math.random() < 0.06) { const q = G.people.find((p) => p.kind === 'ped' && !p.blessed); if (q) { T.tp(G.player, q.x, q.z - 2); G.cam.yaw = 0; } } __gta.I.hit.add('fire'); }, 'oppdrag 4 ferdig');
+    T.until(() => G.save.mission === 4, 160, () => { T.follow(); if (G.talking) return; if (Math.random() < 0.06) { const q = G.people.find((p) => p.kind === 'ped' && !p.blessed && !p.look.ruff && !p.look.mitra); if (q) { T.tp(G.player, q.x, q.z - 2); G.cam.yaw = 0; } } __gta.I.hit.add('fire'); }, 'oppdrag 4 ferdig');
     T.accept(4);
     let k = 0; T.until(() => G.save.mission === 5, 200, () => { G.safe = 1; const c = G.cars.find((q) => q.type === 'kalv'); if (!G.talking && !G.car && !G.onRam) { const b = G.cars.find((q) => q.type === 'testament' && q.keep); if (b) { T.tp(G.player, b.x, b.z + 1.8); __gta.I.hit.add('enter'); } else T.follow(); } else if (c?.driver === 'mammon' && !G.talking && G.onRam) { if (!G.car) { const b = G.cars.find((q) => q.type === 'testament'); if (b) { T.tp(G.player, b.x, b.z + 1.8); __gta.I.hit.add('enter'); } } else if (k++ % 45 === 0) { const s = Math.sin(c.h), q = Math.cos(c.h); T.tp(G.car, c.x - s * 6, c.z - q * 6); G.car.h = c.h; G.car.vx = s * 30; G.car.vz = q * 30; G.car.hp = 100; } } else T.follow(); }, 'oppdrag 5 ferdig');
     T.accept(5); T.until(() => G.save.mission === 6, 120, () => { G.safe = 1; G.caught = 0; T.follow(); }, 'oppdrag 6 ferdig'); T.run(1); T.assert(G.cars.some((c) => c.type === 'lam' && c.keep), 'Lam-borghini mangler'); return `kr ${G.save.kr}`;

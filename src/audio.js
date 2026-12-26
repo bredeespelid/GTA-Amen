@@ -161,10 +161,10 @@ function track(T, vol) { // bytter låt med en myk overgang
 export function setStation(i) { st = i; if (i >= 0) track(STATIONS[i], 0.55); else track(null); }
 export const station = () => st;
 // Nærmeste bil i trafikken høres også, med doppler når den suser forbi.
-let pass = null, passV = 0;
+let pass = null, passV = 0, tur = false;
 function passing(own, m) {
   let best = null, bd = 34; if (own !== false) for (const q of G.cars) { if (!q.driver || q === own || q.rail || q.hp <= 0) continue; const d = Math.hypot(q.x - G.focus.x, q.z - G.focus.z) - (q === pass ? 5 : 0); if (d < bd) { bd = d; best = q; } }
-  if (best !== pass && passV < 0.03) pass = best; const q = pass && pass === best && !pass.gone ? pass : null, d = q ? Math.hypot(q.x - G.focus.x, q.z - G.focus.z) : 99; passV += ((q ? clamp(1 - d / 34, 0, 1) ** 1.6 * 0.6 : 0) - passV) * 0.15;
+  if (best !== pass && passV < 0.03) pass = best; const q = pass && pass === best && !pass.gone ? pass : null, d = q ? Math.hypot(q.x - G.focus.x, q.z - G.focus.z) : 99; passV += ((q ? clamp(1 - d / 34, 0, 1) ** 1.6 * 0.6 : 0) - passV) * 0.28;
   const v = own || { vx: 0, vz: 0 }, app = q ? ((q.vx - v.vx) * (G.focus.x - q.x) + (q.vz - v.vz) * (G.focus.z - q.z)) / Math.max(d, 2) : 0; m.update(pass, passV, clamp(343 / (343 - clamp(app, -90, 90)), 0.8, 1.3));
 }
 export function updateAudio() {
@@ -172,7 +172,7 @@ export function updateAudio() {
   master.gain.setTargetAtTime(s.volume * quiet, t, 0.05); music.gain.setTargetAtTime(s.music * (G.duet ? 0.1 : G.voice ? 0.4 : G.talking && !G.cut ? 0.45 : 1), t, 0.15); if (st < 0) { const m = mood(); track(m ? MOODS[m] : null, m === 'kirke' ? 0.75 : 0.6); }
   if (cur && gain && ctx.state === 'running') { const S = cur, d = 30 / S.bpm; if (next < t - 0.5) next = t + 0.05; while (next < t + 0.35) { S.step(next, stepI++, d, gain); next += d; } }
   const c = G.mode === 'play' ? G.car : null, set = (p, v, k = 0.06) => p.setTargetAtTime(v, t, k);
-  eng.own.update(c, c ? 1 : 0); passing(G.mode === 'play' && !G.cut && !G.inside ? c : false, eng.other);
+  if ((tur = !tur) || (c && c !== eng.own.car)) eng.own.update(c, c ? 1 : 0); else passing(G.mode === 'play' && !G.cut && !G.inside ? c : false, eng.other); // annethvert bilde hver. Lyden glir mellom verdiene uansett
   set(eng.sg.gain, c && c.skid > 0 && G.weather === 'clear' ? 0.11 : 0, 0.06); set(eng.wa.gain, G.spraying ? 0.2 : 0, 0.03);
   let near = 99; for (const q of G.cars) if (q.driver === 'verge') near = Math.min(near, Math.hypot(q.x - G.focus.x, q.z - G.focus.z)); set(eng.si.gain, G.mode === 'play' ? clamp(1 - near / 90, 0, 1) * 0.07 : 0); set(eng.so.frequency, Math.floor(G.t * 1.6) % 2 ? 392 : 523, 0.01);
 }
