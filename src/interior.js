@@ -27,7 +27,7 @@ class Room {
 }
 
 export function initInterior() {
-  lamp = new THREE.PointLight(0xffe2b8, 0, 70, 1.1); G.scene.add(lamp); here.lamp = lamp; initKit();
+  lamp = new THREE.PointLight(0xffe2b8, 0, 70, 1.1); G.scene.add(lamp); here.lamp = lamp; initKit(lamp);
   const soft = canvasTex(32, 32, (c) => { const g = c.createRadialGradient(16, 16, 2, 16, 16, 16); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); });
   dots = new Batch(new THREE.PlaneGeometry(0.95, 0.95).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false, opacity: 0.55 }), 80, false);
   Object.entries(ROOMS).forEach(([id, S], i) => (rooms[id] = new Room(id, S, i)));

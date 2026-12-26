@@ -2,3 +2,4 @@ Teksturene er fra Poly Haven (polyhaven.com), CC0 (https://polyhaven.com/license
 asfalt: asphalt_04, fortau: concrete_pavement, sno: snow_01, tegl: red_brick_03, puss: painted_plaster_wall, gress: sparse_grass.
 hus1.jpg, ovenfra og ned: brick_wall_10, yellow_brick, painted_brick, grey_plaster, weathered_plank_siding, concrete_panels.
 hus2.jpg, ovenfra og ned: rectangular_facade_tiles, roof_slates_02, grey_roof_tiles, medieval_blocks_03, white_sandstone_blocks_02, roof_planks.
+inne.jpg (alt inne i rommene), ovenfra og ned: wood_floor, oak_veneer_01, rough_linen, velour_velvet, white_plaster_02, brown_leather, monastery_stone_floor, floral_jacquard, fine_grained_wood, marble_01, herringbone_parquet, wool_boucle.
