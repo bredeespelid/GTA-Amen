@@ -32,6 +32,12 @@ function koder(hasSave) {
   for (const t of ['keydown', 'keyup']) felt.addEventListener(t, (e) => e.stopPropagation()); // bokstavene skal ikke styre spillet
 }
 
+// Åpnet fra hjemskjermen på iPhone regner nettleseren ikke med høyden til statuslinja, og det blir en tom stripe nederst. Da brukes høyden på skjermen.
+if (navigator.standalone === true && window.top === window) {
+  const les = Object.getOwnPropertyDescriptor(window, 'innerHeight')?.get, hoy = () => { const h = les.call(window), S = Math.max(screen.width, screen.height), d = S - h; return innerWidth < h && d > 0 && d < 100 ? S : h; };
+  const sett = () => { const h = hoy(), e = document.documentElement; e.classList.toggle('hel', h !== les.call(window)); e.style.setProperty('--app', h + 'px'); };
+  if (les) { Object.defineProperty(window, 'innerHeight', { configurable: true, get: hoy }); sett(); addEventListener('resize', sett); }
+}
 export const isApp = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
 function hjemskjerm() {
   const b = $('full'), app = isApp(); if (window.top !== window) return;
