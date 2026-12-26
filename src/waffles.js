@@ -1,7 +1,8 @@
 // Vaffelrush på Torget: legg riktig pålegg på vaffelen før kunden går lei.
 import * as THREE from 'three';
 import { G, clamp, lerp, pick, rand, dist, writeSave } from './util.js';
-import { Geo, signTex, puff } from './gfx.js';
+import { signTex, puff } from './gfx.js';
+import { ting, vaffelbod } from './ting.js';
 import { addBoxCollider, groundH } from './world.js';
 import { makePerson, removePerson, randomLook, LOOKS, addPoints } from './people.js';
 import { bubble, big, toast } from './hud.js';
@@ -49,10 +50,7 @@ export function drawWaffle(cv, tops, mystery) {
 
 // ---------- Boden ----------
 export function initStall() {
-  const g = new Geo(), y = 0.15; g.box(X, y, Z, 0.9, 1.05, 4.6, 0x8a5a36); g.box(X, y + 1.05, Z, 1.1, 0.07, 4.8, 0xfff2d8); for (let i = 0; i < 6; i++) g.box(X - 0.46, y + 0.1, Z - 1.9 + i * 0.76, 0.03, 0.85, 0.38, i % 2 ? 0xffc04d : 0xd8336f);
-  for (const a of [-0.45, 2.3]) for (const b of [-2.3, 2.3]) g.box(X + a, y, Z + b, 0.1, 2.75, 0.1, 0xffffff); g.gable(X + 0.9, y + 2.75, Z, 5, 0.9, 3.3, 0xd8336f, 'z', 0xd8336f, 0.25);
-  g.box(X + 0.1, y + 1.12, Z - 1.6, 0.6, 0.16, 0.6, 0x2a2c30); g.box(X + 0.1, y + 1.28, Z - 1.6, 0.56, 0.05, 0.56, 0xd99a3f); g.cyl(X + 0.1, y + 1.12, Z - 0.75, 0.13, 0.13, 0.28, 10, 0xc4122f); g.box(X + 0.1, y + 1.12, Z - 0.3, 0.3, 0.18, 0.22, 0x7d4218); g.cyl(X + 0.1, y + 1.12, Z + 1.35, 0.15, 0.15, 0.22, 10, 0xf6f6ff); g.box(X + 0.1, y + 1.12, Z + 1.75, 0.3, 0.12, 0.2, 0xffd93b); g.cyl(X + 0.1, y + 1.12, Z + 2.05, 0.1, 0.1, 0.24, 8, 0xffffff);
-  G.scene.add(g.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }))); const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.8), new THREE.MeshBasicMaterial({ map: signTex('VAFFELRUSH', '', '#241637', '#ffe08a', 1024, 178) })); sign.rotation.y = -Math.PI / 2; sign.position.set(X - 0.56, y + 2.62, Z); G.scene.add(sign);
+  const y = 0.15; ting('vaffel', [{ x: X, z: Z }], vaffelbod, true, { r: 4 }); const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.8), new THREE.MeshBasicMaterial({ map: signTex('VAFFELRUSH', '', '#241637', '#ffe08a', 1024, 178) })); sign.rotation.y = -Math.PI / 2; sign.position.set(X - 1.09, y + 2.62, Z); G.scene.add(sign);
   addBoxCollider(X, Z, 1, 4.7, 1.25);
   waffle.spot = addSpot({ x: X - 2.4, z: Z, r: 2.2, up: 4.6, icon: '🧇', color: '#d98a1f', name: 'Vaffelrush', ask: 'Ta en vakt i vaffelboden', open });
   TOPPINGS.forEach(([n], k) => { const b = document.createElement('button'), c = document.createElement('canvas'), i = document.createElement('i'), s = document.createElement('span'); c.width = c.height = 72; topping(c.getContext('2d'), k, 36, 36, 32); i.textContent = k + 1; s.textContent = n; b.append(c, s, i); b.onpointerdown = (e) => { e.preventDefault(); toggle(k); }; $('stops').append(b); });

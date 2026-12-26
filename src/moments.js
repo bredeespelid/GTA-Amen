@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { G, clamp } from './util.js';
-import { Geo, puff, U, snowy } from './gfx.js';
+import { puff, U } from './gfx.js';
+import { ting, sted, bord, trebenk, PLANK } from './ting.js';
 import { PLACES, addBoxCollider } from './world.js';
 import { drawBox } from './people.js';
 
@@ -34,10 +35,8 @@ let lit = 0;
 export function heaven(on) { lit = clamp(lit + (on ? 0.5 : -1.2) * G.dt, 0, 1); U.heaven.value = lit; }
 // Faste ting på stedene, så man ser at noen har pleid å sitte der
 export function initMoments() {
-  const g = new Geo(); g.cyl(121, 0.15, -104.6, 0.26, 0.26, 0.05, 12, 0x3a3f46); g.cyl(121, 0.15, -104.6, 0.05, 0.05, 1, 8, 0x3a3f46); g.cyl(121, 1.13, -104.6, 0.36, 0.36, 0.05, 16, 0xf2ece0); addBoxCollider(121, -104.6, 0.4, 0.4, 1.3);
-  g.box(-174.6, 0.15, -171.75, 2.1, 0.4, 0.5, 0x8a5a36); for (const s of [-1, 1]) g.box(-174.6 + s * 0.9, 0.05, -171.75, 0.12, 0.36, 0.46, 0x5b3a22);
-  for (let i = 0; i < 9; i++) g.cyl(137.7 + i * 0.32, 0.0, 312.05 + Math.sin(i * 0.7) * 0.04, 0.23, 0.21, 0.4 - (i % 3) * 0.015, 9, [0x9a7a58, 0x8a6b4a, 0xa88762][i % 3]);
-  G.scene.add(g.mesh(snowy(new THREE.MeshLambertMaterial({ vertexColors: true }))));
+  ting('bord', [{ x: 121, z: -104.6 }], bord, null, { r: 1 }); addBoxCollider(121, -104.6, 0.4, 0.4, 1.3); ting('trebenk', [{ x: -174.6, z: -171.75 }], trebenk, null, { r: 2 });
+  sted((f) => f.med(PLANK, () => { for (let i = 0; i < 9; i++) f.drei(137.7 + i * 0.32, 0, 312.05 + Math.sin(i * 0.7) * 0.04, [[0.2, 0], [0.18, 0.36 - (i % 3) * 0.015], [0.15, 0.395 - (i % 3) * 0.015], [0, 0.4 - (i % 3) * 0.015, 0, 0xc8a878]], 12, [0x9a7a58, 0x8a6b4a, 0xa88762][i % 3], { ao: 0.6 }); }));
 }
 export function shotAt(s, t) { // kameraet glir sakte gjennom hele bildet
   const e = clamp(t / 14, 0, 1); if (s.orbit) { const a = s.a + t * s.v; return { p: [s.c[0] + Math.sin(a) * s.orbit, s.y, s.c[2] + Math.cos(a) * s.orbit], l: [s.c[0], s.c[1] - s.orbit * 0.1, s.c[2]], fov: s.fov }; }

@@ -8,6 +8,7 @@ import { makePerson, removePerson, adopt } from './people.js';
 import { sfx } from './audio.js';
 import { tramAt, STOPS, TRAM_LEN, FLAGS, CAROUSEL } from './winter.js';
 import { water } from './water.js';
+import * as T2 from './ting.js';
 
 let glowMat, bodyMat, Q = null; const mesh = (g, m, s = true) => { const q = new THREE.Mesh(g.build ? g.build() : g, m); q.castShadow = s; q.receiveShadow = s; return q; };
 
@@ -78,9 +79,8 @@ function initFlags() {
   flags = new THREE.Mesh(geo, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: skyUniforms, vertexShader: 'attribute vec3 o; uniform float uT, uWind; varying vec2 vQ; varying float vL; varying vec3 vW; void main(){ float x=position.x, t=uT*(3.2+uWind)+o.x; float w=sin(x*7.-t)*.22*x+sin(x*13.-t*1.7)*.07*x; vL=cos(x*7.-t)*x; vec2 d=normalize(vec2(1.,.45)); vec3 q=vec3(d.x*x*2.5,position.y*1.8-x*x*.35/uWind,d.y*x*2.5)+vec3(-d.y,0.,d.x)*w*1.6; vQ=uv; vW=o+q; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }', fragmentShader: `varying vec2 vQ; varying float vL; varying vec3 vW; uniform float uSunI, uLamp; uniform vec3 uAmb; ${SKY_U} ${SKY_FN} ${FOG_FN} void main(){ vec2 p=vQ*vec2(22.,16.); vec3 c=vec3(.70,.02,.05); if(abs(p.x-8.)<2.||abs(p.y-8.)<2.) c=vec3(.9); if(abs(p.x-8.)<1.||abs(p.y-8.)<1.) c=vec3(.0,.035,.17); c*=(uAmb*1.2+uSunCol*uSunI*.8+vec3(.25,.18,.1)*uLamp)*(1.+.32*vL); gl_FragColor=vec4(air(c,vW),1.); }` })); flags.frustumCulled = false; flags.userData.mirror = 2; G.scene.add(flags);
 }
 function initRide() {
-  const b = new Geo(), n = new Geo(), N = 12; b.cyl(0, 0, 0, 0.35, 0.3, 3.1, 10, 0xf2e2c0); for (let i = 0; i < N; i++) { const a = (i / N) * TAU, c = ((i + 1) / N) * TAU, R = 2.75, P = (t, r, y) => [Math.sin(t) * r, y, Math.cos(t) * r]; b.tri(P(a, R, 3.1), P(c, R, 3.1), [0, 4.5, 0], i % 2 ? 0xc62a35 : 0xfbf4e4); b.quad(P(a, R, 2.75), P(c, R, 2.75), P(c, R, 3.12), P(a, R, 3.12), i % 2 ? 0xfbf4e4 : 0xc62a35); b.quad(P(c, R, 2.75), P(a, R, 2.75), P(a, R, 3.12), P(c, R, 3.12), 0xd8c8a0); n.box(Math.sin(a) * 2.78, 2.7, Math.cos(a) * 2.78, 0.12, 0.12, 0.12, i % 2 ? 0xffc860 : 0xff8060); }
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU, x = Math.sin(a) * 1.95, z = Math.cos(a) * 1.95, y = 0.55 + (i % 2) * 0.28, along = i % 3 === 0, w = [0xf4f0e6, 0x8a5a36, 0xf4f0e6][i % 3], tx = Math.cos(a), tz = -Math.sin(a); b.cyl(x, 0.1, z, 0.035, 0.035, 2.95, 6, 0xe0b040); for (let k = -2; k <= 2; k++) b.box(x + tx * k * 0.15, y + 0.25, z + tz * k * 0.15, 0.3, 0.36, 0.3, w); b.box(x + tx * 0.48, y + 0.52, z + tz * 0.48, 0.24, 0.28, 0.24, along ? 0x2a2622 : w); for (const e of [-0.26, 0.26]) b.box(x + tx * e, y, z + tz * e, 0.09, 0.28, 0.09, 0x2a2622); b.box(x, y + 0.6, z, 0.34, 0.06, 0.34, 0xc62a35); }
-  n.box(0, 4.45, 0, 0.3, 0.3, 0.3, 0xffd060); ride = new THREE.Group(); ride.add(mesh(b, bodyMat), mesh(n, glowMat, false)); ride.position.set(CAROUSEL.x, 0.32, CAROUSEL.z); ride.userData.mirror = 2; G.scene.add(ride);
+  const b = new T2.Form(), n = new T2.Form(), N = 24; T2.karusell(b); for (let i = 0; i < N; i++) { const a = (i / N) * TAU; T2.paere(n, Math.sin(a) * 2.83, 3.04, Math.cos(a) * 2.83, 0.055, i % 2 ? 0xffc860 : 0xff8060); } for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; T2.paere(n, Math.sin(a) * 0.4, 2.62, Math.cos(a) * 0.4, 0.04, 0xffd890); }
+  n.kule(0, 4.62, 0, 0.13, 0xffd060, 10); ride = new THREE.Group(); ride.add(mesh(b, T2.tingmat()), mesh(n, glowMat, false)); ride.position.set(CAROUSEL.x, 0.32, CAROUSEL.z); ride.userData.mirror = 2; G.scene.add(ride);
 }
 
 // ---------- Folk inn og ut av dørene ----------
