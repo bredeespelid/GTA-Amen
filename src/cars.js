@@ -160,7 +160,7 @@ function satt(p, c) { const { x, y, z, h, grip, pose, dance, car } = p; cp.setFr
 // De nærmeste sjåførene i trafikken er også ordentlige figurer. Lenger unna holder den enkle.
 function fører(c) { const d = cp.set(c.x, c.y, c.z).distanceTo(G.camera.position); if (d > 13 || quality().lv < 1) return null; if (!c.sjåfør) { c.sjåfør = makePerson('ped', c.x, c.z, c.driver === 'verge' ? { ...LOOKS.verge, hat: undefined } : undefined); G.people.splice(G.people.indexOf(c.sjåfør), 1); } return c.sjåfør; }
 function folk(c) {
-  const ruller = c.spin !== c.spinF; c.spinF = c.spin; if (!(c.driver || (G.cut && ruller)) || !c.rute.visible) return; const T = c.T, S0 = T.mål.side; T.tak ??= (() => { let i = 40; while (i > 0 && S0[i] < T.H - 0.13) i--; return (i / 40 - 0.5) * T.L; })();
+  const ruller = c.spinF !== undefined && c.spin !== c.spinF; c.spinF = c.spin; if (!(c.driver || (G.cut && ruller)) || !c.rute.visible) return; const T = c.T, S0 = T.mål.side; T.tak ??= (() => { let i = 40; while (i > 0 && S0[i] < T.H - 0.13) i--; return (i / 40 - 0.5) * T.L; })();
   const duo = c.driver === 'player' && G.duo?.length ? [G.player, ...G.duo.filter((q) => q !== G.player && q.car === c)] : [fører(c)]; c.frø ??= Math.floor(Math.random() * 1e4); const [sx, y, z] = SETE[c.type] || [0.38, T.H - 0.98, T.tak - 0.42];
   duo.forEach((p, i) => { const l = p?.look || (c.driver === 'verge' ? LOOKS.verge : null), f = c.frø; W.makeTranslation(i ? -sx : sx, y, z); M.multiplyMatrices(c.g.matrixWorld, W); if (p) return satt(p, c); [l?.jacket ?? l?.shirt ?? SKJORTE[f % 6], l?.skin ?? HUD[f % 4], l?.hat ?? l?.hair ?? HÅR[f % 5]].forEach((k, j) => sitte[j].add(M, farge.set(k))); });
 }
