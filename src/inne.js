@@ -139,7 +139,7 @@ const LAG = 12; let mat, ark;
 const cubeTom = new THREE.CubeTexture(Array.from({ length: 6 }, () => { const c = document.createElement('canvas'); c.width = c.height = 1; return c; })); cubeTom.needsUpdate = true;
 const V3 = (n) => Array.from({ length: n }, () => new THREE.Vector3()), V4 = (n) => Array.from({ length: n }, () => new THREE.Vector4());
 export const I = { tex: { value: null }, vare: { value: null }, skilt: { value: null }, kart: { value: null }, kube: { value: cubeTom }, rom: { value: new THREE.Vector3(10, 10, 3) }, midt: { value: new THREE.Vector3() }, c2: { value: new THREE.Color() }, c3: { value: new THREE.Color() }, lp: { value: V4(10) }, ls: { value: V4(10) }, lc: { value: V3(10) }, sky: { value: new THREE.Color() }, bakke: { value: new THREE.Color() }, speil: { value: 0 }, dag: { value: 1 }, t: U.time, ute: { value: new THREE.Color() } };
-const TEXV = `attribute vec4 aM; attribute vec4 color; varying vec3 vP, vN, vW; varying vec3 vC; varying vec2 vUv; flat varying vec4 vM; void main(){ vP=position; vN=normal; vUv=uv; vM=aM; vC=color.rgb*color.rgb*(color.rgb*.305306011+.682171111)+color.rgb*.012522878; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+const TEXV = `attribute vec4 aM; attribute vec4 color; varying vec3 vP, vN, vW; varying vec3 vC; varying vec2 vUv; flat varying vec4 vM; void main(){ vP=position; vN=normal; vUv=uv; vM=aM; vC=color.rgb*color.rgb*(color.rgb*.305306011+.682171111)+color.rgb*.012522878; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; w=viewMatrix*w; if(aM.x>20.5&&aM.x<21.5) w.xyz*=.996; /* skilt skal vinne over plata bak, også langt unna */ gl_Position=projectionMatrix*w; }`;
 const TEXF = `precision highp float; precision highp sampler2DArray; varying vec3 vP, vN, vW; varying vec3 vC; varying vec2 vUv; flat varying vec4 vM; ${SKY_U}
   uniform sampler2DArray uTex; uniform sampler2D uVare, uSkilt, uKart; uniform samplerCube uKube; uniform vec3 uRom, uMidt, uC2, uC3, uSky, uBakke, uUte; uniform vec4 uLP[NL], uLS[NL]; uniform vec3 uLC[NL]; uniform float uSpeil, uDag;
   float h1(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*1.7+p.y*13.); }
@@ -170,20 +170,21 @@ const TEXF = `precision highp float; precision highp sampler2DArray; varying vec
     float lay=-1., sz=1., br=1., nr=1., gra=0.; vec2 tn=vec2(0.); vec2 fr=vec2(0.);
     if(id==1){ lay=1.; sz=1.25; br=.95; gra=.5; fr=vec2(floor(e*.25)*.137,floor(e*.25)*.311); base*=.9+.2*fract(floor(e*.25)*.37); }
     else if(id==2){ lay=2.; sz=.38; br=2.2; nr=1.6; } else if(id==3){ lay=3.; sz=.6; br=1.5; nr=1.7; } else if(id==4){ lay=4.; sz=2.6; br=.3; nr=1.4; } else if(id==5){ lay=5.; sz=.55; br=.8; nr=1.1; }
-    else if(id==6){ lay=6.; sz=1.5; br=1.4; nr=1.4; gra=.7; } else if(id==7){ lay=7.; sz=1.05; br=.85; nr=1.; } else if(id==8){ lay=8.; sz=1.3; br=1.1; nr=1.6; gra=.5; fr=vec2(floor(e*.25)*.137,floor(e*.25)*.311); base*=.88+.24*fract(floor(e*.25)*.37); }
+    else if(id==6){ lay=6.; sz=1.5; br=1.4; nr=1.4; gra=.7; } else if(id==7){ lay=7.; sz=1.05; br=.85; nr=1.; } else if(id==8){ lay=1.; sz=1.05; br=.9; nr=1.7; gra=.55; fr=vec2(floor(e*.25)*.137,floor(e*.25)*.311); base*=.88+.24*fract(floor(e*.25)*.37); }
     else if(id==9){ lay=4.; sz=1.4; br=.3; nr=0.; } else if(id==10){ lay=0.; sz=2.3; br=1.15; nr=1.6; gra=.7; } else if(id==11){ lay=10.; sz=1.9; br=.95; nr=1.4; gra=.5; } else if(id==12){ lay=11.; sz=.6; br=1.5; nr=1.5; } else if(id==26){ lay=4.; sz=.22; br=1.1; nr=2.; }
     else if(id>=13&&id<=17||id==25){ // felter som regnes ut: q er meter langs og opp veggen
       float p=e*.02; q=vUv; vec2 w=fwidth(q); float el=max(w.x,w.y);
       if(id==13){ float h=vM.y*.02, u=mod(q.x,p), d1=min(u,p-u)-.09, d2=min(q.y-.24,h-.12-q.y), d=min(d1,d2); vec2 gd=d1<d2?vec2(u<p*.5?-1.:1.,0.):vec2(0.,q.y<h*.5?-1.:1.); float far=smoothstep(.05,.012,el);
         float a=smoothstep(-.004,.0,d)*smoothstep(.018,.012,d), b=smoothstep(.028,.032,d)*smoothstep(.075,.07,d); tn=gd*(b*.42-a*.9)*far; base*=1.-.38*strek(d-.02,.009,el)*far-.12*a*far; base*=1.+.03*step(.075,d); ru=.4; lay=1.; sz=1.25; br=.3; nr=.5; q=P.y>-9.?vec2(q.x,q.y):q; }
       else if(id==14||id==25){ float u=mod(q.x,p), i=floor(q.x/p), d=min(u,p-u), far=smoothstep(p*.35,p*.08,w.x); tn=vec2((u<p*.5?-1.:1.)*smoothstep(.014,.004,d)*.8,0.)*far; base*=1.-.55*strek(d,.0045,w.x)*1.; base*=.93+.14*h1(vec2(i,7.)); lay=id==25||base.r>base.b*1.6?1.:-1.; sz=1.25; br=.8; nr=1.; gra=.4; fr=vec2(i*.21,i*.37); }
-      else if(id==15){ float u=mod(q.y,p)/p, i=floor(q.y/p), c=u*2.-1.; tn=vec2(0.,c*.95*smoothstep(p*.6,p*.12,w.y)); base*=1.-.6*pow(abs(c),7.); base*=.9+.2*h1(vec2(i,3.)); lay=8.; sz=1.7; q=q.yx; br=1.; nr=1.2; gra=.4; fr=vec2(i*.31,i*.17); }
+      else if(id==15){ float u=mod(q.y,p)/p, i=floor(q.y/p), c=u*2.-1.; tn=vec2(0.,c*.95*smoothstep(p*.6,p*.12,w.y)); base*=1.-.6*pow(abs(c),7.); base*=.9+.2*h1(vec2(i,3.)); lay=1.; sz=1.2; q=q.yx; br=.85; nr=1.3; gra=.4; fr=vec2(i*.31,i*.17); }
       else if(id==16){ vec2 g=mod(q,p), i=floor(q/p), d2=min(g,p-g); float d=min(d2.x,d2.y), far=smoothstep(p*.4,p*.05,el), sj=mod(i.x+i.y,2.); base=mix(base,uC2,ax==1?sj:0.); base*=.93+.13*h1(i+3.); float fug=strek(d,.0045,el); tn=(d2.x<d2.y?vec2(g.x<p*.5?-1.:1.,0.):vec2(0.,g.y<p*.5?-1.:1.))*smoothstep(.014,.005,d)*.35*far; base*=1.-.45*fug; ru=mix(ru,.9,fug); lay=4.; sz=1.7; br=.34; nr=.0; fr=i*.37; }
       else { vec2 g=mod(q,p), d2=min(g,p-g); float d=min(d2.x,d2.y), far=smoothstep(p*.4,p*.05,el); base*=mix(1.,.5,strek(d-.012,.007,el)*far)*(1.-.06*step(.014,d)); float hu=texture2D(uNoise,q*3.).a; base*=1.-.16*step(.86,hu)*far*step(.02,d); }
       if(ax==1){ T=vec3(1.,0.,0.); B=vec3(0.,0.,1.); } else { T=normalize(vec3(N.z,0.,-N.x)); B=vec3(0.,1.,0.); }
     }
     if(lay>=0.){ vec4 t=texture(uTex,vec3(q/sz+fr,lay)); float L=(t.r-.5)*br*2.; base*=max(1.+L*.9,.1); base=mix(base,vec3(dot(base,vec3(.3,.59,.11))),clamp((.5-t.a)*gra*2.,0.,.6));
       if(id==7&&e>2.){ float sp=e*.02, u=mod(vUv.x,sp*2.); base=mix(base,uC3*max(1.+L*.9,.1),smoothstep(sp-.004,sp+.004,u)*step(u,sp*2.-.002)); }
+      if(id==8||id==15){ float sp=texture2D(uNoise,vec2(q.x*5.5,q.y*.16)+fr).r; base*=1.-.4*smoothstep(.62,.74,sp); base*=.85+.3*texture2D(uNoise,q*vec2(.7,.12)+fr.yx).g; }
       if(id==9){ float v=texture2D(uNoise,q*.35+fr).r*1.6+texture2D(uNoise,q*1.3).g*.5; base*=1.-.35*pow(1.-min(abs(fract(v*3.)-.5)*5.,1.),2.); }
       #if LV>0
       vec2 tm=(t.gb-.502)*2.*nr; tm.y=-tm.y; tn+=id==15?tm.yx:tm;
@@ -219,11 +220,11 @@ const TEXF = `precision highp float; precision highp sampler2DArray; varying vec
     if(!fl) vis=ao;
     #endif
     // Lampene
-    vec3 lys=mix(uBakke,uSky,N.y*.5+.5)*.3183*ao, sp=vec3(0.), F0=mix(vec3(.04),base,me); float a2=max(ru*ru,.0025); a2*=a2; float nv=max(dot(N,-V),.02);
+    vec3 lys=mix(uBakke,uSky,N.y*.5+.5)*.3183*ao, sp=vec3(0.), F0=mix(vec3(.04),base,me); float a2=max(ru*ru,.0025); a2*=a2; float nv=clamp(dot(N,-V),.02,1.);
     for(int i=0;i<NL;i++){ vec4 p=uLP[i], s=uLS[i]; vec3 c=uLC[i]; vec3 d=p.xyz-P; vec3 dd=d; dd.x+=clamp(-d.x,-s.x,s.x); dd.z+=clamp(-d.z,-s.y,s.y); if(s.w>1.5) dd.y+=clamp(-d.y,-s.z,s.z); float l=length(dd), n; vec3 L=dd/max(l,.05); n=max(dot(N,L)*.92+.08,0.); float at=1./pow(max(l,.95),1.1), a0=at;
       if(s.w>1.5) at*=max(L.x*-sign(-p.x)*1.+0.,0.)*1.4; else if(s.w>.5) at*=smoothstep(-.25,.5,L.y); vec3 E=c*at*.3183*vis; lys+=E*n; lys+=c*(G.y<-.5&&s.w<1.5?a0*.4:at*.13)*.3183*ao;
       #if LV>0
-      vec3 H=normalize(L-V); float nh=max(dot(N,H),0.), dn=nh*nh*(a2-1.)+1.; sp+=E*max(dot(N,L),0.)*min(a2/(dn*dn)*.25/max(nv,.25),6.)*(F0+(1.-F0)*pow(1.-max(dot(H,-V),0.),5.))*mix(.5,1.,ru);
+      vec3 H=normalize(L-V); float nh=clamp(dot(N,H),0.,1.), dn=nh*nh*(a2-1.)+1.; sp+=E*max(dot(N,L),0.)*min(a2/(dn*dn)*.25/max(nv,.25),6.)*(F0+(1.-F0)*pow(1.-clamp(dot(H,-V),0.,1.),5.))*mix(.5,1.,ru);
       #endif
     }
     vec3 c=base*(1.-me)*lys*egen+em;
@@ -234,6 +235,7 @@ const TEXF = `precision highp float; precision highp sampler2DArray; varying vec
     c+=base*me*lys*(.55+.75*pow(1.-nv,2.)+.5*max(N.y,0.));
     #endif
     if(id==24) c+=base*lys*.35*(1.-abs(dot(N,V)));
+    c=clamp(c,0.,40.); // ett ugyldig punkt ville ellers spredt seg gjennom hele gjenskinnet
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
