@@ -1,7 +1,7 @@
 // Livet i byen: trikken, fergen og båtene, måkene, flaggene, karusellen, og folk som går inn og ut av dørene.
 import * as THREE from 'three';
 import { G, clamp, rand, pick, damp, TAU } from './util.js';
-import { Geo, snowy } from './gfx.js';
+import { Geo, fx } from './gfx.js';
 import { U, SKY_U, SKY_FN, FOG_FN, skyUniforms } from './shade.js';
 import { doors, blocked } from './world.js';
 import { makePerson, removePerson, adopt } from './people.js';
@@ -10,20 +10,13 @@ import { tramAt, STOPS, TRAM_LEN, FLAGS, CAROUSEL } from './winter.js';
 import { water } from './water.js';
 import * as T2 from './ting.js';
 
-let glowMat, bodyMat, Q = null; const mesh = (g, m, s = true) => { const q = new THREE.Mesh(g.build ? g.build() : g, m); q.castShadow = s; q.receiveShadow = s; return q; };
+let glowMat, bodyMat, glassMat, Q = null; const mesh = (g, m, s = true) => { const q = new THREE.Mesh(g.build ? g.build() : g, m); q.castShadow = s; q.receiveShadow = s; return q; };
 
 // ---------- Trikken ----------
 // To vogner på skinner. Den følger løypa si, stopper på holdeplassene, og venter på folk og biler som står i veien.
 // Vognene ligger i G.cars, så trafikken bremser for dem og ingen kan gå gjennom dem. rail: true betyr at cars.js lar dem styre seg selv.
 const LEN = 8.4, GAP = 8.9, T = { id: 'trikk', name: 'Trikken', L: LEN, W: 2.36, belt: 1.2, H: 3.3, r: 0.01, wb: 2.6, mass: 1e6, vmax: 9, acc: 1, grip: 9, lampY: 0.95 }, trams = [];
-function section(front) {
-  const b = new Geo(), n = new Geo(), W = 2.36, h = LEN / 2, R = 0x9c1f2e, K = 0xf3ead6; b.box(0, 0.22, 0, W - 0.3, 0.3, LEN - 0.6, 0x23262b, { bottom: true }); b.box(0, 0.42, 0, W, 0.95, LEN, R); b.box(0, 1.37, 0, W + 0.03, 0.09, LEN + 0.03, 0xe0b040); b.box(0, 2.45, 0, W, 0.42, LEN, K); b.box(0, 2.87, 0, W - 0.25, 0.22, LEN - 0.4, 0xb9b3a4); b.box(0, 3.09, 0.6, 1.2, 0.22, 2.4, 0x8d9298);
-  for (let i = 0; i <= 6; i++) for (const s of [-1, 1]) b.box(s * (W / 2 - 0.05), 1.46, -h + 0.08 + (i / 6) * (LEN - 0.16), 0.1, 1, 0.14, K); for (const s of [-1, 1]) for (const d of [-1.45, 1.5]) { b.box(s * (W / 2 + 0.005), 0.5, d, 0.03, 1.95, 1.15, 0x6e1522); n.box(s * (W / 2 + 0.02), 1.5, d, 0.02, 0.85, 0.95, 0xffd8a0); }
-  n.box(0, 1.46, 0, W - 0.1, 0.99, LEN - 0.12, 0xffc988, { noTop: true }); const e = front ? 1 : -1; n.box(0, 2.52, e * (h + 0.02), 1.5, 0.28, 0.02, 0xffb020); for (const s of [-1, 1]) { b.cyl(s * 0.75, 0.86, e * (h - 0.02), 0.17, 0.17, 0.16, 10, 0x333333); n.box(s * 0.75, 0.86, e * (h + 0.05), 0.24, 0.16, 0.06, front ? 0xfff0cc : 0xff2a22); } // folk innenfor vinduene
-  for (let i = 0; i < 7; i++) for (const s of [-1, 1]) if ((i * 3 + (front ? 1 : 0) + (s > 0 ? 2 : 0)) % 5 < 3) { const z = -h + 0.9 + i * 1.1, x = s * (W / 2 - 0.04); b.box(x, 1.46, z, 0.03, 0.34, 0.4, [0x2d3a55, 0x6a4a30, 0x8a2f35, 0x2f6e4a][(i + (s > 0 ? 1 : 0)) % 4]); b.cyl(x, 1.8, z, 0.12, 0.1, 0.24, 6, 0x4a3226); }
-  if (!front) { b.box(0, 3.3, -0.2, 0.08, 1.2, 0.08, 0x23262b); b.box(0, 4.45, -0.2, 0.06, 1.1, 0.06, 0x23262b); b.box(0, 5.55, -0.2, 1.5, 0.06, 0.1, 0x23262b); } else b.box(0, 0.5, -h - 0.25, 1.9, 2.3, 0.5, 0x1c1e22);
-  const g = new THREE.Group(); g.add(mesh(b, bodyMat), mesh(n, glowMat, false)); g.rotation.order = 'YXZ'; g.userData.mirror = 1; G.scene.add(g); return g;
-}
+function section(front) { const b = new T2.Form(), n = new T2.Form(), r = new T2.Form(); T2.vogn(b, n, r, front, LEN); const g = new THREE.Group(), rute = mesh(r, glassMat, false); rute.renderOrder = 3; g.add(mesh(b, bodyMat), mesh(n, glowMat, false), rute); g.rotation.order = 'YXZ'; g.userData.mirror = 1; G.scene.add(g); return g; }
 function addTram(s0) {
   const t = { s: s0, v: 0, wait: 0, stuck: 0, off: false, last: -1, cars: [] }; for (const front of [true, false]) t.cars.push({ T, type: 'trikk', g: section(front), color: 0x9c1f2e, x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, vy: 0, yaw: 0, steer: 0, spin: 0, hp: 100, driver: 'trikk', rail: true, front, rear: !front, locked: true, grounded: true, pitch: 0, roll: 0, thr: 0, brk: 0, air: 0, f: 0 });
   trams.push(t); place(t); G.cars.push(...t.cars); return t;
@@ -44,19 +37,13 @@ function moveTram(t, dt) {
 
 // ---------- Båter ----------
 const boats = [], fleet = new THREE.Group(); fleet.userData.mirror = 1; let wakeMat;
-function hull(g, l, w, h, c, c2 = 0xf4f1ea, y0 = -0.5) { // skrog med spiss baug mot +z
-  const S = [[-l / 2, 0.86], [-l * 0.2, 1], [l * 0.18, 0.92], [l * 0.36, 0.6], [l / 2, 0.04]], P = (i, s, t) => [s * (w / 2) * S[i][1] * (t ? 1 : 0.72), t ? h + (i > 2 ? (i - 2) * 0.22 * h : 0) : y0, S[i][0] - (t ? 0 : i === 4 ? l * 0.07 : 0)], M = (i, s) => { const a = P(i, s, 0), b = P(i, s, 1); return [a[0] + (b[0] - a[0]) * 0.72, a[1] + (b[1] - a[1]) * 0.72, a[2] + (b[2] - a[2]) * 0.72]; };
-  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const q = (a, b, d, e, k) => (s > 0 ? g.quad(b, a, e, d, k) : g.quad(a, b, d, e, k)); q(P(i, s, 0), P(i + 1, s, 0), M(i + 1, s), M(i, s), c); q(M(i, s), M(i + 1, s), P(i + 1, s, 1), P(i, s, 1), c2); }
-  for (let i = 0; i < 4; i++) g.quad(P(i, -1, 1), P(i, 1, 1), P(i + 1, 1, 1), P(i + 1, -1, 1), 0xa98d68); g.quad(P(0, 1, 0), P(0, -1, 0), P(0, -1, 1), P(0, 1, 1), c);
-}
 function initBoats() {
-  const mk = (build, o) => { const b = new Geo(), n = new Geo(); build(b, n); const g = new THREE.Group(); g.add(mesh(b, bodyMat), mesh(n, glowMat, false)); g.rotation.order = 'YXZ'; fleet.add(g); if (o.v) { const w = new THREE.Mesh(new THREE.PlaneGeometry(o.w * 3.4, o.l * 2.6).rotateX(-Math.PI / 2).translate(0, 0, -o.l * 1.25), wakeMat); w.renderOrder = 6; fleet.add(w); o.wake = w; } boats.push({ g, a: rand(0, TAU), ...o }); };
+  const mk = (build, o) => { const b = new T2.Form(), n = new T2.Form(); build(b, n); if (!n.p.length) n.kule(0, 10.45, 0.6, 0.07, 0xfff0d0, 6); const g = new THREE.Group(); g.add(mesh(b, bodyMat), mesh(n, glowMat, false)); g.rotation.order = 'YXZ'; fleet.add(g); if (o.v) { const w = new THREE.Mesh(new THREE.PlaneGeometry(o.w * 3.4, o.l * 2.6).rotateX(-Math.PI / 2).translate(0, 0, -o.l * 1.25), wakeMat); w.renderOrder = 6; fleet.add(w); o.wake = w; } boats.push({ g, a: rand(0, TAU), ...o }); };
   wakeMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: skyUniforms, vertexShader: 'varying vec2 vQ; varying vec3 vW; void main(){ vQ=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec2 vQ; varying vec3 vW; uniform float uSunI; uniform vec3 uAmb; ${SKY_U} void main(){ float k=1.-vQ.y, x=abs(vQ.x-.5)*2., n=texture2D(uNoise,vW.xz*.09+uT*.01).g; float v=smoothstep(.2,.0,abs(x-.12-k*.8))*(1.-k); float c=smoothstep(.34,.0,x)*pow(max(1.-k,0.),1.4); float a=clamp((v+c)*smoothstep(.22,.75,n+.22*(1.-k)),0.,1.)*smoothstep(0.,.04,k)*smoothstep(1.,.93,x); gl_FragColor=vec4((uAmb+uSunCol*uSunI*.8)*vec3(.95,1.,1.02),a*.75); }` });
-  mk((b, n) => { hull(b, 46, 12, 3.2, 0x1f3f63); b.box(0, 3.1, -3, 10.5, 2.7, 30, 0xf6f4ee); b.box(0, 5.8, -4, 9.4, 2.4, 22, 0xffffff); b.box(0, 8.2, 3, 7.6, 2.3, 6, 0xffffff); b.box(0, 10.5, 3, 8.2, 0.25, 6.6, 0xc23a30); b.cyl(0, 8.2, -8, 1.5, 1.2, 4, 12, 0xc23a30); b.box(0, 11, -8, 2.5, 0.5, 2.5, 0x1e2226); b.cyl(0, 10.7, 4, 0.12, 0.06, 4.4, 6, 0xf0f0f0); b.box(0, 3.6, -3, 10.56, 0.35, 30.1, 0xc23a30);
-    for (const s of [-1, 1]) { for (let i = 0; i < 13; i++) n.box(s * 5.27, 4.3, -16 + i * 2.1, 0.05, 0.85, 1.3, 0xffcf90); for (let i = 0; i < 9; i++) n.box(s * 4.72, 6.6, -13 + i * 2.1, 0.05, 0.9, 1.4, 0xffd9a8); for (let i = 0; i < 4; i++) n.box(s * 3.82, 9, 0.8 + i * 1.4, 0.05, 0.9, 1.1, 0xbfe0ff); } for (let i = 0; i < 5; i++) n.box(-2.8 + i * 1.4, 9, 6.02, 1.1, 0.9, 0.05, 0xbfe0ff); for (let i = 0; i < 12; i++) n.box(0, 8.7 + i * 0.5, 14 - i * 1.7 + 4, 0.18, 0.18, 0.18, [0xffc860, 0xff6050][i % 2]); }, { l: 46, w: 12, v: 5.5, cx: -20, cz: 505, rx: 330, rz: 62, a: 2.75, lights: [[0, 12, 20, 0xffd8a0, 6], [6, 5, 0, 0x50ff80, 3], [-6, 5, 0, 0xff4040, 3], [0, 15, 4, 0xffffff, 5]], name: 'ferge' });
-  const sjark = (c) => (b, n) => { hull(b, 9.5, 3.2, 1.1, c, 0xffffff); b.box(0, 1, 0.8, 2, 1.9, 2.6, 0xfbfaf5); b.box(0, 2.9, 0.8, 2.3, 0.12, 3, c); b.cyl(0, 1, -2.4, 0.08, 0.05, 4.6, 6, 0xd8b070); b.box(0, 1.1, -3.2, 1.3, 0.7, 1, 0x3f6f9a); for (const s of [-1, 1]) n.box(s * 1.01, 1.9, 0.9, 0.04, 0.6, 1.4, 0xffd090); n.box(0, 1.9, 2.12, 1.5, 0.6, 0.04, 0xffd090); n.box(0, 5.5, -2.4, 0.2, 0.2, 0.2, 0xfff0d0); };
+  mk(T2.ferge, { l: 46, w: 12, v: 5.5, cx: -20, cz: 505, rx: 330, rz: 62, a: 2.75, lights: [[0, 12, 20, 0xffd8a0, 6], [6, 5, 0, 0x50ff80, 3], [-6, 5, 0, 0xff4040, 3], [0, 15, 4, 0xffffff, 5]], name: 'ferge' });
+  const sjark = (c) => (b, n) => T2.sjark(b, n, c);
   mk(sjark(0x2f6fa8), { l: 9.5, w: 3.2, v: 3.2, cx: -330, cz: 420, rx: 60, rz: 46, lights: [[0, 5.6, -2.4, 0xffe0b0, 3.2]] }); mk(sjark(0xb23a30), { l: 9.5, w: 3.2, v: 3.6, cx: 130, cz: 420, rx: 95, rz: 34, a: 4, lights: [[0, 5.6, -2.4, 0xffe0b0, 3.2]] }); mk(sjark(0x3f7d58), { l: 9.5, w: 3.2, v: 0, x: -158.5, z: 326, h: 0.06, lights: [[0, 5.6, -2.4, 0xffe0b0, 3.2]] });
-  mk((b) => { hull(b, 8, 2.6, 0.8, 0xf6f4ee, 0x1f3557); b.cyl(0, 0.8, 0.6, 0.07, 0.05, 9.5, 6, 0xd8d0c0); b.box(0, 1.6, -1.6, 0.1, 0.1, 4, 0xd8d0c0); b.tri([0.03, 1.8, 0.4], [0.03, 1.8, -3.4], [0.03, 10, 0.5], 0xfffaf0); b.tri([-0.03, 1.8, -3.4], [-0.03, 1.8, 0.4], [-0.03, 10, 0.5], 0xfffaf0); b.tri([0.03, 1.2, 3.9], [0.03, 1.5, 0.9], [0.03, 9, 0.7], 0xe8503a); b.tri([-0.03, 1.5, 0.9], [-0.03, 1.2, 3.9], [-0.03, 9, 0.7], 0xe8503a); }, { l: 8, w: 2.6, v: 2.4, cx: 420, cz: 80, rx: 50, rz: 170, a: 3, lights: [[0, 10.4, 0.6, 0xffffff, 2.6]] });
+  mk((b) => T2.seilbat(b), { l: 8, w: 2.6, v: 2.4, cx: 420, cz: 80, rx: 50, rz: 170, a: 3, lights: [[0, 10.4, 0.6, 0xffffff, 2.6]] });
 }
 function moveBoats(dt, light) {
   for (const b of boats) {
@@ -80,7 +67,7 @@ function initFlags() {
 }
 function initRide() {
   const b = new T2.Form(), n = new T2.Form(), N = 24; T2.karusell(b); for (let i = 0; i < N; i++) { const a = (i / N) * TAU; T2.paere(n, Math.sin(a) * 2.83, 3.04, Math.cos(a) * 2.83, 0.055, i % 2 ? 0xffc860 : 0xff8060); } for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; T2.paere(n, Math.sin(a) * 0.4, 2.62, Math.cos(a) * 0.4, 0.04, 0xffd890); }
-  n.kule(0, 4.62, 0, 0.13, 0xffd060, 10); ride = new THREE.Group(); ride.add(mesh(b, T2.tingmat()), mesh(n, glowMat, false)); ride.position.set(CAROUSEL.x, 0.32, CAROUSEL.z); ride.userData.mirror = 2; G.scene.add(ride);
+  n.kule(0, 4.62, 0, 0.13, 0xffd060, 10); ride = new THREE.Group(); ride.add(mesh(b, bodyMat), mesh(n, glowMat, false)); ride.position.set(CAROUSEL.x, 0.32, CAROUSEL.z); ride.userData.mirror = 2; G.scene.add(ride);
 }
 
 // ---------- Folk inn og ut av dørene ----------
@@ -93,7 +80,7 @@ function useDoors(dt) {
 }
 
 export function initLife() {
-  bodyMat = snowy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.85); glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+  bodyMat = T2.tingmat(0, {}, 0.85); glassMat = fx(new THREE.MeshLambertMaterial({ vertexColors: true, color: 0x24343c, transparent: true, opacity: 0.42, depthWrite: false }), { det: 1, glans: 2 }); glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
   G.scene.add(fleet); initBoats(); initGulls(); initFlags(); initRide(); addTram(STOPS[3].s - 40); addTram(STOPS[1].s - 60);
 }
 export function lifeQuality(q) { gulls.geometry.instanceCount = q.gulls; boats.forEach((b, i) => (b.on = i < q.boats)); trams.forEach((t, i) => (t.on = i < q.trams)); }

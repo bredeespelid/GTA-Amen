@@ -11,6 +11,7 @@ import { sfx } from './audio.js';
 import { cut, MONSEN } from './cutscene.js';
 import { SCENES } from './scenes.js';
 import { DAYS } from './story.js';
+import { Form, salmebok } from './ting.js';
 
 class Fail extends Error {}
 let run = null, cleanup = [], failWhy = null, beams = [], left = null, items = [], bookMesh;
@@ -181,8 +182,8 @@ const ext = (s, d = 0.16) => { const g = new THREE.ExtrudeGeometry(s, { depth: d
 function shape(t) {
   const s = new THREE.Shape(); if (t === 'cross') { [[-0.1, -0.7], [0.1, -0.7], [0.1, 0.12], [0.42, 0.12], [0.42, 0.32], [0.1, 0.32], [0.1, 0.7], [-0.1, 0.7], [-0.1, 0.32], [-0.42, 0.32], [-0.42, 0.12], [-0.1, 0.12]].forEach((p, i) => (i ? s.lineTo(...p) : s.moveTo(...p))); return [ext(s)]; }
   if (t === 'heart') { s.moveTo(0, -0.6); s.bezierCurveTo(-0.9, 0.05, -0.55, 0.75, 0, 0.32); s.bezierCurveTo(0.55, 0.75, 0.9, 0.05, 0, -0.6); return [ext(s, 0.25)]; }
-  if (t === 'anchor') return [new THREE.BoxGeometry(0.14, 1.1, 0.14), new THREE.BoxGeometry(0.6, 0.12, 0.14).translate(0, 0.32, 0), new THREE.TorusGeometry(0.15, 0.05, 8, 18).translate(0, 0.68, 0), new THREE.TorusGeometry(0.46, 0.07, 8, 20, Math.PI).rotateZ(Math.PI).translate(0, -0.1, 0)];
-  if (t === 'book') return [new THREE.BoxGeometry(0.5, 0.65, 0.16)]; return [new THREE.SphereGeometry(0.34, 14, 10).scale(1, 1.1, 1), new THREE.CylinderGeometry(0.18, 0.09, 0.2, 10).translate(0, 0.42, 0)];
+  if (t === 'anchor') return [new THREE.CapsuleGeometry(0.07, 1, 6, 14), new THREE.CapsuleGeometry(0.055, 0.5, 6, 12).rotateZ(Math.PI / 2).translate(0, 0.32, 0), new THREE.TorusGeometry(0.15, 0.05, 12, 28).translate(0, 0.68, 0), new THREE.TorusGeometry(0.46, 0.07, 12, 32, Math.PI).rotateZ(Math.PI).translate(0, -0.1, 0)];
+  if (t === 'book') { const f = new Form(); salmebok(f); return [f.build()]; } return [new THREE.SphereGeometry(0.34, 28, 20).scale(1, 1.1, 1), new THREE.CylinderGeometry(0.18, 0.09, 0.2, 24).translate(0, 0.42, 0)];
 }
 function item(t, x, z) { const g = new THREE.Group(), m = gold(); shape(t).forEach((q) => g.add(new THREE.Mesh(q, m))); g.position.set(x, groundH(x, z) + 1.3, z); G.scene.add(g); const o = { x, z, g, t }; items.push(o); return o; }
 function drop(o) { G.scene.remove(o.g); items = items.filter((q) => q !== o); }
@@ -190,6 +191,6 @@ function updateItems(dt) {
   for (const o of items) { o.g.rotation.y += dt * 2; o.g.position.y = groundH(o.x, o.z) + 1.3 + Math.sin(G.t * 2.5) * 0.12; }
   const lit = G.save.pin ? [...G.markers, { ...G.save.pin, r: 2, color: PIN }] : G.markers; while (beams.length < lit.length) { const g = new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, 0.5, 0), m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color() }, a: { value: 1 } }, vertexShader: 'varying float y; void main(){ y=uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float y; uniform vec3 c; uniform float a; void main(){ gl_FragColor=vec4(c*1.6, pow(max(1.-y,0.),1.7)*a); }' })); m.frustumCulled = false; G.scene.add(m); beams.push(m); }
   beams.forEach((b, i) => { const m = lit[i]; b.visible = !!m; if (!m) return; const d = dist(m, G.focus), r = clamp(m.r || 1.2, 1.2, 4); b.position.set(m.x, Math.max(groundH(m.x, m.z), WATER), m.z); b.scale.set(d > 60 ? 1.4 : r, d > 60 ? 70 : 3.2, d > 60 ? 1.4 : r); b.material.uniforms.c.value.set(m.color); b.material.uniforms.a.value = 0.5 + Math.sin(G.t * 3) * 0.12; });
-  if (!bookMesh) { bookMesh = books.map((b) => { const m = new THREE.Mesh(shape('book')[0], gold()); m.position.set(b.x, groundH(b.x, b.z) + 1.1, b.z); G.scene.add(m); return m; }); }
+  if (!bookMesh) { const bg = shape('book')[0], gm = gold(); gm.vertexColors = true; gm.color.set(0xffffff); gm.emissiveIntensity = 0.3; bookMesh = books.map((b) => { const m = new THREE.Mesh(bg, gm); m.position.set(b.x, groundH(b.x, b.z) + 1.1, b.z); G.scene.add(m); return m; }); }
   books.forEach((b, i) => { const m = bookMesh[i]; m.visible = !G.save.books.includes(i); if (!m.visible) return; m.rotation.y += dt * 1.8; if (dist(b, G.focus) < 2.6 && !G.over) { G.save.books.push(i); G.save.kr += 50; addPoints(20, true); sfx('coin'); toast(`Gullsalmebok ${G.save.books.length}/${books.length}`, G.save.books.length === books.length ? 'Alle funnet! Uendelig med amen i bazookaen.' : '+50 kr, +20 nåde'); if (G.save.books.length === books.length) G.save.booms += 99; writeSave(); } });
 }

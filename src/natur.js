@@ -3,7 +3,7 @@
 // Alt tegnes instansiert gjennom Flokk: en tett utgave nær kameraet og en lett lenger unna, og bare det som er i bildet.
 import * as THREE from 'three';
 import { G, rng, clamp, TAU } from './util.js';
-import { U, fx, snowy, quality } from './shade.js';
+import { U, fx, snowy, quality, lag, skyUniforms, SKY_U, SKY_FN, FOG_FN } from './shade.js';
 
 // ---------- Bildet ----------
 const A = 1024, H = 1280, C8 = (x, y, w, h) => [(x + 3) / A, (y + 3) / H, (x + w - 3) / A, (y + h - 3) / H]; // [u0, topp, u1, bunn]
@@ -137,4 +137,21 @@ export function oppdaterNatur() {
   if (flytt) { Object.assign(sist, { x: p.x, y: p.y, z: p.z, dx: DIR.x, dy: DIR.y, dz: DIR.z, lod, a: c.aspect, s: U.snow.value }); }
   if (flytt || flokker.some((f) => f.dirty)) { FR.setFromProjectionMatrix(PM.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); for (const f of flokker) if (flytt || f.dirty) f.oppdater(p.x, p.z, lod, p.y > 18); }
   if (Qk.lv && Math.hypot(p.x + DIR.x * 7 - gs.x, p.z + DIR.z * 7 - gs.z) + Math.abs(U.snow.value - gs.s) * 9 > 1.2) { gs.x = p.x + DIR.x * 7; gs.z = p.z + DIR.z * 7; gs.s = U.snow.value; gresset(gs.x, gs.z); } else if (!Qk.lv) gress.visible = false;
+}
+
+// ---------- Fjellene rundt fjorden ----------
+// Samme rygger som før, men med kløfter og eggkanter. Skog, lyng, berg og snø velges for hver piksel etter høyde, helning og støy.
+export function fjell() {
+  const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (h2(i, j) * (1 - a) + h2(i + 1, j) * a) * (1 - b) + (h2(i, j + 1) * (1 - a) + h2(i + 1, j + 1) * a) * b; }, sm = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const egg = (x, y) => { let s = 0, a = 0.5, f = 1 / 270, w = 1; for (let k = 0; k < 5; k++) { const n = 1 - Math.abs(vn(x * f + k * 7, y * f - k * 3) * 2 - 1); s += n * n * a * w; w = Math.min(1, n * 1.6); a *= 0.5; f *= 2.07; } return s; }, nz = (a, f) => Math.sin(a * f + f * 1.7) * 0.5 + Math.sin(a * f * 2.3 + f) * 0.3 + Math.sin(a * f * 5.1 + 2) * 0.2;
+  const NA = 384, NR = 46, SEK = 8, P0 = (i, j) => { const a = (i / NA) * TAU, t = (j / NR) ** 1.15, r = 748 + t * 930 + nz(a, 7) * 70 * (1 - t * 0.5), x = Math.cos(a) * r, z = Math.sin(a) * r, open = sm((Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI))) - 0.12) / 0.5), rygg = Math.max(0.1, 0.62 + 0.38 * nz(a, 5) + 0.16 * nz(a + t * 0.4, 23)), E0 = Math.sin(Math.min(t * 1.35, 1) * Math.PI / 2) ** 1.4 * 390 * rygg * (0.12 + 0.88 * open); return [x, -14 + E0 * (0.56 + 0.86 * egg(x, z)) + 26 * Math.min(1, t * 9) * vn(x / 60, z / 60) * open, z]; };
+  const G0 = []; for (let j = 0; j <= NR; j++) for (let i = 0; i <= NA; i++) G0.push(P0(i % NA, j)); const nor = (i, j) => { const p = (a, b) => G0[Math.min(NR, Math.max(0, b)) * (NA + 1) + ((a + NA) % NA)], a = p(i - 1, j), b = p(i + 1, j), c = p(i, j - 1), d = p(i, j + 1), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], n = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]], l = Math.hypot(...n) * (n[1] < 0 ? -1 : 1); return n.map((q) => q / l); };
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: skyUniforms, vertexShader: 'varying vec3 vW, vN; void main(){ vN=normal; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: `precision highp sampler2DArray; varying vec3 vW, vN; uniform float uSunI, uSnow; uniform vec3 uAmb; uniform sampler2DArray uDet; ${SKY_U} ${SKY_FN} ${FOG_FN} void main(){ vec3 N=normalize(vN), P=vW, T=normalize(vec3(N.z,0.,-N.x)+vec3(1e-4,0.,0.)), B=cross(N,T);
+    vec4 n0=texture2D(uNoise,P.xz*.0011), n1=texture2D(uNoise,P.xz*.0063+.3), n2=texture2D(uNoise,P.xz*.031); vec2 q=vec2(dot(P,T),P.y*1.3); vec4 r1=texture(uDet,vec3(q/95.,${lag('fjell') - 1}.)), r2=texture(uDet,vec3(q/27.+.4,${lag('fjell') - 1}.)); vec2 g=(r1.gb-.5)*1.5+(r2.gb-.5)*.9;
+    float bratt=1.-N.y, H=P.y+(n0.r-.5)*90.+(n1.g-.5)*46.; vec3 berg=mix(vec3(.17,.175,.18),vec3(.30,.285,.265),n1.r)*(.55+.9*r1.r)*(.7+.6*r2.r);
+    float eng=smoothstep(.62,.36,bratt)*smoothstep(235.,130.,H); vec3 lyng=mix(vec3(.11,.135,.05),vec3(.17,.13,.07),n1.b)*(.75+.5*n2.r); float skog=smoothstep(158.,104.,H+(n2.g-.5)*34.)*smoothstep(.74,.52,bratt+(n1.r-.5)*.22); vec3 tre=mix(vec3(.018,.042,.022),vec3(.05,.085,.03),smoothstep(.35,.7,n2.r))*(.62+.76*texture2D(uNoise,P.xz*.083).g);
+    vec3 c=mix(berg,lyng,eng); c=mix(c,tre,skog); c=mix(vec3(.13,.125,.115)*(.6+.8*r2.r),c,smoothstep(-1.,7.+n2.r*5.,P.y)); g*=1.-.6*max(eng,skog); g+=(vec2(n2.b,n2.r)-.5)*skog*.55;
+    float grense=mix(205.,-60.,uSnow), sn=smoothstep(0.,46.,H-grense+(r1.r-.5)*40.)*smoothstep(.80,.50,bratt+(r1.r-.5)*.34-uSnow*.05); sn*=1.-skog*(.78-.3*uSnow*n2.g); c=mix(c,vec3(.72,.78,.87)*(.92+.12*n1.r),clamp(sn,0.,1.)); g*=1.-.72*sn;
+    vec3 M=normalize(N+T*g.x*.8+B*g.y*.8); float d=max(dot(M,uSunDir),0.), sk=clamp(.62+.38*M.y,0.,1.); vec3 L=uAmb*1.25*sk+uSunCol*uSunI*.92*d*(1.-uCover*.35); gl_FragColor=vec4(air(c*L,P),1.); }` });
+  for (let s = 0; s < SEK; s++) { const w = NA / SEK, p = [], n = [], ix = []; for (let j = 0; j <= NR; j++) for (let i = 0; i <= w; i++) { p.push(...G0[j * (NA + 1) + ((s * w + i) % NA)]); n.push(...nor((s * w + i) % NA, j)); } for (let j = 0; j < NR; j++) for (let i = 0; i < w; i++) { const a = j * (w + 1) + i; ix.push(a, a + w + 1, a + 1, a + 1, a + w + 1, a + w + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); const q = new THREE.Mesh(g, m); q.userData.mirror = 1; q.matrixAutoUpdate = false; G.scene.add(q); }
 }

@@ -1,7 +1,8 @@
 // Billøp: følg portene rundt i byen og kom først i mål.
 import * as THREE from 'three';
 import { G, clamp, wrap, dist, pick, writeSave } from './util.js';
-import { Geo, signTex, puff } from './gfx.js';
+import { signTex, puff } from './gfx.js';
+import { Form, tingmat, fagverk } from './ting.js';
 import { roadPos, groundH, addBoxCollider } from './world.js';
 import { makeCar, removeCar } from './cars.js';
 import { enterCar } from './player.js';
@@ -60,8 +61,8 @@ export function brain(c, dt) {
 
 // ---------- Startplassen ----------
 export function initRace() {
-  const g = new Geo(); for (const s of [-1, 1]) { g.box(SX + s * 8, 0, LINE - 2, 0.45, 6.6, 0.45, 0xf2f2f2); addBoxCollider(SX + s * 8, LINE - 2, 0.5, 0.5, 6); } g.box(SX, 5.9, LINE - 2, 16.4, 0.3, 0.4, 0xf2f2f2); g.box(SX, 7.5, LINE - 2, 16.4, 0.2, 0.4, 0xf2f2f2); for (let i = 0; i < 28; i++) for (let j = 0; j < 2; j++) g.box(SX - 6.75 + i * 0.5, 0.012, LINE - 0.25 + j * 0.5, 0.5, 0.012, 0.5, (i + j) % 2 ? 0x15151a : 0xf6f6f6);
-  G.scene.add(g.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }))); const m = new THREE.MeshBasicMaterial({ map: signTex('NÅDEVIK GRAND PRIX', '', '#17616b', '#ffffff', 2048, 186) }); for (const s of [0, 1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(14.6, 1.3), m); q.position.set(SX, 6.85, LINE - 2 + (s ? -0.1 : 0.1)); q.rotation.y = s * Math.PI; G.scene.add(q); }
+  const g = new Form(); for (const s of [-1, 1]) { g.ved(SX + s * 8, 0, LINE - 2, () => fagverk(g, 7.7)); addBoxCollider(SX + s * 8, LINE - 2, 0.5, 0.5, 6); } g.ved(SX + 8.2, 5.85, LINE - 2, () => fagverk(g, 16.4, 0.16), 0, 1, 0, Math.PI / 2); g.ved(SX + 8.2, 7.7, LINE - 2, () => fagverk(g, 16.4, 0.16), 0, 1, 0, Math.PI / 2); g.rund(SX, 6.12, LINE - 2, 14.8, 1.46, 0.14, 0x123c44, 0.04); for (let i = 0; i < 28; i++) for (let j = 0; j < 2; j++) g.box(SX - 6.75 + i * 0.5, 0.012, LINE - 0.25 + j * 0.5, 0.5, 0.012, 0.5, (i + j) % 2 ? 0x15151a : 0xf6f6f6);
+  G.scene.add(g.mesh(tingmat())); const m = new THREE.MeshBasicMaterial({ map: signTex('NÅDEVIK GRAND PRIX', '', '#17616b', '#ffffff', 2048, 186) }); for (const s of [0, 1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(14.6, 1.3), m); q.position.set(SX, 6.85, LINE - 2 + (s ? -0.1 : 0.1)); q.rotation.y = s * Math.PI; G.scene.add(q); }
   race.spot = addSpot({ x: SX + 5.5, z: 180, r: 5, up: 3.6, drive: true, icon: '🏁', color: '#17818f', name: 'Billøp', title: 'Nådevik Grand Prix', menu: () => COURSES.map((c) => ({ label: c.name, sub: saved(c) ? `${saved(c).place}. plass, ${clock(saved(c).t)}` : `${c.pay[0]} kr`, fn: () => open(c) })) });
 }
 const saved = (c) => G.save.side.race[c.id], clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`;
