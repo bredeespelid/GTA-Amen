@@ -31,6 +31,7 @@ import { initActivities, updateActivities, side } from './activities.js';
 import { initOrgan, updateOrgan, organ, chart, press, HYMNS } from './organ.js';
 import { updateMissions, missionInfo, abortMission, unlocks, MISSIONS, startMission, initOffer, checkpoint } from './missions.js';
 import { loadDetail } from './shade.js';
+import { klar } from './natur.js';
 import { LinsePass } from './linse.js';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), canvas = $('game');
@@ -53,7 +54,7 @@ function shade(Q) {
 function resize() { G.camera.aspect = innerWidth / innerHeight; G.camera.updateProjectionMatrix(); applyQuality(); }
 
 async function boot() {
-  await Promise.all(['40px Anton', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f))).catch(() => {});
+  await Promise.all(['40px Anton', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f)).concat(Promise.race([klar, new Promise((ok) => setTimeout(ok, 4000))]))).catch(() => {});
   try { G.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { $('loading').textContent = 'Nettleseren din støtter ikke WebGL. Prøv en nyere Chrome, Edge, Firefox eller Safari.'; return; }
   const r = G.renderer; r.toneMapping = THREE.NoToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
   G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 4000);

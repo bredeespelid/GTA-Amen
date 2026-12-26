@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { G, dist, pick, writeSave } from './util.js';
-import { Geo, U } from './gfx.js';
+import { U } from './gfx.js';
+import { Form, tingmat, kakebod } from './utstyr.js';
 import { PLACES, addBoxCollider, groundH } from './world.js';
 import { gulltak } from './domkirke.js';
 import { makePerson, removePerson, randomLook, LOOKS } from './people.js';
@@ -25,7 +26,8 @@ const SPOTS = []; for (let i = 0; i < 26; i++) SPOTS.push(i < 12 ? { x: -58 + (i
 const FREE = SPOTS.filter((s) => ['church', 'confess'].every((k) => dist(s, PLACES[k]) > 3.4) && Math.hypot(s.x + 36, s.z + 15) > 2.6 && Math.hypot(s.x + 34, s.z + 13.6) > 2 && Math.hypot(s.x + 28.5, s.z + 13) > 3);
 export function initChurch() {
   const cx = -36, cz = -40, add = (k, m) => { m.visible = false; G.scene.add(m); vis[k] = m; };
-  vis.tak = { set visible(v) { gulltak(v); } }; let g = new Geo(); const x = -28.5, z = -14.6; g.box(x, 0.15, z, 3.6, 1.1, 1.4, 0xd8336f); g.box(x, 1.25, z, 3.8, 0.1, 1.6, 0xfff2d8); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) g.box(x + a * 1.7, 0.15, z + b * 0.65, 0.1, 2.6, 0.1, 0xffffff); g.gable(x, 2.7, z, 3.9, 0.8, 2, 0xffc04d, 'x', 0xffc04d, 0.25); for (let i = 0; i < 4; i++) g.cyl(x - 1.2 + i * 0.8, 1.35, z, 0.27, 0.27, 0.08 + (i % 3) * 0.07, 5, 0xd99a3f); add('bod', g.mesh(new THREE.MeshLambertMaterial({ vertexColors: true })));
+  vis.tak = { set visible(v) { gulltak(v); } };
+  { const f = new Form(); f.ved(-28.5, 0.15, -14.6, () => kakebod(f, true)); add('bod', f.mesh(tingmat())); }
   const beam = new THREE.Group(), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { night: U.night }, vertexShader: 'varying float y; void main(){ y=uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float y; uniform float night; void main(){ gl_FragColor=vec4(vec3(1.,.88,.6),pow(max(1.-y,0.),1.5)*.3*night); }' });
   for (const [dx, y] of [[0, 36], [-11.2, 33], [11.2, 33]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(9, 0.8, 170, 20, 1, true).translate(0, 85, 0), m); b.position.set(cx + dx, y, dx ? cz + 22 : cz + 1); b.userData.s = dx || 4; beam.add(b); } add('lys', beam);
 }

@@ -15,6 +15,7 @@ import { makeCar, bilKlar } from './cars.js';
 import { sfx, setStation, station } from './audio.js';
 import { here } from './rooms.js';
 import { speak, preload } from './voice.js';
+import { delform } from './utstyr.js';
 
 const $ = (id) => document.getElementById(id);
 export const NOA = { name: 'Noa', skin: 0xc98d62, hair: 0xe9e4da, beard: 0xe9e4da, shirt: 0x7a5a36, jacket: 0x2d5a4a, pants: 0x4a3a2a, lue: 0x1f3557, wide: 1.12 };
@@ -22,9 +23,7 @@ export const MONSEN = { ...LOOKS.mammon, name: 'Magnus', shades: false };
 export const CAST = { j: ['Jonas', LOOKS.jonas], l: ['Lydia', LOOKS.lydia], b: ['Biskop Bodil', LOOKS.bodil], m: ['Magnus', MONSEN], n: ['Noa', NOA], jl: ['Jonas og Lydia'], radio: ['Radio Nådevik'] };
 
 // ---------- Rekvisitter av enkle former ----------
-const SHAPE = { ball: new THREE.SphereGeometry(0.5, 16, 12), box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 20), cone: new THREE.ConeGeometry(0.5, 1, 16) }, mats = new Map();
-const matOf = (c, glow) => { const k = c + (glow ? 'g' : ''); if (!mats.has(k)) mats.set(k, glow ? new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(glow === true ? 1.6 : glow) }) : new THREE.MeshLambertMaterial({ color: c })); return mats.get(k); };
-export const part = (g, s, c, x, y, z, sx, sy, sz, o = {}) => { const m = new THREE.Mesh(SHAPE[s], matOf(c, o.glow)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); m.castShadow = !o.glow; m.receiveShadow = !o.glow; g.add(m); return m; };
+export const part = (g, s, c, x, y, z, sx, sy, sz, o = {}) => { const m = delform(s, c, sx, sy, sz, o.glow === true ? 1.6 : o.glow || 0); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); m.castShadow = !o.glow; m.receiveShadow = !o.glow; g.add(m); return m; };
 export const sign = (g, tex, x, y, z, w, h, o = {}) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.set(o.rx || 0, o.ry || 0, 0); if (o.dim) m.material.color.setScalar(o.dim); g.add(m); return m; };
 
 const v = new THREE.Vector3(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), e1 = new THREE.Euler(), q1 = new THREE.Quaternion();

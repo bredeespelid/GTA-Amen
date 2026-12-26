@@ -113,6 +113,8 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/fasade.js` | Detaljene på husene: karmer, balkonger, gesimser, markiser og kirkens steinarbeid |
 | `src/cars.js` | Bilmodeller, kjørefysikk, trafikk |
 | `src/bilmodell.js`, `biler/` | De detaljerte bilene, med lakk, ruter og hjul |
+| `src/natur.js` | Trær, hekker, blomster, gress og fjellene rundt fjorden |
+| `src/utstyr.js` | Alt løst utendørs: boder, karusell, lykter, benker, båter, trikk og rekvisittene i oppdragene |
 | `src/people.js` | Figurer, fotgjengere, kirkeverger, velsignelse |
 | `src/player.js` | Spiller, nådegaver, kamera, synd |
 | `src/missions.js` | Oppdrag, dialog, taxi, samleobjekter |
@@ -145,7 +147,7 @@ Et nytt oppdrag er en generatorfunksjon i `MISSIONS`, der `yield*` venter på at
 
 Dette er en parodi. Den er ikke tilknyttet, godkjent av eller laget med materiale fra Rockstar Games, Take-Two eller noe kirkesamfunn. Modeller, teksturer og lyder lages av koden, bortsett fra det som står under. Melodiene (Amazing Grace, When the Saints, Glade jul) er falt i det fri.
 
-[Three.js](https://threejs.org) er MIT-lisensiert. Skriftene Anton og Barlow Condensed har SIL Open Font License. De myke skyggene på høy grafikk er laget med [N8AO](https://github.com/N8python/n8ao) (CC0). Lisensene ligger i `vendor/`. Kildene til bilene står i eget avsnitt under. Menneskene er bearbeidet fra [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, © 2020 Microsoft), se `docs/FIGURER.md`. Instrumentene er fra [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (CC0), se `musikk/`. Asfalt, fortau, snø, gress og overflatene på husene (tegl, puss, stein, kledning, betong og takstein) og alt inne i rommene (golv, tre, tekstil, skinn, puss, tapet og stein) er fra [Poly Haven](https://polyhaven.com) (CC0), se `tekstur/KILDE.txt`. De realistiske figurene bygger på [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT), se `figurer/LICENSE`.
+[Three.js](https://threejs.org) er MIT-lisensiert. Skriftene Anton og Barlow Condensed har SIL Open Font License. De myke skyggene på høy grafikk er laget med [N8AO](https://github.com/N8python/n8ao) (CC0). Lisensene ligger i `vendor/`. Kildene til bilene står i eget avsnitt under. Trærne og alt løst utendørs bruker også bilder fra [Poly Haven](https://polyhaven.com/license) (CC0), se `tekstur/KILDE.txt`. Menneskene er bearbeidet fra [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, © 2020 Microsoft), se `docs/FIGURER.md`. Instrumentene er fra [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (CC0), se `musikk/`. Asfalt, fortau, snø, gress og overflatene på husene (tegl, puss, stein, kledning, betong og takstein) og alt inne i rommene (golv, tre, tekstil, skinn, puss, tapet og stein) er fra [Poly Haven](https://polyhaven.com) (CC0), se `tekstur/KILDE.txt`. De realistiske figurene bygger på [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT), se `figurer/LICENSE`.
 
 Dyrene er laget for spillet av programmene `tools/dyr.py`, `tools/dyr_arter.py` og `tools/dyr_nett.py`, uten modeller eller bilder fra andre. De ligger i `dyr/`, og `dyr/KILDER.md` forteller mer.
 

@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { G, clamp, lerp, rand, pick, writeSave } from './util.js';
 import { I, tap } from './input.js';
-import { Geo, signTex, puff } from './gfx.js';
+import { signTex, puff } from './gfx.js';
+import { Form, ting, sted, tingmat, fiskeplass, fisk, PLANK } from './utstyr.js';
 import { groundH, PLACES, WATER } from './world.js';
 import { makePerson, removePerson, randomLook, addPoints } from './people.js';
 import { bubble, popup, toast } from './hud.js';
@@ -46,8 +47,7 @@ function draw(cv, f) {
 
 // ---------- Plassen på brygga ----------
 export function initFishing() {
-  const g = new Geo(), y = 0.2, sx = PLACES.ark.x + 4.3; g.box(X + 0.2, y, Z + 2.1, 0.5, 0.45, 0.8, 0x2f6e8a); g.box(X + 0.2, y + 0.45, Z + 2.1, 0.54, 0.06, 0.84, 0xf2f2f2); g.cyl(X + 0.3, y, Z + 1.2, 0.17, 0.22, 0.4, 10, 0xd8336f); for (let i = 0; i < 4; i++) g.cyl(X - 0.3 + i * 0.05, y, Z - 1.7 - i * 0.28, 0.02, 0.012, 2.3, 5, [0xd8a93a, 0xc0392b, 0x2d6a8f, 0x4f7f4a][i]); g.box(X - 0.22, y + 0.9, Z - 2.1, 0.08, 0.08, 1.2, 0x6b4a2c); g.box(X - 0.22, y, Z - 2.65, 0.08, 1, 0.08, 0x6b4a2c); g.box(X - 0.22, y, Z - 1.55, 0.08, 1, 0.08, 0x6b4a2c);
-  for (const s of [-1, 1]) g.box(sx, y, Z - 6 + s * 1.3, 0.1, 2.3, 0.1, 0x5a3519); G.scene.add(g.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }))); const sign = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.9), new THREE.MeshBasicMaterial({ map: signTex('MENNESKEFISKERNE', 'Lån stang. Lever tilbake fisken, eller spis den.', '#17405a', '#ffe9c9', 1024, 307), side: THREE.DoubleSide })); sign.position.set(sx - 0.07, y + 1.8, Z - 6); sign.rotation.y = -Math.PI / 2; G.scene.add(sign);
+  const y = 0.2, sx = PLACES.ark.x + 4.3; ting('fiskeplass', [{ x: X, z: Z, y }], fiskeplass, null, { r: 3, maks: 120 }); sted((f) => { f.med(PLANK, () => { for (const s of [-1, 1]) f.rund(sx, y, Z - 6 + s * 1.3, 0.12, 2.35, 0.12, 0x5a3519, 0.03); f.rund(sx + 0.0, y + 1.3, Z - 6, 0.06, 1, 3.1, 0x5a3519, 0.02); }); }); const sign = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.9), new THREE.MeshBasicMaterial({ map: signTex('MENNESKEFISKERNE', 'Lån stang. Lever tilbake fisken, eller spis den.', '#17405a', '#ffe9c9', 1024, 307), side: THREE.DoubleSide })); sign.position.set(sx - 0.07, y + 1.8, Z - 6); sign.rotation.y = -Math.PI / 2; G.scene.add(sign);
   fishing.spot = addSpot({ x: X + 0.7, z: Z, r: 2.2, icon: '🎣', color: '#2a62b8', name: 'Fisking', title: '', menu: () => [{ label: 'Fisk fra brygga', fn: open }, { label: 'Fangstbok', sub: `${Object.keys(log()).length}/${FISH.length}`, fn: book }] });
   const b = $('fbtn'); b.onpointerdown = (e) => { e.preventDefault(); down = true; try { b.setPointerCapture(e.pointerId); } catch { /* syntetisk trykk */ } }; for (const v of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(v, () => (down = false)); addEventListener('blur', () => (down = false));
 }
@@ -63,9 +63,9 @@ function start() {
 
 // ---------- Stang, snøre og dupp ----------
 function rig() {
-  const g = new THREE.Group(), mk = (geo, c) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: c })); g.add(m); return m; }, rod = mk(new THREE.CylinderGeometry(0.008, 0.026, 2.7, 6).translate(0, 1.35, 0), 0xd8a93a), bob = mk(new THREE.SphereGeometry(0.16, 12, 8), 0xff3b30), cap = mk(new THREE.SphereGeometry(0.115, 10, 8), 0xffffff); cap.position.y = 0.12; bob.add(cap);
+  const g = new THREE.Group(), mk = (geo, c) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: c })); g.add(m); return m; }, rod = mk(new THREE.CylinderGeometry(0.006, 0.02, 2.7, 10).translate(0, 1.35, 0), 0xd8a93a), bob = mk(new THREE.SphereGeometry(0.16, 20, 14), 0xff3b30), cap = mk(new THREE.SphereGeometry(0.115, 18, 12), 0xffffff); cap.position.y = 0.12; bob.add(cap);
   const line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(36), 3)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 })); line.frustumCulled = false; g.add(line);
-  const fish = new THREE.Group(), fm = new THREE.MeshLambertMaterial({ color: 0xffffff }), b = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10).scale(1, 0.42, 0.24), fm), t = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.36, 4).rotateZ(Math.PI / 2).scale(1, 1, 0.3), fm); t.position.x = 0.58; fish.add(b, t); fish.visible = false; g.add(fish); G.scene.add(g); gear = { g, rod, bob, line, fish, fm };
+  const fish = new THREE.Group(), fm = tingmat(0, { glans: 2 }), ff = new Form(), b = (fisk(ff), new THREE.Mesh(ff.build(), fm)); fish.add(b); fish.visible = false; g.add(fish); G.scene.add(g); gear = { g, rod, bob, line, fish, fm };
 }
 const Y = new THREE.Vector3(0, 1, 0), tip = new THREE.Vector3(), dir = new THREE.Vector3();
 function pose() { // stanga følger spenningen, og snøret henger mellom tuppen og duppen

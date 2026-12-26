@@ -15,6 +15,7 @@ import { SCENES, drums } from './scenes.js';
 import { HYMNS, LEVELS, startOrgan, organ } from './organ.js';
 import { nyttDyr, dyrKlar } from './dyr.js';
 import { MISSIONS, Fail, say, mark, unmark, go, wait, npc, car, key, setTime, setHour, onEnd, at, again, mem } from './missions.js';
+import { delform, stjerne, paraply, hoyball, stall, langbord, vaffelfat } from './utstyr.js';
 
 const J = 'Jonas', L = 'Lydia', B = 'Biskop Bodil', M = 'Magnus', N = 'Noa';
 const bodilPos = { x: -34, z: -13.6 }, NOA = { name: N, skin: 0xc98d62, hair: 0xe9e4da, beard: 0xe9e4da, shirt: 0x7a5a36, jacket: 0x2d5a4a, pants: 0x4a3a2a, lue: 0x1f3557, wide: 1.12 };
@@ -22,11 +23,9 @@ export const ROBE = { shirt: 0xf6f3ea, robe: true, gloves: undefined, pants: 0xf
 const fireKey = () => (G.touch ? 'Hold «Velsign»' : 'Hold venstre museknapp');
 
 // ---------- Ting som bygges av enkle former og ryddes bort når oppdraget er over ----------
-const SHAPE = { ball: new THREE.SphereGeometry(0.5, 14, 10), box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 14), cone: new THREE.ConeGeometry(0.5, 1, 14) }, mats = new Map();
-const matOf = (c, glow) => { const k = c + (glow ? 'g' : ''); if (!mats.has(k)) mats.set(k, glow ? new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.8) }) : new THREE.MeshLambertMaterial({ color: c })); return mats.get(k); };
-export const part = (g, s, c, x, y, z, sx, sy, sz, o = {}) => { const m = new THREE.Mesh(SHAPE[s], matOf(c, o.glow)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); m.castShadow = !o.glow; g.add(m); return m; };
+export const part = (g, s, c, x, y, z, sx, sy, sz, o = {}) => { const m = delform(s, c, sx, sy, sz, o.glow === true ? 1.8 : o.glow || 0); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); m.castShadow = !o.glow; g.add(m); return m; };
 export function thing(build) { const g = new THREE.Group(); g.rotation.order = 'YXZ'; build(g); G.scene.add(g); onEnd(() => G.scene.remove(g)); return g; }
-const starShape = (g, s = 1) => { for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; part(g, 'cone', 0xffd23f, Math.sin(a) * 0.62 * s, Math.cos(a) * 0.62 * s, 0, 0.62 * s, 1.1 * s, 0.3 * s, { rz: -a, glow: true }); } part(g, 'ball', 0xffe89a, 0, 0, 0, 0.8 * s, 0.8 * s, 0.42 * s, { glow: true }); };
+const starShape = (g, s = 1) => g.add(stjerne(1.17 * s));
 // Kjører fn hvert bilde ved siden av noe annet, også under samtaler.
 export function* along(gen, fn) { while (true) { fn(); const r = gen.next(); if (r.done) return r.value; yield; } }
 const spraying = (q) => { if (!G.spraying) return false; const p = G.player, d = dist(q, p); return d < 14 && Math.abs(wrap(Math.atan2(q.x - p.x, q.z - p.z) - G.cam.yaw)) < 0.2 + 0.7 / Math.max(d, 1); };
@@ -42,7 +41,7 @@ function* baptism() {
   const bodil = npc(LOOKS.bodil, { x: 147, z: 309 }, Math.PI);
   if (at(2)) { yield* go({ x: 150, z: 306 }, 'Gå ned til biskop Bodil på stranda', { r: 5, foot: true });
   yield* say([B, 'Regelen er enkel: Alt skal bli vått. Ansiktet også.'], [L, 'Hvor mye vann er det i kanonen?'], [B, 'Den fyller seg selv. Står du i fjorden, går det fortere.']); }
-  G.weapon = 2; setTime(240); let n = 0; const brolly = thing((g) => { part(g, 'cyl', 0x444444, 0, 0, 0, 0.05, 1.5, 0.05); part(g, 'cone', 0xd8336f, 0, 0.75, 0, 2.3, 0.6, 2.3); }); brolly.visible = false;
+  G.weapon = 2; setTime(240); let n = 0; const brolly = thing((g) => { g.add(paraply()); }); brolly.visible = false;
   const per = S[2], hold = () => { brolly.visible = per.pct < 100 && !per.lost; brolly.position.set(per.x + Math.sin(per.h) * 0.55, per.y + 1.25, per.z + Math.cos(per.h) * 0.55); brolly.rotation.set(1.05, per.h, 0); };
   const wet = (q, k, dt) => { q.wet = 0; if (!spraying(q)) return; q.pct = Math.min(100, q.pct + dt * k); if (Math.random() < dt * 14) puff(q.x, q.y + rand(0.6, 1.8), q.z, { color: 0xdff4ff, vy: 2, spread: 4, g: 9, life: 0.5, size: 0.2 }); };
   const dunk = (q) => { splash(q.x, q.z); bless(q); q.halo = true; q.goal = { x: q.x, z: 312 }; q.goalSpeed = 3; };
@@ -93,7 +92,7 @@ function herd(s) {
 function* lost() {
   npc(LOOKS.bodil, bodilPos); dyrKlar('sau'); if (at(0)) yield* cut(SCENES.sauene);
   const S = [[46, -50], [50, -34], [46, -24], [28, -20]].map(([x, z]) => sheep(x, z)), penned = () => S.filter((s) => s.in).length;
-  thing((g) => { g.position.set(PEN.x, 0.15, PEN.z); for (let k = 0; k < 16; k++) { const a = (k / 16) * 6.283, b = a + 6.283 / 32; part(g, 'cyl', 0x8a5a36, Math.sin(a) * 5, 0.45, Math.cos(a) * 5, 0.14, 0.95, 0.14); for (const y of [0.4, 0.75]) part(g, 'box', 0xa8744a, Math.sin(b) * 4.9, y, Math.cos(b) * 4.9, 1.95, 0.1, 0.06, { ry: b }); } part(g, 'box', 0xe0c060, 1.5, 0.2, -1.5, 1.6, 0.5, 1); });
+  thing((g) => { g.position.set(PEN.x, 0.15, PEN.z); for (let k = 0; k < 16; k++) { const a = (k / 16) * 6.283, b = a + 6.283 / 32; part(g, 'cyl', 0x8a5a36, Math.sin(a) * 5, 0.45, Math.cos(a) * 5, 0.14, 0.95, 0.14); for (const y of [0.4, 0.75]) part(g, 'box', 0xa8744a, Math.sin(b) * 4.9, y, Math.cos(b) * 4.9, 1.95, 0.1, 0.06, { ry: b }); } const h = hoyball(); h.position.set(1.5, 0.25, -1.5); h.castShadow = true; g.add(h); });
   // Spilleren holdes utenfor gjerdet, sauene hopper over.
   const fence = () => { for (const p of G.duo) { if (p.car) continue; const d = dist(p, PEN); if (d < 5.5) { const a = d < 0.01 ? 0 : Math.atan2(p.x - PEN.x, p.z - PEN.z); p.x = PEN.x + Math.sin(a) * 5.5; p.z = PEN.z + Math.cos(a) * 5.5; } } };
   const flock = () => { fence(); for (const s of S) { if (herd(s)) { sfx('coin'); popup(pick(['Hopp! Ikke tell dem, da sovner du.', 'Inn i folden!', 'Bra, sau!']), '#ffffff'); } s.draw(); } };
@@ -151,7 +150,7 @@ const CLUES = [
 function* mystery() {
   npc(LOOKS.bodil, bodilPos); if (at(0)) yield* cut(SCENES.krybba);
   const doll = thing((g) => { part(g, 'ball', 0xeabb96, 0, 0.1, 0.32, 0.26, 0.26, 0.26); part(g, 'cyl', 0xd8336f, 0, 0.06, -0.05, 0.3, 0.6, 0.24, { rx: Math.PI / 2 }); part(g, 'cyl', 0xffe08a, 0, 0.1, 0.36, 0.46, 0.02, 0.46, { rx: 0.5, glow: true }); }); doll.visible = false;
-  thing((g) => { g.position.set(HOUSE.x, 0.17, HOUSE.z); for (const z of [-1.9, 1.9]) for (const x of [-1.2, 1.2]) part(g, 'cyl', 0x6b4428, x, 1.2, z, 0.16, 2.4, 0.16); part(g, 'box', 0x7a4c2c, -1.25, 1.1, 0, 0.1, 2.2, 3.9); for (const s of [-1, 1]) part(g, 'box', 0xc9a54a, 0, 2.75, s * 1.1, 3.1, 0.14, 2.6, { rx: s * 0.42 }); part(g, 'box', 0xe0c060, 0, 0.05, 0, 2.6, 0.1, 3.8); part(g, 'box', 0x8a5a36, 0.3, 0.45, 0, 0.7, 0.35, 1.1); part(g, 'box', 0xf0d880, 0.3, 0.65, 0, 0.6, 0.1, 1); for (const s of [-1, 1]) part(g, 'box', 0x6b4428, 0.3, 0.2, s * 0.4, 0.8, 0.08, 0.1, { rz: s * 0.5 }); const st = new THREE.Group(); starShape(st, 0.45); st.position.set(1.2, 3.75, 0); st.rotation.y = Math.PI / 2; g.add(st); }); doll.position.set(HOUSE.x + 0.3, 0.86, HOUSE.z);
+  thing((g) => { g.position.set(HOUSE.x, 0.17, HOUSE.z); const hus = stall(); hus.castShadow = hus.receiveShadow = true; g.add(hus); const st = new THREE.Group(); starShape(st, 0.45); st.position.set(1.2, 3.75, 0); st.rotation.y = Math.PI / 2; g.add(st); }); doll.position.set(HOUSE.x + 0.3, 0.86, HOUSE.z);
   if (at(1)) { yield* go({ x: HOUSE.x + 4, z: HOUSE.z }, 'Undersøk krybba på Torget', { r: 2.6, foot: true });
   yield* say([L, 'Tomt. Bare halm og en lapp: «Kommer straks tilbake.»'], [J, 'Høflig tyv.'], [L, 'Vi trenger vitner. Tre stykker, helst med briller.']); }
   const guilty = (mem().guilty ||= CLUES.map(() => Math.random() < 0.5)), found = [];
@@ -189,7 +188,7 @@ function gull(from) {
 function* gulls() {
   dyrKlar('maake');
   npc(LOOKS.bodil, bodilPos); if (at(0)) yield* cut(SCENES.vaflene);
-  const noa = npc(NOA, { x: -147, z: 351 }), plates = []; thing((g) => { g.position.set(TABLE.x, 0.2, TABLE.z); part(g, 'box', 0xffffff, 0, 0.85, 0, 5, 0.1, 1.5); part(g, 'box', 0xd8336f, 0, 0.7, 0, 5.04, 0.24, 1.54); for (const s of [-1, 1]) for (const z of [-0.6, 0.6]) part(g, 'box', 0x8a5a36, s * 2.3, 0.4, z, 0.12, 0.8, 0.12); for (let i = 0; i < PLATES; i++) { const p = new THREE.Group(); part(p, 'cyl', 0xf4f4f4, 0, 0, 0, 0.55, 0.03, 0.55); for (let k = 0; k < 5; k++) part(p, 'cyl', 0xe0a548, Math.sin(k * 1.257) * 0.12, 0.07, Math.cos(k * 1.257) * 0.12, 0.24, 0.1, 0.24); p.position.set(-2.05 + (i % 6) * 0.82, 0.93, i < 6 ? -0.36 : 0.36); g.add(p); plates.push(p); } });
+  const noa = npc(NOA, { x: -147, z: 351 }), plates = []; thing((g) => { g.position.set(TABLE.x, 0.2, TABLE.z); const bord = langbord(); bord.castShadow = bord.receiveShadow = true; g.add(bord); for (let i = 0; i < PLATES; i++) { const p = new THREE.Group(); p.add(vaffelfat()); p.position.set(-2.05 + (i % 6) * 0.82, 0.93, i < 6 ? -0.36 : 0.36); g.add(p); plates.push(p); } });
   if (at(1)) { yield* go({ x: -144, z: 346 }, 'Kjør til Arkebrygga og gå ut til Noa', { r: 4, foot: true });
   yield* say([N, 'Dere kom! Jeg har tolv tallerkener. Måkene har telt dem.'], [L, 'Hva liker de best?'], [N, 'Vafler. Men de tar den nærmeste. Kast en til dem i lufta, så er de fornøyde.'], [J, 'Så vi forsvarer vaflene … med vafler.'], [N, 'Eller spyl dem. De er vant til flom.']); }
   let left = Math.max(6, mem().plates ?? PLATES), fed = 0; const F = []; plates.forEach((p, i) => (p.visible = i < left)); G.save.waffles = Math.max(G.save.waffles, 40); G.weapon = 1;
