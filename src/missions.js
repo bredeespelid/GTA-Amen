@@ -25,7 +25,7 @@ function* say(...lines) {
   // Bibelhistoriene er lest inn: da går samtalen videre av seg selv når replikken er sagt. «Neste» hopper fram som før.
   for (const [i, [who, text]] of lines.entries()) {
     dialog(who, text, true); const V = speakBible(who, text); if (lines[i + 1]) nextBible(...lines[i + 1]); let t = 0, blip = 0, gap = 0; yield;
-    while (!(t > 0.35 && tap('next')) && gap < 0.55) { const on = V && !V.failed; t += G.dt; blip -= G.dt; if (on && V.ended) { gap += G.dt; G.speaker = null; } if (!on && blip < 0 && t < text.length * 0.03) { sfx('talk'); blip = 0.09; } G.safe = Math.max(G.safe, 0.5); yield; }
+    while (!(t > 0.35 && tap('next')) && gap < 0.55) { const on = V && !V.failed; t += G.dt; blip -= G.dt; if (on && (V.ended || t > V.dur + 3)) { gap += G.dt; G.speaker = null; } if (!on && blip < 0 && t < text.length * 0.03) { sfx('talk'); blip = 0.09; } G.safe = Math.max(G.safe, 0.5); yield; }
     V?.stop();
   }
   dialog(); G.talking = false;
