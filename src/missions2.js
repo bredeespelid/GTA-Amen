@@ -14,7 +14,9 @@ import { cut, MONSEN } from './cutscene.js';
 import { SCENES, drums } from './scenes.js';
 import { HYMNS, LEVELS, startOrgan, organ } from './organ.js';
 import { nyttDyr, dyrKlar } from './dyr.js';
-import { MISSIONS, Fail, say, mark, unmark, go, wait, npc, car, key, setTime, setHour, onEnd, at, again, mem } from './missions.js';
+import { MISSIONS, Fail, say, prat, mark, unmark, go, wait, npc, car, key, setTime, setHour, onEnd, at, again, mem } from './missions.js';
+import { replikker } from './prat.js';
+import { samlet } from './liste.js';
 import { delform, stjerne, paraply, hoyball, stall, langbord, vaffelfat } from './utstyr.js';
 
 const J = 'Jonas', L = 'Lydia', B = 'Biskop Bodil', M = 'Magnus', N = 'Noa';
@@ -63,11 +65,11 @@ function* baptism() {
     brolly.visible = false; unmark(m); yield* wait(1.4);
   }
   setTime(null); objective(''); at(7); const mm = npc(LOOKS.mammon, { x: 160, z: 309 }); mm.goal = { x: 152, z: 312 }; mm.goalSpeed = 3; mm.goalR = 1;
-  yield* say([L, 'Fem av fem! Da er vi ferdige.'], [M, 'Vent.'], [J, 'Magnus?'], [M, 'Det var ikke for en venn.'], [J, 'Hva da?'], [M, 'Fjorden. Meldingen. Jeg vil begynne på nytt. Men diskré. Og ikke på dressen.'], [B, 'Alt, Magnus. Det er liksom regelen.']);
+  yield* say([L, 'Fem av fem! Da er vi ferdige.'], [M, 'Vent.'], [J, 'Magnus?'], [M, 'Det var ikke for en venn.'], [J, 'Hva da?'], [M, 'Fjorden. Meldingen. Jeg vil begynne på nytt. Men diskré. Og ikke på dressen.'], [B, 'Alt, Magnus. Det er liksom regelen.'], ...replikker('sånne'));
   setTime(120); mm.goal = { x: 150, z: 323 }; mm.pct = 0; const lines = ['Det der var bare ankelen.', 'Greit. Lommeboka også. Den kan svømme.', 'ALT! Ta alt!']; const mk = mark(mm, { r: 0, color: '#ffd23f' });
   for (let k = 0; k < 3; k++) { mm.pct = 0; while (mm.pct < 100) { mk.x = mm.x; mk.z = mm.z; G.target = mk; wet(mm, 58, G.dt); if (G.player.y < -0.4 && !G.spraying) G.water100 = Math.min(100, G.water100 + G.dt * 22); objective(`${fireKey()} og døp Magnus. Gullet er vannavstøtende: runde ${k + 1}/3, ${Math.round(mm.pct)} %`); yield; } bubble(mm, lines[k]); splash(mm.x, mm.z); if (k < 2) yield* wait(1); }
   unmark(mk); setTime(null); objective(''); sfx('amen'); dunk(mm); mm.look = MONSEN; confetti(mm.x, 1, mm.z); bodil.goal = { x: 147, z: 312 }; yield* wait(2.4);
-  setHour(15.5); yield* cut(SCENES.torr);
+  setHour(15.5); yield* cut(SCENES.torr); sfx('ring'); yield* say(...replikker('trommis'));
 }
 
 // ---------- 8: Sauene ----------
@@ -204,7 +206,7 @@ function* gulls() {
   const waves = [['Fra vest!', 5, 6.5, 2, [-1]], ['Fra øst!', 7, 7.2, 1.7, [1]], ['Fra begge sider! Jul er jul!', 10, 8, 1.4, [-1, 1]]];
   for (const [w, [text, n, v, gap, sides]] of waves.entries()) {
     if (!at(2 + w)) continue; mem().plates = left;
-    toast(`Bølge ${w + 1} av 3`, text, 2600); sfx('honk'); let out = 0, t = 1.6;
+    if (w === 1) prat('hjelp', { vent: 5 }); toast(`Bølge ${w + 1} av 3`, text, 2600); sfx('honk'); let out = 0, t = 1.6;
     while (out < n || F.some((o) => o.mode === 'in')) { fly(); if ((t -= G.dt) < 0 && out < n) { t = gap; const o = gull([sides[out % sides.length] * rand(40, 50), rand(-26, 14)]); o.v = v; F.push(o); out++; } if (left <= 0) throw new Fail('Måkene tok alt. De rapet, til og med'); if (G.save.waffles < 1) { G.save.waffles = 10; popup('Noa steker på spreng: +10 vafler', '#ffc04d'); } G.target = F.filter((o) => o.mode === 'in').sort((a, b) => dist(a, TABLE) - dist(b, TABLE))[0] || TABLE; objective(`Mett måkene før de når bordet. ${left}/${PLATES} tallerkener igjen`); yield; }
     yield* along(wait(1.5), fly);
   }
@@ -239,7 +241,7 @@ function* concert() {
   G.active = G.duo.findIndex((p) => p.name === J); enterRoom(door); G.clock = 17; yield* cut(SCENES.kommer);
   const kit = thing(drums); kit.position.set(r.x - 3.6, 0.16, -13);
   const choir = [0, 1, 2, 3, 4].map((i) => npc({ ...LOOKS.kor, hair: pick([0x3a2618, 0xe8cf8a, 0xb8622e]) }, { x: r.x - 6.6 + i * 1.15, z: -9 }, 0.3)), guests = [npc(MONSEN, { x: r.x - 3.6, z: -13.42 }, 0, { pose: 'sit', face: false }), npc(NOA, { x: r.x + 1.7, z: -10.2 })]; [...choir, ...guests].forEach((q) => (q.y = 0));
-  let S = null, om = null, on = null; const old = o.fn, play = (lv) => () => { startOrgan(HYMNS[0], lv); if (!S?.done) S = organ.state; }; onEnd(() => (o.fn = old));
+  let S = null, om = null, on = null; const old = o.fn, play = (lv) => () => { startOrgan(HYMNS[0], lv, [samlet(11), samlet(12)]); if (!S?.done) S = organ.state; }; onEnd(() => (o.fn = old));
   o.fn = () => LEVELS.map((l, i) => ({ label: `Glade jul: ${l.name}`, sub: ['Rolig', 'Vanlig', 'Vilt'][i], fn: play(i) }));
   while (!S?.done) { shine(); const here = G.inside?.key === 'church'; if (on !== here) { if (om) unmark(om); on = here; om = mark(here ? o : door, { r: here ? 0 : 2 }); } objective(here ? (S ? 'Menigheten venter. Prøv «Glade jul» en gang til' : 'Sett deg ved orgelet og spill «Glade jul». De venter på deg') : 'Gå inn i kirken'); yield; }
   unmark(om); objective(''); o.fn = old; const a = S.hit / S.notes.length; sfx('hallelujah'); for (const q of [...choir, ...guests]) q.dance = 5; yield* wait(1.2);

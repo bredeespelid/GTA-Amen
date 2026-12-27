@@ -9,7 +9,8 @@ import { gave } from './garage.js';
 import { rooms } from './interior.js';
 import { popup, toast, big, bigOff, dialog, objective, timer, prompt, hasPrompt, bubble, RANKS, PIN } from './hud.js';
 import { sfx } from './audio.js';
-import { speakBible, nextBible } from './voice.js';
+import { speak, speakBible, nextBible, warmUp } from './voice.js';
+import { PRAT, HVEM } from './prat.js';
 import { cut, MONSEN } from './cutscene.js';
 import { SCENES } from './scenes.js';
 import { DAYS } from './story.js';
@@ -21,14 +22,26 @@ const J = 'Jonas', L = 'Lydia', B = 'Biskop Bodil', M = 'Mammon';
 
 // ---------- Byggeklosser for oppdrag. Hver yield er ett bilde. ----------
 function* say(...lines) {
-  G.talking = true;
+  pratSlutt(); G.talking = true;
   // Bibelhistoriene er lest inn: da går samtalen videre av seg selv når replikken er sagt. «Neste» hopper fram som før.
   for (const [i, [who, text]] of lines.entries()) {
-    dialog(who, text, true); const V = speakBible(who, text); if (lines[i + 1]) nextBible(...lines[i + 1]); let t = 0, blip = 0, gap = 0; yield;
+    dialog(who, text, true); const V = speakBible(who, text) || speak(KORT[who], text); if (lines[i + 1]) nextBible(...lines[i + 1]); let t = 0, blip = 0, gap = 0; yield;
     while (!(t > 0.35 && tap('next')) && gap < 0.55) { const on = V && !V.failed; t += G.dt; blip -= G.dt; if (on && (V.ended || t > V.dur + 3)) { gap += G.dt; G.speaker = null; } if (!on && blip < 0 && t < text.length * 0.03) { sfx('talk'); blip = 0.09; } G.safe = Math.max(G.safe, 0.5); yield; }
     V?.stop();
   }
   dialog(); G.talking = false;
+}
+const KORT = Object.fromEntries(Object.entries(HVEM).map(([k, n]) => [n, k]));
+// Småprat mens spilleren kjører eller holder på med noe: replikkene går av seg selv og stopper ingenting. ring: telefonen ringer til den gir seg.
+// Er alt sagt én gang, sies det ikke om igjen fra et sjekkpunkt.
+let snakk = null;
+export function prat(id, o = {}) { pratSlutt(); const husk = run.mem; if (husk[id]) return; warmUp(PRAT[id]); snakk = { id, husk, L: PRAT[id], i: -1, t: -(o.vent || 0), slutt: 0, ring: o.ring || 0, neste: 0 }; }
+export const pratSlutt = () => { if (!snakk) return; snakk.V?.stop(); snakk = null; G.prat = false; G.speaker = null; dialog(); };
+export function* pratFerdig() { while (snakk && !tap('next') && !tap('use')) yield; pratSlutt(); }
+function updatePrat(dt) {
+  const s = snakk; if (!s) return; const V = s.V && !s.V.failed ? s.V : null, tale = V ? V.dur : s.slutt * 0.7; s.t += dt; G.prat = true; if (s.ring > s.i && s.t > -1.5 && (s.neste -= dt) <= 0) { s.neste = 2.6; sfx('ring', null, s.i < 0 ? 1 : 0.6); }
+  if (s.i >= 0) { G.speaker = (V ? !V.ended : s.t < tale) ? HVEM[s.L[s.i][0]] : null; if (V?.ended) s.gap += dt; if (V ? s.gap < 0.35 && s.t < V.dur + 3 : s.t < s.slutt) { if (!V && (s.blip -= dt) < 0 && s.t < tale) { sfx('talk'); s.blip = 0.09; } return; } } else if (s.t < 0) return;
+  if (++s.i >= s.L.length) { s.husk[s.id] = true; pratSlutt(); return; } const [k, text] = s.L[s.i]; s.V?.stop(); s.V = speak(k, text); s.t = s.gap = s.blip = 0; s.slutt = clamp(1.4 + text.length * 0.062, 2, 8.5); dialog(HVEM[k], text);
 }
 function mark(p, o = {}) { const m = { x: p.x, z: p.z, r: 3.5, color: '#ff5db1', ...o }; G.markers.push(m); if (!o.quiet) G.target = m; return m; }
 const unmark = (m) => { G.markers = G.markers.filter((q) => q !== m); if (G.target === m) G.target = null; };
@@ -99,7 +112,7 @@ export const MISSIONS = [
     const b = late ? G.car : car('buss', -66, 3.4, Math.PI / 2); objective('Sett deg i Menighetsbussen'); let m = mark(b, { r: 0 }); while (G.car !== b) { m.x = b.x; m.z = b.z; yield; } unmark(m); left = 230;
     const S = [['Sopran-Solveig', 172, 113], ['Alt-Astrid', 113, -185], ['Tenor-Terje', -185, -113], ['Bass-Birger', -113, 185]], K = S.map(([name, x, z]) => Object.assign(npc({ ...LOOKS.kor, hair: pick([0x3a2618, 0xe8cf8a, 0xb8622e]) }, { x, z }), { name })), ms = K.map((q) => mark(q, { r: 9, quiet: true })); let n = 0; if (late) { n = 4; K.forEach((q) => (q.hidden = true)); ms.forEach(unmark); }
     while (n < 4) { const op = ms.filter((_, i) => !K[i].hidden); G.target = op.sort((a, c) => dist(a, G.focus) - dist(c, G.focus))[0]; objective(G.car === b ? `Hent koret: ${n}/4` : 'Sett deg i Menighetsbussen igjen'); if (G.car !== b) G.target = b; K.forEach((q, i) => { if (!q.hidden && G.car === b && dist(q, b) < 10) { if (Math.abs(b.f) > 2) prompt('Stopp bussen'); else { q.hidden = true; unmark(ms[i]); n++; left += 8; sfx('door'); sfx('coin'); popup(`${q.name} er om bord`, '#9dffb0'); } } }); yield; }
-    G.target = null; if (!late) mem().left = Math.max(left, 75); at(2); left = late ? mem().left : left; sfx('hallelujah'); yield* go({ x: -36, z: 3.5 }, 'Kjør koret til Allmennkirken', { r: 10, stop: true }); left = null; timer(null); K.forEach((q, i) => { q.hidden = false; q.x = -44 + i * 5; q.z = -11; q.y = groundH(q.x, q.z); q.dance = 9; }); sfx('win'); yield* cut(SCENES.korslutt);
+    G.target = null; if (!late) mem().left = Math.max(left, 75); at(2); left = late ? mem().left : left; sfx('hallelujah'); prat('telefon', { vent: 3, ring: 3 }); yield* go({ x: -36, z: 3.5 }, 'Kjør koret til Allmennkirken', { r: 10, stop: true }); left = null; timer(null); yield* pratFerdig(); K.forEach((q, i) => { q.hidden = false; q.x = -44 + i * 5; q.z = -11; q.y = groundH(q.x, q.z); q.dance = 9; }); sfx('win'); yield* cut(SCENES.korslutt);
   } },
   { name: 'Vekkelse', desc: 'Velsign femten nye personer på to minutter, før bystyret stemmer.', sub: 'Hele byen skal høre det', kr: 1500, pts: 200, *play() {
     npc(LOOKS.bodil, bodilPos); if (at(0)) yield* cut(SCENES.vekkelse); at(1);
@@ -155,7 +168,7 @@ export const buttons = () => { $('oyes').textContent = 'Godta'; $('ono').textCon
 export function initOffer() { $('oyes').onclick = () => { const f = G.onAccept; G.onAccept = null; G.resume(); idle = null; f ? f() : startMission(chosen); }; $('ono').onclick = () => { G.resume(); popup('Kanskje senere', '#cdbfe0'); }; }
 // side: en aktivitet utenom oppdragene, med { name, stop, done, fail }. Den bruker i = -2.
 export function begin(gen, i, side) { end(); cp = failed = null; run = { gen, i, side, from: 0, mem: {} }; G.mission = i; }
-function end() { G.cut?.finish(); G.voice?.stop(); G.clock = G.date = null; forceWeather('mission', null); G.played = true; run?.side?.stop(); cleanup.forEach((f) => f()); cleanup = []; items.slice().forEach(drop); left = null; timer(null); objective(''); dialog(); G.talking = false; G.dlgT = 0; G.markers = []; G.target = null; G.onBless = G.onWaffle = G.onRam = G.onHitCar = null; run = null; G.mission = null; G.finale = null; }
+function end() { G.cut?.finish(); G.voice?.stop(); G.clock = G.date = null; forceWeather('mission', null); G.played = true; run?.side?.stop(); pratSlutt(); cleanup.forEach((f) => f()); cleanup = []; items.slice().forEach(drop); left = null; timer(null); objective(''); dialog(); G.talking = false; G.dlgT = 0; G.markers = []; G.target = null; G.onBless = G.onWaffle = G.onRam = G.onHitCar = null; run = null; G.mission = null; G.finale = null; }
 G.onOver = (cls) => { if (run && cls !== 'dopt') failWhy = cls === 'busted' ? 'Du ble tatt til skriftemål' : 'Du trengte en hvil'; };
 const next = () => (G.save.mission < MISSIONS.length ? MISSIONS[G.save.mission] : null);
 export const missionInfo = () => ({ active: run ? run.side || MISSIONS[run.i] || null : null, side: !!run?.side, next: next() });
@@ -166,7 +179,7 @@ let idle = null, shopNear = null;
 export function updateMissions(dt) {
   let offer = false; prompt(''); updateItems(dt);
   if (run) {
-    try { if (failWhy) { const w = failWhy; failWhy = null; throw new Fail(w); } if (!G.over) { if (!G.talking) tick(); if (run.i === -1 && tap('taxi')) throw new Fail(''); if (run.gen.next().done) { if (run.side) { const s = run.side; end(); s.done(); return; } const i = run.i, m = MISSIONS[i]; end(); const replay = i < G.save.mission; if (!replay) G.save.mission = i + 1; const f = replay ? 0.5 : 1; G.save.kr += m.kr * f; G.save.points += m.pts * f; sfx('win'); if (i !== 5) { big('OPPDRAG FULLFØRT', `${m.name}: +${m.kr * f} kr, +${m.pts * f} nåde`, 'pass'); G.bigT = 3.4; } G.storyDone(i, replay); writeSave(); unlocks(); } } } catch (e) { if (!(e instanceof Fail)) throw e; const i = run.i, t = i === -1, s = run.side; end(); if (i >= 0 && e.message !== 'Avbrutt') failed = { i, why: e.message, t: G.over ? 0.2 : 1.5 }; if (s) s.fail(e.message); else if (t) toast('Pilegrimstaxi avsluttet', e.message || 'Takk for turen', 2500); else { sfx('fail'); if (!G.over) { big('OPPDRAG MISLYKKET', e.message, 'failed'); G.bigT = 2.6; } else toast('Oppdrag mislykket', e.message); } }
+    try { if (failWhy) { const w = failWhy; failWhy = null; throw new Fail(w); } if (!G.over) { if (!G.talking) tick(); updatePrat(dt); if (run.i === -1 && tap('taxi')) throw new Fail(''); if (run.gen.next().done) { if (run.side) { const s = run.side; end(); s.done(); return; } const i = run.i, m = MISSIONS[i]; end(); const replay = i < G.save.mission; if (!replay) G.save.mission = i + 1; const f = replay ? 0.5 : 1; G.save.kr += m.kr * f; G.save.points += m.pts * f; sfx('win'); if (i !== 5) { big('OPPDRAG FULLFØRT', `${m.name}: +${m.kr * f} kr, +${m.pts * f} nåde`, 'pass'); G.bigT = 3.4; } G.storyDone(i, replay); writeSave(); unlocks(); } } } catch (e) { if (!(e instanceof Fail)) throw e; const i = run.i, t = i === -1, s = run.side; end(); if (i >= 0 && e.message !== 'Avbrutt') failed = { i, why: e.message, t: G.over ? 0.2 : 1.5 }; if (s) s.fail(e.message); else if (t) toast('Pilegrimstaxi avsluttet', e.message || 'Takk for turen', 2500); else { sfx('fail'); if (!G.over) { big('OPPDRAG MISLYKKET', e.message, 'failed'); G.bigT = 2.6; } else toast('Oppdrag mislykket', e.message); } }
   } else {
     failWhy = null; const n = next(), spot = n?.at || PLACES.church;
     if (failed && !G.over && G.mode === 'play' && (failed.t -= dt) <= 0) { openRetry(); return; }

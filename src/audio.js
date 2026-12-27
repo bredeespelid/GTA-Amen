@@ -64,6 +64,7 @@ export function sfx(name, src, vol = 1) {
     case 'honk': for (const m of [64, 68]) tone(t, m, 0.32, 0.09 * v, { type: 'sawtooth', lp: 1500 }); break;
     case 'bell': for (const [m, a] of [[55, 1], [67, 0.5], [70, 0.35], [74, 0.25]]) tone(t, m, 3.2, 0.16 * a * v, { pluck: 1, rev: 1 }); break;
     case 'ding': for (const k of [0, 0.22]) tone(t + k, 88, 0.9, 0.12 * v, { pluck: 1 }); break; // trikkeklokka
+    case 'ring': for (const k of [0, 0.14, 0.28, 0.42, 0.56]) tone(t + k, k % 0.28 < 0.01 ? 81 : 85, 0.09, 0.1 * v, { type: 'triangle', lp: 3200, pluck: 1 }); break; // mobilen til Jonas
     case 'sin': tone(t, 45, 0.5, 0.2 * v, { type: 'sawtooth', lp: 700 }); tone(t, 51, 0.5, 0.2 * v, { type: 'sawtooth', lp: 700 }); break;
     case 'coin': tone(t, 83, 0.09, 0.14 * v, { type: 'square', lp: 5000 }); tone(t + 0.08, 88, 0.3, 0.14 * v, { type: 'square', lp: 5000, pluck: 1 }); break;
     case 'win': [60, 64, 67, 72, 76, 79].forEach((m, i) => tone(t + i * 0.09, m, 0.7, 0.16 * v, { type: 'triangle', pluck: 1, rev: 1 })); choir(t + 0.6, [60, 67, 72, 76], 1.6, 0.16 * v); break;
