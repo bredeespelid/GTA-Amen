@@ -72,7 +72,8 @@ export function setPin(p) {
 }
 function arrive() { const p = G.save.pin; if (!p || G.inside || G.over || G.mode !== 'play' || Math.hypot(p.x - G.focus.x, p.z - G.focus.z) > 9) return; popup(p.name ? `Framme: ${p.name}` : 'Framme ved merket ditt', PIN); setPin(null); }
 const pinShape = (g, x, y, r) => { g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - r * 0.5, y - r * 0.9, x - r, y - r * 1.2, x - r, y - r * 1.8); g.arc(x, y - r * 1.8, r, Math.PI, 0); g.bezierCurveTo(x + r, y - r * 1.2, x + r * 0.5, y - r * 0.9, x, y); g.closePath(); g.fillStyle = PIN; g.fill(); g.strokeStyle = '#12230a'; g.lineWidth = 2; g.stroke(); g.beginPath(); g.arc(x, y - r * 1.8, r * 0.38, 0, 7); g.fillStyle = '#12230a'; g.fill(); };
-export const SIDE = []; // sideaktiviteter: { x, z, icon, color, name }
+export const SIDE = []; // sideaktiviteter: { x, z, icon, color, name, når }
+const åpne = () => SIDE.filter((s) => !s.når || s.når());
 const blips = () => {
   const L = []; for (const c of G.cars) if (c.driver === 'verge') L.push([c, Math.floor(G.t * 5) % 2 ? '#c58bff' : '#fff', 5]); else if (c.driver === 'mammon') L.push([c, '#ffd23f', 7]); else if (c.driver === 'racer') L.push([c, '#4fd8c4', 6]);
   for (const p of G.people) if (p.kind === 'verge' && !p.blessed) L.push([p, '#c58bff', 3.5]); return L;
@@ -92,7 +93,7 @@ function drawMini() {
   const T = G.target; if (T) { strek(g, route(f, T), T.color || '#ff5db1', 6.5 / z); }
   g.setTransform(1, 0, 0, 1, 0, 0); const a = yaw + Math.PI, co = Math.cos(a), si = Math.sin(a), at = (p, edge) => { let x = (p.x - f.x) * z, y = (p.z - f.z) * z; [x, y] = [x * co - y * si, x * si + y * co]; x += cx; y += cy; if (edge) { x = clamp(x, 12, W - 12); y = clamp(y, 12, H - 12); } else if (x < 0 || y < 0 || x > W || y > H) return null; return [x, y]; };
   for (const [k, t, c] of FIX) { const q = at(PLACES[k]); if (q) icon(g, ...q, t, 9, c); }
-  for (const s of SIDE) { const q = at(s); if (q) icon(g, ...q, s.icon, 10, s.color); } for (const c of mine()) { const q = at(c); if (q) icon(g, ...q, '🚗', 8, '#2a8cff'); }
+  for (const s of åpne()) { const q = at(s); if (q) icon(g, ...q, s.icon, 10, s.color); } for (const c of mine()) { const q = at(c); if (q) icon(g, ...q, '🚗', 8, '#2a8cff'); }
   for (const m of G.markers) { const q = at(m, m === T); if (q) { g.beginPath(); g.arc(...q, 7, 0, 7); g.fillStyle = m.color || '#ff5db1'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); } }
   if (T && !G.markers.includes(T)) { const q = at(T, true); g.beginPath(); g.arc(...q, 7, 0, 7); g.fillStyle = T.color || '#ff5db1'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
   if (pin) { const q = at(pin, true); q[1] = Math.max(q[1], 26); pinShape(g, ...q, 8); }
@@ -115,7 +116,7 @@ export function initBigMap(cv) {
 function tapMap(cv, e) {
   const r = cv.getBoundingClientRect(), s = view.s, x = e.clientX - r.left, y = e.clientY - r.top, W = r.width, H = r.height, at = (p) => [W / 2 + (p.x - view.x) * s, H / 2 + (p.z - view.z) * s], p = G.save.pin;
   if (p) { const [a, b] = at(p); if (Math.abs(x - a) < 16 && y < b + 10 && y > b - 36) { setPin(null); drawBigMap(cv); return; } }
-  let hit = null, m = 18; for (const q of [...PLACED(), ...SIDE, ...G.markers.filter((k) => k.name)]) { const [a, b] = at(q), d = Math.hypot(a - x, b - y); if (d < m) { m = d; hit = q; } } if (!hit) { const l = cv.labels?.find(({ b }) => x > b[0] && x < b[2] && y > b[1] && y < b[3]); if (l) hit = [...PLACED(), ...SIDE].find((q) => q.name === l.name); }
+  let hit = null, m = 18; for (const q of [...PLACED(), ...åpne(), ...G.markers.filter((k) => k.name)]) { const [a, b] = at(q), d = Math.hypot(a - x, b - y); if (d < m) { m = d; hit = q; } } if (!hit) { const l = cv.labels?.find(({ b }) => x > b[0] && x < b[2] && y > b[1] && y < b[3]); if (l) hit = [...PLACED(), ...åpne()].find((q) => q.name === l.name); }
   const ok = setPin(hit || { x: (x - W / 2) / s + view.x, z: (y - H / 2) / s + view.z }); drawBigMap(cv); if (!ok) $('pinhint').textContent = 'Der er det bare vann. Velg et sted på land.';
 }
 const PLACED = () => Object.values(PLACES).filter((p) => p.name);
@@ -127,7 +128,7 @@ export function drawBigMap(cv, reset) {
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(clamp(17 * s, 13, 30))}px "Barlow Condensed"`; g.letterSpacing = `${Math.round(clamp(5 * s, 3, 9))}px`; g.lineWidth = 4; g.strokeStyle = 'rgba(16,22,38,.35)'; g.fillStyle = 'rgba(255,255,255,.72)'; if (s > 0.95) for (const [n, x, z] of STROK) { const q = at({ x, z }); g.strokeText(n, ...q); g.fillText(n, ...q); } g.restore(); if (pin) path(pin, PIN, G.target ? 10 : 5);
   $('unpin').hidden = !pin; $('pinhint').textContent = pin ? `${pin.name || 'Merket ditt'}: ${Math.round(route(me(), pin).reduce((n, p, i, a) => n + (i ? Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0), 0) / 10) * 10} m` : 'Trykk på kartet for å merke et sted du vil til';
   const T = G.target; if (T) path(T, '#ff5db1', 5);
-  for (const [k, t, c] of FIX) icon(g, ...at(PLACES[k]), t, 10, c); for (const s of SIDE) icon(g, ...at(s), s.icon, s.minor ? 9 : 12, s.color); for (const c of mine()) icon(g, ...at(c), '🚗', 9, '#2a8cff'); const spots = SIDE.filter((p) => !p.minor || s > 1.15); g.font = '700 16px "Barlow Condensed"'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 3;
+  for (const [k, t, c] of FIX) icon(g, ...at(PLACES[k]), t, 10, c); for (const s of åpne()) icon(g, ...at(s), s.icon, s.minor ? 9 : 12, s.color); for (const c of mine()) icon(g, ...at(c), '🚗', 9, '#2a8cff'); const spots = åpne().filter((p) => !p.minor || s > 1.15); g.font = '700 16px "Barlow Condensed"'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 3;
   const names = [...['church', 'park', 'mammon', 'gas', 'stave', 'ark', 'bonnpris', 'remi', 'nadesen', 'kana', 'aldershjem', 'bedehus', 'beach', 'jump', 'bibliotek'].map((k) => PLACES[k]), ...spots], dots = [...FIX.map((f) => PLACES[f[0]]), ...spots].map(at);
   const used = dots.map(([x, y]) => [x - 11, y - 11, x + 11, y + 11]); cv.labels = []; // navnene flytter seg så de ikke dekker hverandre eller ikonene
   for (const p of names) {

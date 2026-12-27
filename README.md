@@ -52,11 +52,12 @@ Den du ikke styrer, er makkeren din. Stopp opp ved siden av makkeren, trykk E el
 
 ## Sideaktiviteter
 
-Gå bort til et rundt skilt (🧇 🏁 🎣, også på kartet). Alt er frivillig og kan avsluttes når som helst.
+Gå bort til et rundt skilt (🧇 🏁 🎣 🔑, også på kartet). Alt er frivillig og kan avsluttes når som helst.
 
 - **Vaffelrush** på Torget: server riktig pålegg før kundene mister tålmodigheten.
 - **Billøp** øst i byen: tre løyper mot tre motstandere. Du kan låne bil.
 - **Fisking** på Arkebrygga: 15 fangster og en fangstbok.
+- **Paven på besøk** ved Allmennkirken, etter oppdrag 2: vis ham byen, og kjør om kapp med ham og Rallypresten. Vinner du, får du Pavemobilen.
 
 ## Kirken
 
@@ -120,7 +121,7 @@ Nyttig i adressefeltet: `?hour=22&weather=clear&q=low`.
 | `src/people.js` | Figurer, fotgjengere, kirkeverger, velsignelse |
 | `src/player.js` | Spiller, nådegaver, kamera, synd |
 | `src/missions.js` | Oppdrag, dialog, taxi, samleobjekter |
-| `src/activities.js`, `side.js`, `waffles.js`, `race.js`, `fishing.js` | Sideaktivitetene |
+| `src/activities.js`, `side.js`, `waffles.js`, `race.js`, `fishing.js`, `pave.js` | Sideaktivitetene |
 | `src/story.js`, `cutscene.js`, `scenes.js` | Historien: meldinger, filmmotor og scener |
 | `src/traad.js`, `src/arbeider.js`, `src/sy.js`, `src/motorlyd.js` | Egen tråd som syr klær og lager motorlyder, så bildet ikke hakker |
 | `src/flyt.js` | Jevn bevegelse, og oppløsning som tilpasser seg maskinen |

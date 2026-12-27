@@ -9,6 +9,7 @@ import { drawPerson } from './figure.js';
 import { popup, bubble, toast } from './hud.js';
 import { sfx } from './audio.js';
 import { modell, modellKlar, lakkMat, glassMat as rute, lysU, påBil, initHjul, felg, flushHjul } from './bilmodell.js';
+import { kuppel } from './pavemobil.js';
 import { quality } from './shade.js';
 
 // Hver modell beskrives av en sideprofil. Bilen peker mot +z.
@@ -25,6 +26,7 @@ export const TYPES = {
   seraf: { name: 'Seraf 777', L: 4.6, W: 2.08, belt: 0.68, H: 1.08, cab: [-1.75, -0.45, 0.4, 1.5], hood: 0.5, cols: [0x7ae0ff], vmax: 70, acc: 31, grip: 8.6, mass: 1.3, r: 0.37, wing: true, fins: true },
   nattbuss: { name: 'Nattbussen', L: 7.6, W: 2.2, belt: 1.25, H: 2.75, cab: [-3.7, -3.65, 3.35, 3.7], hood: 1.25, cols: [0x1d3f78], vmax: 27, acc: 6.5, grip: 5, mass: 3.2, r: 0.46 },
   verge: { name: 'Kirkevergens tjenestebil', L: 4.8, W: 1.86, belt: 0.92, H: 1.48, cab: [-2.1, -1.8, 0.4, 1.1], hood: 0.88, cols: [0x15161c], vmax: 41, acc: 14, grip: 6.2, mass: 1.5, stripe: 0xf6f3ea, siren: true },
+  pave: { name: 'Pavemobilen', L: 3.9, W: 1.6, belt: 0.88, H: 1.96, cab: [-1.2, -0.95, 0.5, 0.75], hood: 0.8, cols: [0xf7f5ee], vmax: 42, acc: 15, grip: 6.4, mass: 1.2, round: true, kuppel: true, strek: 0xe0a92e },
 };
 const models = {}, paintMats = new Map(); let wheels, hubs, under, glassMat, lightMat, trimMat;
 export function initCars() {
@@ -129,7 +131,7 @@ export function flames(c, dt) {
 // Alle bilene får den lette utgaven så snart den er hentet. De som er nær kamera får den detaljerte, med ruter man ser inn gjennom.
 function pynt(T) { // det som gjør modellen til vår bil: horn, ører, kors, blålys og slikt
   return (m) => {
-    T.mål = m.meta; T.lampY = m.meta.lampe || T.lampY; const t = new Geo(), l = new Geo(), h = T.L / 2, W = T.W, y = (z, u) => høyde(T, z, u), dk = 0x141518;
+    if (T.kuppel) kuppel(m); T.mål = m.meta; T.lampY = m.meta.lampe || T.lampY; const t = new Geo(), l = new Geo(), h = T.L / 2, W = T.W, y = (z, u) => høyde(T, z, u), dk = 0x141518;
     const F = [], form = (g, c) => { const n = g.attributes.position.count, k = new THREE.Color(c), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); F.push(g); };
     if (T.box) { const z = -0.85, H = y(z, true); for (const e of [-1.45, -0.25]) t.box(0, H + 0.01, e, W - 0.42, 0.045, 0.06, 0x9a9da2); const g = new RoundedBoxGeometry(0.84, 0.32, 1.95, 4, 0.11), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = (p.getZ(i) + 0.975) / 1.95, k = p.getY(i) > 0 ? 1 - 0.42 * u * u * u : 1; p.setY(i, p.getY(i) * k); p.setX(i, p.getX(i) * (1 - 0.1 * u * u)); } g.computeVertexNormals(); form(g.translate(0, H + 0.2, z), 0x202226); form(new RoundedBoxGeometry(0.855, 0.022, 1.93, 1, 0.01).translate(0, H + 0.17, z), 0x0c0d0f); }
     if (T.stripe && T.siren) for (const s of [-1, 1]) t.box(s * (W / 2 + 0.045), 0.62, 0.02, 0.012, 0.12, 2.0, T.stripe);
@@ -149,10 +151,10 @@ export const bilKlar = (type) => [0, 1].map((n) => modellKlar(type, n, pynt(TYPE
 function modeller(c, ute) { // ute: bilen står utstilt
   const T = c.T, lett = modell(c.type, 0, pynt(T)); if (!lett) return; const hi = quality().lv > 0, k = Math.tan((G.camera.fov / 2) * 0.01745) / 0.6; cp.set(c.x, c.y, c.z); const d = cp.distanceTo(G.camera.position) * k, R = hi ? 25 : 13, vil = c.film || ute || d < (c.nær ? R * 1.2 : R), full = c.film || ute || d < R * 1.6 ? modell(c.type, 1, pynt(T)) : null, nær = vil && !!full;
   if (!c.kar) { for (const q of c.enkel) c.g.remove(q); const ny = (m, s) => { const q = new THREE.Mesh(lett.kropp, m); q.castShadow = s; q.receiveShadow = true; c.g.add(q); return q; }; c.kar = ny(null, true); c.rute = ny(rute(), false); c.rute.visible = false; c.nær = null; c.lk = null; if (c.sir) c.sir.forEach((q) => (q.position.y = høyde(T, -0.1) + 0.12)); if (c.mod) setMod(c, c.mod); }
-  if (c.nær !== nær || c.lk !== hi) { c.nær = nær; c.lk = hi; const m = nær ? full : lett; c.kar.geometry = m.kropp; c.kar.material = lakkMat(m.map, c.color, c.mod?.fin, c.mod?.stripe, T.metal); c.rute.visible = nær && !!full.glass; if (c.rute.visible) c.rute.geometry = full.glass; }
+  if (c.nær !== nær || c.lk !== hi) { c.nær = nær; c.lk = hi; const m = nær ? full : lett; c.kar.geometry = m.kropp; c.kar.material = lakkMat(m.map, c.color, c.mod?.fin, c.mod?.stripe || T.strek, T.metal); c.rute.visible = !!m.glass; if (m.glass) c.rute.geometry = m.glass; }
 }
 // Folk i bilene, sett gjennom rutene: overkropp og armer, hode og hender, og hår. Ett tegnekall for hver del, for alle biler.
-let sitte; const SETE = { frelsevogn: [0.38, 0.86, 1], bobla: [0.32, 0.46, 0], buss: [0.62, 1.3, 2.55], nattbuss: [0.62, 1.32, 2.5] },  SKJORTE = [0x6a3a3a, 0x3a5a7a, 0x4a6a4a, 0xb8a888, 0x33363e, 0x8a5a86], HUD = [0xeabb96, 0xd9a077, 0x9a6844, 0xe3ab82], HÅR = [0x2a1a14, 0x6a4426, 0xb8803a, 0x9a9690, 0x17120f], farge = new THREE.Color();
+let sitte; const SETE = { pave: [0.27, 0.66, -0.36], frelsevogn: [0.38, 0.86, 1], bobla: [0.32, 0.46, 0], buss: [0.62, 1.3, 2.55], nattbuss: [0.62, 1.32, 2.5] },  SKJORTE = [0x6a3a3a, 0x3a5a7a, 0x4a6a4a, 0xb8a888, 0x33363e, 0x8a5a86], HUD = [0xeabb96, 0xd9a077, 0x9a6844, 0xe3ab82], HÅR = [0x2a1a14, 0x6a4426, 0xb8803a, 0x9a9690, 0x17120f], farge = new THREE.Color();
 function initFolk() {
   const slå = (L) => mergeGeometries(L.map((g) => { g.deleteAttribute('uv'); return g; })), arm = (s) => [new THREE.CapsuleGeometry(0.055, 0.2, 3, 8).rotateX(0.55).translate(s * 0.23, 0.36, 0.06), new THREE.CapsuleGeometry(0.045, 0.2, 3, 8).rotateX(1.25).rotateY(-s * 0.35).translate(s * 0.2, 0.27, 0.26)];
   const del = [[new THREE.CapsuleGeometry(0.17, 0.26, 4, 12).scale(1.12, 1, 0.72).rotateX(-0.12).translate(0, 0.3, 0), ...arm(1), ...arm(-1)], [new THREE.SphereGeometry(0.105, 14, 10).scale(0.9, 1.18, 1).translate(0, 0.72, 0.02), new THREE.CylinderGeometry(0.052, 0.06, 0.12, 8).translate(0, 0.59, -0.01), new THREE.SphereGeometry(0.045, 8, 6).translate(0.15, 0.32, 0.38), new THREE.SphereGeometry(0.045, 8, 6).translate(-0.15, 0.32, 0.38)], [new THREE.SphereGeometry(0.115, 14, 8, 0, 6.2832, 0, 1.75).scale(0.95, 1.15, 1.02)
@@ -161,12 +163,15 @@ function initFolk() {
 }
 // Spilleren og makkeren er de samme figurene som ellers, satt i setet. M er setets plass, og føttene havner under bunnen på lave biler.
 function satt(p, c) { const { x, y, z, h, grip, pose, dance, car } = p; cp.setFromMatrixPosition(M); Object.assign(p, { x: cp.x, y: cp.y - 0.54, z: cp.z, h: c.h, grip: null, pose: 'sit', dance: 0, car: c }); drawPerson(p, cp.distanceTo(G.camera.position)); Object.assign(p, { x, y, z, h, grip, pose, dance, car }); }
-// De nærmeste sjåførene i trafikken er også ordentlige figurer. Lenger unna holder den enkle.
-function fører(c) { const d = cp.set(c.x, c.y, c.z).distanceTo(G.camera.position); if (!c.film && (d > 13 || quality().lv < 1)) return null; if (!c.sjåfør) { c.sjåfør = makePerson('ped', c.x, c.z, c.driver === 'verge' ? { ...LOOKS.verge, hat: undefined } : c.sjåførLook); G.people.splice(G.people.indexOf(c.sjåfør), 1); } return c.sjåfør; }
+// De nærmeste sjåførene i trafikken er også ordentlige figurer. Lenger unna holder den enkle. c.kjent: noen spilleren skal kjenne igjen.
+function fører(c) { const d = cp.set(c.x, c.y, c.z).distanceTo(G.camera.position); if (!c.film && (d > (c.kjent ? 34 : 13) || (quality().lv < 1 && !c.kjent))) return null; if (!c.sjåfør) { c.sjåfør = makePerson('ped', c.x, c.z, c.driver === 'verge' ? { ...LOOKS.verge, hat: undefined } : c.sjåførLook); G.people.splice(G.people.indexOf(c.sjåfør), 1); } return c.sjåfør; }
+// c.gjest: utseendet til en som sitter på foran, ved siden av spilleren. Makkeren flytter seg bak, der det er baksete.
+const TOSETER = new Set(['pave', 'bobla', 'seraf', 'apostel', 'lam']); function gjest(c) { if (c.gjestF?.look !== c.gjest) { c.gjestF = makePerson('ped', c.x, c.z, c.gjest); G.people.splice(G.people.indexOf(c.gjestF), 1); } return c.gjestF; }
 function folk(c) {
   const ruller = c.spinF !== undefined && c.spin !== c.spinF; c.spinF = c.spin; if (!(c.driver || (G.cut && ruller)) || !c.rute.visible) return; const T = c.T, S0 = T.mål.side; T.tak ??= (() => { let i = 40; while (i > 0 && S0[i] < T.H - 0.13) i--; return (i / 40 - 0.5) * T.L; })();
   const duo = c.driver === 'player' && G.duo?.length ? [G.player, ...G.duo.filter((q) => q !== G.player && q.car === c)] : [fører(c)]; c.frø ??= Math.floor(Math.random() * 1e4); const [sx, y, z] = SETE[c.type] || [0.38, T.H - 0.98, T.tak - 0.42];
-  duo.forEach((p, i) => { const l = p?.look || (c.driver === 'verge' ? LOOKS.verge : null), f = c.frø; W.makeTranslation(i ? -sx : sx, y, z); M.multiplyMatrices(c.g.matrixWorld, W); if (p) return satt(p, c); [l?.jacket ?? l?.shirt ?? SKJORTE[f % 6], l?.skin ?? HUD[f % 4], l?.hat ?? l?.hair ?? HÅR[f % 5]].forEach((k, j) => sitte[j].add(M, farge.set(k))); });
+  if (c.gjest) { const bak = duo[1]; duo.length = 1; duo.push(gjest(c)); if (bak && !TOSETER.has(c.type)) duo.push(bak); }
+  duo.forEach((p, i) => { const l = p?.look || (c.driver === 'verge' ? LOOKS.verge : null), f = c.frø; W.makeTranslation(i ? -sx : sx, y, i > 1 ? z - 0.88 : z); M.multiplyMatrices(c.g.matrixWorld, W); if (p) return satt(p, c); [l?.jacket ?? l?.shirt ?? SKJORTE[f % 6], l?.skin ?? HUD[f % 4], l?.hat ?? l?.hair ?? HÅR[f % 5]].forEach((k, j) => sitte[j].add(M, farge.set(k))); });
 }
 // Egne biler (c.mine) forsvinner aldri. Skal noe rydde dem bort, blir de berget hjem i stedet. helt: garasjen tar selv vare på bilen.
 export function removeCar(c, helt) { if (c.mine && !helt && G.berg) { G.berg(c); return; } c.gone = true; G.scene.remove(c.g); if (c.sir) c.sir.forEach((s) => { s.geometry.dispose(); s.material.dispose(); }); const i = G.cars.indexOf(c); if (i >= 0) G.cars.splice(i, 1); }

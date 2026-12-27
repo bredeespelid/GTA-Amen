@@ -6,7 +6,7 @@ import { quality } from './shade.js'; import { følg } from './minne.js';
 import { fx, Batch } from './gfx.js';
 
 export const lysU = { value: 0.1 }; // hvor sterkt lyktene lyser
-const REF = new URL('../biler/', import.meta.url).href, PAKKE = { valfart: 'hverdag', verge: 'hverdag', testament: 'stille', bobla: 'stille', frelsevogn: 'stor', buss: 'stor', noah: 'tung', kalv: 'tung', apostel: 'tung', lam: 'super', seraf: 'super', nattbuss: 'stor' }, SOM = { nattbuss: 'buss' }, pakker = new Map();
+const REF = new URL('../biler/', import.meta.url).href, PAKKE = { valfart: 'hverdag', verge: 'hverdag', testament: 'stille', bobla: 'stille', frelsevogn: 'stor', buss: 'stor', noah: 'tung', kalv: 'tung', apostel: 'tung', lam: 'super', seraf: 'super', nattbuss: 'stor', pave: 'stille' }, SOM = { nattbuss: 'buss', pave: 'bobla' }, pakker = new Map();
 function pakke(navn) {
   if (!pakker.has(navn)) pakker.set(navn, (async () => { const r = await fetch(REF + navn + '.bin'); if (!r.ok) throw new Error(navn + ' ' + r.status); const b = await r.blob(), n = new DataView(await b.slice(0, 4).arrayBuffer()).getUint32(0, true), h = JSON.parse(await b.slice(4, 4 + n).text()), ut = {}; for (const k in h) ut[k] = b.slice(4 + n + h[k][0], 4 + n + h[k][0] + h[k][1], k.endsWith('bilde') ? 'image/webp' : ''); return ut; })());
   return pakker.get(navn);
@@ -74,9 +74,9 @@ export function lakkMat(map, color, fin, stripe, metal) {
 }
 let gm = null; export const glassMat = () => (gm ||= fx(lakk(new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false }), { uPaint: { value: new THREE.Color() }, uFin: { value: new THREE.Vector3() }, uStripe: { value: new THREE.Vector4() } }, true), { snow: 0.5 }));
 // Gjør om en Geo (enkle former) til samme oppsett som modellene, så pynt som horn og kors blir en del av bilen. k: [lakk, lys, ruhet, metall]
-export function påBil(m, geo, k) {
+export function påBil(m, geo, k, ute = 1) { // ute: 0 for det som er inne i bilen
   const i0 = m.map.image, uv = i0.width === 512 && i0.height === 64 ? [342 / 512, 0.5] : [1366 / 1536, 992 / 1024]; geo = mergeGeometries(geo.map((g) => { const h = g.clone(); if (!h.index) h.setIndex([...Array(h.attributes.position.count).keys()]); for (const a in h.attributes) if (!['position', 'normal', 'color'].includes(a)) h.deleteAttribute(a); return h; })); const n = geo.attributes.position.count, c = geo.attributes.color, aC = new Uint8Array(n * 4), aK = new Uint8Array(n * 4), q = new THREE.BufferGeometry(); for (let i = 0; i < n; i++) { aC.set([c.getX(i), c.getY(i), c.getZ(i), 1].map((v) => Math.round(Math.sqrt(v) * 255)), i * 4); aK.set(k.map((v) => v * 255), i * 4); }
-  q.setAttribute('position', geo.attributes.position); q.setAttribute('normal', geo.attributes.normal); q.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from({ length: n * 2 }, (_, i) => uv[i % 2]), 2)); q.setAttribute('aC', new THREE.BufferAttribute(aC, 4, true)); q.setAttribute('aK', new THREE.BufferAttribute(aK, 4, true)); q.setAttribute('aU', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1)); q.setIndex(geo.index); m.kropp = mergeGeometries([m.kropp, q]);
+  q.setAttribute('position', geo.attributes.position); q.setAttribute('normal', geo.attributes.normal); q.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from({ length: n * 2 }, (_, i) => uv[i % 2]), 2)); q.setAttribute('aC', new THREE.BufferAttribute(aC, 4, true)); q.setAttribute('aK', new THREE.BufferAttribute(aK, 4, true)); q.setAttribute('aU', new THREE.BufferAttribute(new Float32Array(n).fill(ute), 1)); q.setIndex(geo.index); m.kropp = mergeGeometries([m.kropp, q]);
 }
 
 // ---------- Hjul ----------
@@ -105,7 +105,7 @@ function hjul(S) {
   }
   return [dekk, mergeGeometries(R.map((g) => { const q = g.index ? g.toNonIndexed() : g; for (const k in q.attributes) if (!['position', 'normal', 'color'].includes(k)) q.deleteAttribute(k); return q; }))];
 }
-const FELG = { valfart: 'stål', verge: 'stål', buss: 'stål', nattbuss: 'stål', frelsevogn: 'retro', bobla: 'retro', testament: 'fem', apostel: 'fem', kalv: 'fem', noah: 'grov', lam: 'sport', seraf: 'sport' }, sett = {};
+const FELG = { valfart: 'stål', verge: 'stål', buss: 'stål', nattbuss: 'stål', frelsevogn: 'retro', bobla: 'retro', pave: 'retro', testament: 'fem', apostel: 'fem', kalv: 'fem', noah: 'grov', lam: 'sport', seraf: 'sport' }, sett = {};
 export function initHjul() {
   const dm = new THREE.MeshStandardMaterial({ color: 0x1b1c1f, vertexColors: true, roughness: 0.82 }), fm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.85, color: 0xc4c6ca });
   for (const k in STYLE) { const [d, f] = hjul(STYLE[k]); sett[k] = [new Batch(d, dm, 64), new Batch(f, fm, 64, false), STYLE[k].w]; for (const b of sett[k].slice(0, 2)) { b.m.userData.mirror = 2; b.m.receiveShadow = true; } }
