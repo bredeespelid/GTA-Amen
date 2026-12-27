@@ -57,7 +57,7 @@ Gå bort til et rundt skilt (🧇 🏁 🎣 🔑, også på kartet). Alt er friv
 - **Vaffelrush** på Torget: server riktig pålegg før kundene mister tålmodigheten.
 - **Billøp** øst i byen: tre løyper mot tre motstandere. Du kan låne bil.
 - **Fisking** på Arkebrygga: 15 fangster og en fangstbok.
-- **Paven på besøk** ved Allmennkirken, etter oppdrag 2: vis ham byen, og kjør om kapp med ham og Rallypresten. Vinner du, får du Pavemobilen.
+- **Paven på besøk** ved Allmennkirken, fra starten av: vis ham byen, og kjør om kapp med ham og Rallypresten. Vinner du, får du Pavemobilen.
 
 ## Kirken
 

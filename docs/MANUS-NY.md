@@ -100,7 +100,7 @@ l: Nei.
 b: Og vi mangler en halv million. Banken kommer klokka fem.
 
 # B. Sideoppdrag: «Paven på besøk»
-Åpnes etter oppdrag 2. Paven er en oppdiktet pave: rund, blid, kort hvitt skjegg, runde briller, hvit kjole og kalott. **Ingen likhet med noen virkelig pave, og ikke noe navn.** Humoren er varm og ler ikke av katolikker.
+Åpent fra starten av. Paven er en oppdiktet pave: rund, blid, kort hvitt skjegg, runde briller, hvit kjole og kalott. **Ingen likhet med noen virkelig pave, og ikke noe navn.** Humoren er varm og ler ikke av katolikker.
 Gang: 1) møte utenfor Allmennkirken, 2) kjør Paven til to steder han vil se (Torget: vafler, og Solstranda: utsikten), 3) Rallypresten kjører opp på siden, 4) billøp mellom Jonas, Paven og Rallypresten, 5) slutt. Taper man, får man prøve løpet på nytt, eller godta plassen og få slutten likevel.
 Premie: kr 4000 ved seier, 1500 ellers, 200 nåde, og ved seier **Pavemobilen** (hvit, glasskuppel, gullstriper) som egen bil.
 
