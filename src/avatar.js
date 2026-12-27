@@ -134,7 +134,7 @@ const LYS = `
     { vec3 L=directionalLights[0].direction, C=directionalLights[0].color; float nl=dot(normal,L); if(aSkin>.01) reflectedLight.directDiffuse+=aSkin*C*vec3(.42,.13,.07)*max(0.,(nl+.45)/1.45-max(nl,0.))*BRDF_Lambert(diffuseColor.rgb); }
   #endif
   // Himmellyset er blått og gjør huden grå. På hud dras det mot varmt, og litt lys kommer alltid fra kameraets side.
-  if(aSkin>.01){ vec3 I=reflectedLight.indirectDiffuse; float g=dot(I,vec3(.3,.6,.1)), a=max(.02,dot(diffuseColor.rgb,vec3(.3,.6,.1))); vec3 varm=g*diffuseColor.rgb/a*vec3(1.05,.99,.93); reflectedLight.indirectDiffuse=mix(I,varm,.8*aSkin)*(1.+.28*aSkin*pow(max(0.,dot(normal,normalize(vViewPosition))),2.)); }
+  if(aSkin>.01){ vec3 I=reflectedLight.indirectDiffuse; float g=dot(I,vec3(.3,.6,.1)), a=max(.02,dot(diffuseColor.rgb,vec3(.3,.6,.1))); vec3 varm=g*diffuseColor.rgb/a*vec3(1.02,1.,.97); reflectedLight.indirectDiffuse=mix(I,varm,.6*aSkin)*(1.+.28*aSkin*pow(max(0.,dot(normal,normalize(vViewPosition))),2.)); }
   if(uDet.x>.5){ vec3 V=normalize(vViewPosition); vec3 opp=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);
     #if NUM_DIR_LIGHTS>0
       vec3 L=directionalLights[0].direction, C=directionalLights[0].color; float nl=dot(normal,L), sk=clamp(reflectedLight.directDiffuse.g/max(1e-4,C.g*max(nl,.04)*diffuseColor.g*RECIPROCAL_PI),0.,1.);
