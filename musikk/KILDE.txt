@@ -1,1 +1,3 @@
 Instrumentene er fra VSCO 2 Community Edition (Versilian Studios, github.com/sgossner/VSCO-2-CE), CC0. Orgelet er spilt inn av Simon Dalzell, Ivy Audio. Klippet og stemt av tools/instrumenter.py.
+
+Koret (kor-*.mp3) er laget for spillet: datastemmer som har lest salmetekstene, lagt på salmetonene i firstemt sats med tools/kor/. Melodiene og tekstene er falt i det fri, unntatt «Bli til det er lyst», som er skrevet til spillet.
