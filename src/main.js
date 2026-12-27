@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { G, clamp, loadSave, writeSave, resetSave } from './util.js'; import { initApp } from './app.js'; import { ryddMinne, redd } from './minne.js';
+import { G, clamp, loadSave, writeSave, resetSave, hellig } from './util.js'; import { initApp } from './app.js'; import { ryddMinne, redd } from './minne.js';
 import { U, quality, initSky, updateSky, skyQuality, initParticles, updateParticles, initWeather, updateWeather } from './gfx.js';
 import { GradePass, renderMirror, freeMirror } from './post.js';
 import { buildWorld, updateProps, updateWorldLights, groundH, books, blocked, PLACES, doors } from './world.js';
@@ -34,6 +34,7 @@ import { loadDetail } from './shade.js';
 import { klar } from './natur.js';
 import { Skala, lagTid } from './flyt.js';
 import { LinsePass } from './linse.js';
+import { oppdaterLys } from './lys.js'; import { oppdaterHellig } from './hellig.js';
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), canvas = $('game');
 let linse, composer, plain, ao = null, aoLoad = null, bloom, head, flash, slow = 0, frames = 0, fpsT = 0;
@@ -92,7 +93,7 @@ export function step(real) {
     if (playing) { const m = tap('map'); if (tap('pause') || m) { if (m) document.querySelector('[data-tab=t-map]').click(); pause(); endInput(); return; } if (G.cut) ; else if (G.hold && !G.over) G.hold(dt); else updatePlayer(dt); }
     const film = playing && !!G.cut; if (!film) { updatePeople(dt); if (!G.inside) updateCars(dt); updateShots(dt); } updateProps(dt); updateParticles(dt); if (film) { updateCut(dt); updateInterior(dt); } else if (playing) { updateMissions(dt); updateInterior(dt); updateActivities(dt); updateGarage(dt); updateStory(dt); updateCompanion(dt); } updateFx(dt); if (!film) updateChurch(dt); G.warm -= dt;
     if (playing) { if (G.cut) G.cut.view(real); else if (G.view) G.view(real); else updateCamera(real); if (!G.cut) updateHud(real); } else { const a = G.t * 0.05 + 0.75; G.camera.position.set(-36 + Math.sin(a) * 78, 30 + Math.sin(a * 0.7) * 7, -20 + Math.cos(a) * 78); G.camera.lookAt(-36 + Math.cos(a) * 8, 17, -24); G.cam.yaw = a + Math.PI; }
-    updateWeather(); if (film) G.cut?.himmel(); updateSky(playing ? G.focus : { x: -36, z: 0 }); updateWorldLights(); lights(dt); oppdaterDyr(dt); renderPeople(); if (!G.cut) drawShots(); renderCars(); flushPeople();
+    updateWeather(); if (film) G.cut?.himmel(); updateSky(playing ? G.focus : { x: -36, z: 0 }); updateWorldLights(); lights(dt); oppdaterDyr(dt); oppdaterHellig(dt); renderPeople(); if (!G.cut) drawShots(); renderCars(); flushPeople(); oppdaterLys(dt);
   }
   updateAudio(); endInput();
 }
@@ -119,7 +120,7 @@ function play(resume) { initAudio(); G.mode = 'play'; document.body.classList.ad
 function pause() { G.mode = 'pause'; document.exitPointerLock?.(); $('pause').classList.add('on'); const n = missionInfo(); $('pstat').textContent = `${rank(G.save.points)} · ${G.save.points} nåde · kr ${G.save.kr} · ${members()} i menigheten · ${G.save.books.length}/${books.length} gullsalmebøker`; $('pbond').textContent = bondLine(); $('pmis').textContent = n.active ? `${n.side ? 'Pågår' : 'Oppdrag'}: ${n.active.name}` : n.next ? `Neste oppdrag: ${n.next.name}` : 'Alle oppdrag fullført. Gå i fred.'; $('abort').hidden = !n.active; $('abort').textContent = n.side ? 'Avslutt aktiviteten' : 'Avbryt oppdrag'; drawBigMap($('bigmap'), true); pauseStory(); writeSave(); }
 const GOODS = [['🧇', '10 vafler', 'Med brunost og syltetøy', 40, () => (G.save.waffles += 10)], ['🥞', 'Svele med smør', 'Full tro, umiddelbart', 30, () => (G.hp = 100)], ['🚀', '1 amen', 'Til Amen-bazookaen', 120, () => (G.save.booms += 1)], ['🕯️', 'Avlatsbrev', 'Fjerner all synd. Luther er skuffet.', 95, () => { G.sin = 0; }]];
 // Varene er knapper ved kassen.
-G.goods = (list = GOODS) => list.map(([ic, n, d, kr, fn]) => ({ label: `${ic} ${n}`, sub: kr ? `${kr} kr` : 'gratis', fn: () => { if (G.save.kr < kr) { popup('Ikke nok kollekt. Litt pilegrimstaxi?', '#ff9f9f'); sfx('fail'); return; } G.save.kr -= kr; const r = fn(); sfx('coin'); popup(typeof r === 'string' ? r : d, '#9dffb0'); writeSave(); } }));
+G.goods = (list = GOODS) => list.map(([ic, n, d, kr, fn]) => (hellig() && ['🚀', '🎆'].includes(ic) ? { label: `🕊️ ${n}`, sub: '∞ har du', off: true, fn() {} } : { label: `${ic} ${n}`, sub: kr ? `${kr} kr` : 'gratis', fn: () => { if (G.save.kr < kr) { popup('Ikke nok kollekt. Litt pilegrimstaxi?', '#ff9f9f'); sfx('fail'); return; } G.save.kr -= kr; const r = fn(); sfx('coin'); popup(typeof r === 'string' ? r : d, '#9dffb0'); writeSave(); } }));
 function syncUi() { for (const e of document.querySelectorAll('[data-set]')) e.value = G.settings[e.dataset.set]; }
 function ui() {
   if (hasSave && (G.save.mission > 0 || G.save.points > 0)) { if (G.save.mission > 0) $('start').textContent = 'Fortsett'; $('new').hidden = false; }

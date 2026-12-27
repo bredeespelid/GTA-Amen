@@ -7,7 +7,7 @@ import { makeCar, removeCar, join } from './cars.js';
 import { enterCar, leaveCar } from './player.js';
 import { gave } from './garage.js';
 import { rooms } from './interior.js';
-import { popup, toast, big, bigOff, dialog, objective, timer, prompt, hasPrompt, bubble, RANKS, PIN } from './hud.js';
+import { popup, toast, big, bigOff, dialog, objective, timer, prompt, hasPrompt, bubble, RANKS, PIN, vaapen } from './hud.js';
 import { sfx } from './audio.js';
 import { speakBible, nextBible } from './voice.js';
 import { cut, MONSEN } from './cutscene.js';
@@ -103,7 +103,7 @@ export const MISSIONS = [
   } },
   { name: 'Vekkelse', desc: 'Velsign femten nye personer på to minutter, før bystyret stemmer.', sub: 'Hele byen skal høre det', kr: 1500, pts: 200, *play() {
     npc(LOOKS.bodil, bodilPos); if (at(0)) yield* cut(SCENES.vekkelse); at(1);
-    G.save.booms += 2; G.save.waffles = Math.max(G.save.waffles, 15); left = 120; let n = 0; G.onBless = () => { n++; left += 1; }; while (n < 15) { objective(`Velsign 15 personer: ${n}/15. Prøv ${key('4', 'Amen-bazooka')} der det er folksomt`); yield; } left = null; timer(null); sfx('amen'); setHour(22.4); yield* cut(SCENES.tiljul);
+    G.save.booms += 2; G.save.waffles = Math.max(G.save.waffles, 15); left = 120; let n = 0; G.onBless = () => { n++; left += 1; }; while (n < 15) { objective(`Velsign 15 personer: ${n}/15. Prøv ${key('4', vaapen(3).name)} der det er folksomt`); yield; } left = null; timer(null); sfx('amen'); setHour(22.4); yield* cut(SCENES.tiljul);
   } },
   { name: 'Gullkalven', desc: 'Ta igjen gullbilen, og få kollekten tilbake.', sub: 'Ikke dans rundt den. Stopp den.', kr: 3000, pts: 300, *play() {
     npc(LOOKS.bodil, bodilPos); if (at(0)) yield* cut(SCENES.kollekten);

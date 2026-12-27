@@ -12,11 +12,12 @@ import { initStall, waffle } from './waffles.js';
 import { initRace, race } from './race.js';
 import { initFishing, fishing } from './fishing.js';
 import { initBible, bible } from './bible.js';
+import { initLys, lys } from './lys.js';
 
-export const side = { waffle, race, fishing, bible, spots: SIDE };
+export const side = { waffle, race, fishing, bible, lys, spots: SIDE };
 G.abortSide = () => abortMission();
 export function initActivities() { G.hideRings = () => SIDE.forEach((s) => { s.sign.visible = s.ring.visible = false; });
-  initSide(); initStall(); initRace(); initFishing(); initBible();
+  initSide(); initStall(); initRace(); initFishing(); initBible(); initLys();
   for (const s of SIDE) {
     const map = canvasTex(128, 128, (g) => { g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fillStyle = s.color; g.fill(); g.lineWidth = 7; g.strokeStyle = '#fff'; g.stroke(); g.font = '66px "Barlow Condensed"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(s.icon, 64, 70); });
     s.sign = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthWrite: false })); s.sign.scale.setScalar(1.25); G.scene.add(s.sign);
