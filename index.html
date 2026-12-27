@@ -45,7 +45,7 @@
   <div id="district"></div><div id="carname"></div>
   <div id="timer"></div><div id="prompt"></div><div id="objective"></div>
   <div id="dialog"><b></b><span></span><button id="next" data-tap="next" hidden>Neste</button></div>
-  <div id="toast"></div><div id="popups"></div><div id="bubbles"></div><div id="cross"></div><div id="grab"></div>
+  <div id="liste" class="liste"></div><div id="toast"></div><div id="popups"></div><div id="bubbles"></div><div id="cross"></div><div id="grab"></div>
   <button id="sidequit">Avslutt</button>
   <div id="race" hidden><b id="rpos"></b><span id="rtime"></span><small id="rcp"></small></div>
   <div id="stall" hidden>
@@ -89,8 +89,8 @@
   <div class="sheet">
     <header><h2>Stille stund</h2><p id="pstat"></p><p id="pbond"></p></header>
     <div class="tabs"><button data-tab="t-map" class="sel">Kart</button><button data-tab="t-story">Historien</button><button data-tab="t-bible">Bibelen</button><button data-tab="t-keys">Styring</button><button data-tab="t-set">Innstillinger</button></div>
-    <div id="t-map" class="tab on"><canvas id="bigmap" width="840" height="1020"></canvas><div id="pinbar"><span id="pinhint"></span><button id="unpin" hidden>Fjern merket</button></div></div>
-    <div id="t-story" class="tab"><p id="sgoal"></p><div id="slist"></div><button id="sway">Vis vei til oppdraget</button><button id="sagain">Se åpningen igjen</button><button id="stour">Se omvisningen</button></div>
+    <div id="t-map" class="tab on"><canvas id="bigmap" width="840" height="1020"></canvas><div id="kliste" class="liste" hidden></div><div id="pinbar"><span id="pinhint"></span><button id="unpin" hidden>Fjern merket</button></div></div>
+    <div id="t-story" class="tab"><p id="sgoal"></p><div id="pliste" class="liste" hidden></div><div id="slist"></div><button id="sway">Vis vei til oppdraget</button><button id="sagain">Se åpningen igjen</button><button id="stour">Se omvisningen</button></div>
     <div id="t-bible" class="tab"><div id="traits"></div><p id="bcount"></p><button id="bway">Vis vei til biblioteket</button><div id="blist"></div></div>
     <div id="t-keys" class="tab">
       <dl>

@@ -5,7 +5,24 @@ Dette er fasiten. All dialog, alle scener og all småprat skal stemme med den.
 ## I én setning
 Tre venner som en gang var bandet **Treenigheten**, gikk hver sin vei. Nå har den ene fram til julaften på å rive kirken der de møttes, og de to andre må redde kirken, og ham.
 
-> Endringene fra 27. desember (lista, innsamlingen, telefonene fra Oslo og to nye sideoppdrag) står i [MANUS-NY.md](MANUS-NY.md). Der de to er uenige, gjelder den.
+> Replikkene i den strammere hovedhistorien og de to nye sideoppdragene står ordrett i [MANUS-NY.md](MANUS-NY.md). Der de to er uenige, gjelder den.
+
+## Den røde tråden
+Oppdrag 1–4: få byen med. 5–6: finn Magnus og gavebrevet. 7–12: gjør klar julekonserten, som skal skaffe 2,4 millioner. Hvert oppdragskort har én setning om hvorfor (`DAYS[].why` i `src/story.js`).
+
+**Lista.** Fra oppdrag 6 er fullført, har Lydia en liste. Hvert oppdrag krysser av én ting, og innsamlingen vokser (`src/liste.js`). Alt følger av hvor mange oppdrag som er fullført, og pengene er kirkens, ikke spillerens.
+
+| Etter oppdrag | Krysses av | Samlet inn |
+|---|---|---|
+| 6 | (lista er ny) | 48 000 |
+| 7 | Trommis | 310 000 |
+| 8 | Sauer | 620 000 |
+| 9 | Stjerne | 980 000 |
+| 10 | Krybbespill | 1 450 000 |
+| 11 | Mat | 1 900 000 |
+| 12 | Organist | 2 399 999 og en bukseknapp |
+
+**Telefonen fra Oslo.** Den ringer i bussen (3), på stranda (7) og ved Stavkirken (9), og Jonas tar den ikke. Først på Torget (10) svarer han. Lydia ringte i et halvt år uten svar, så hun vet hva det betyr.
 
 ## Hovedpersonene
 - **Jonas (31)** sang i bandet. Dro til Oslo for sju år siden for å bli stjerne, og sluttet å ringe. Kommer hjem 1. desember med én bag, en gitar uten strenger og ingen plan. Vitser når noe er vanskelig. *Vil:* bli tilgitt. *Må lære:* å bli værende.
@@ -26,21 +43,21 @@ Hvert oppdrag har en dato, som luker i en julekalender. **24. desember kl. 17** 
 
 1. **Kallet (1. des.)** Bodil forteller at kirken er solgt videre på gjeld, og at kjøperen er Mammon. Lydia visste det, og har ikke turt å si hvem Mammon er. Jonas lover å bli «til søndag».
 2. **Kirkekaffe (4. des.)** Mammon kjøper opp syltetøyet for å tømme kirkekaffen. Lydia ser at Jonas fortsatt er god med folk.
-3. **Koret må fram (7. des.)** Koret er det Lydia bygde mens han var borte. Han får se hva han gikk glipp av.
-4. **Vekkelse (10. des.)** Bystyret utsetter vedtaket når byen møter opp. Jonas sier at han blir til jul. Lydia svarer ikke, men smiler.
+3. **Koret må fram (7. des.)** Koret er det Lydia bygde mens han var borte. Han får se hva han gikk glipp av. I bussen ringer Oslo, og Jonas lar det ringe.
+4. **Vekkelse (10. des.)** Bystyret utsetter vedtaket med elleve mot ti når byen møter opp. Det gir tid, men nå må de bevise at kirken er deres. Bodil aner et papir fra 1316. Jonas sier at han blir til jul. Lydia svarer ikke, men smiler.
 
 ## Kapittel 2: Den tredje
-5. **Gullkalven (13. des.)** De tar igjen gullbilen, og ut kommer **Magnus**. Jonas får vite at Mammon er trommisen deres. «Dere dro begge to. Du til Oslo, og hun inn i arbeidet.» Lydia innrømmer at hun visste det. Første ordentlige krangel. Vendepunktet i spillet.
-6. **Treenigheten (16. des.)** De tre symbolene er gjemt på steder bandet pleide å være. Ved hjertet, midt i byen, sier de unnskyld. Gavebrevet stopper rivingen. Magnus står utenfor døra med kaker. Lydia: «Velkommen hjem, Magnus.» Men banken krever fortsatt **2,4 millioner innen julaften**, ellers går kirken på tvangssalg.
+5. **Gullkalven (13. des.)** De tar igjen gullbilen, og ut kommer **Magnus**. Jonas får vite at Mammon er trommisen deres. Magnus kjøpte kirken med lånte penger, og rivingen skulle betale regninga. «Dere dro begge to. Du til Oslo, og hun inn i arbeidet.» Lydia innrømmer at hun visste det. Første ordentlige krangel. Vendepunktet i spillet.
+6. **Treenigheten (16. des.)** De tre symbolene er gjemt på steder bandet pleide å være. Ved hjertet, midt i byen, sier de unnskyld. Gavebrevet stopper rivingen. Magnus står utenfor døra med kaker. Lydia: «Velkommen hjem, Magnus.» Men når han ikke river, får han ikke betalt banken. Den krever **2,4 millioner innen julaften**, ellers går kirken på tvangssalg.
 
 ## Kapittel 3: Veien til jul
-De tre er sammen igjen, litt rustne. Planen er én stor julekonsert som hele byen betaler for å høre.
-7. **Full neddykking (18. des.)** Magnus vil begynne på nytt, og blir døpt i fjorden.
-8. **Den femte sauen (19. des.)** Jonas henter den som ble borte, og forstår hvem den sauen er.
+De tre er sammen igjen, litt rustne. Planen er én stor julekonsert som hele byen betaler for å høre. Lydia lager liste: trommis, sauer, stjerne, krybbespill, mat og organist.
+7. **Full neddykking (18. des.)** Fem døpes, og familiene deres kjøper billetter. Magnus vil også begynne på nytt, og blir døpt i fjorden. Bandet har trommis igjen.
+8. **Den femte sauen (19. des.)** Jonas henter den som ble borte, og forstår hvem den sauen er. Krybbespillet har sauene sine.
 9. **Den smale vei (20. des.)** Kappløp med Magnus, slik de gjorde på moped som 17-åringer. Stjerna henger i Stavkirken.
-10. **Krybbemysteriet (21. des.)** Et tyveri viser seg å være omsorg. Jonas får et tilbud fra Oslo: platekontrakt, avreise julaften kl. 17. Han skjuler det for Lydia.
-11. **Måker i nød (22. des.)** Lydia finner billetten. «Du trenger ikke si det. Jeg kjenner igjen baggen.» Hun ber ham for første gang om å bli.
-12. **Julekonserten (24. des.)** Klokka nærmer seg fem. Jonas kommer. Treenigheten spiller sammen igjen: Magnus på trommer, Lydia dirigerer, Jonas på orgelet. Byen fyller kollekten. Kirken er reddet.
+10. **Krybbemysteriet (21. des.)** Uten dokka blir det ikke noe krybbespill. Tyveriet viser seg å være omsorg. Jonas får et tilbud fra Oslo: platekontrakt, avreise julaften kl. 17. Han skjuler det for Lydia.
+11. **Måker i nød (22. des.)** Lydia finner billetten. «Du trenger ikke si det. Jeg kjenner igjen baggen.» Midt i måkeslaget ber hun ham om hjelp, og etterpå, for første gang, om å bli.
+12. **Julekonserten (24. des.)** Det mangler en halv million, og klokka nærmer seg fem. Birger har vondt i skulderen. Jonas kommer, og er organisten som mangler på lista. Treenigheten spiller sammen igjen: Magnus på trommer, Lydia dirigerer, Jonas på orgelet. Byen fyller kollekten til 2 399 999 kroner, og en bukseknapp dekker den siste. Kirken er reddet.
 
 **Slutten.** Ute i snøen. Bussen til Oslo kjører tom forbi. Jonas har strenget gitaren. Han sier det han skulle sagt for sju år siden. Lydia: «Det tok deg sju år og en sau.» Hun tar hånda hans. Rulletekst over byen, og så er byen åpen.
 

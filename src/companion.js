@@ -187,7 +187,7 @@ function near(dt) { // om det er naturlig å vise knapper nå
 }
 
 // ---------- Kommentarer ----------
-function remark(key, now) { const R = REMARKS[key]; if (!R) return false; const m = G.save.mission; if (R.m && (m < R.m[0] || m > R.m[1])) return false; if (!now && (C.quiet > 0 || C.cd[key] > G.t || G.talking || C.run || (!idle() && !R.work))) return false; if (dist(pal(), G.player) > 26 && !pal().car) return false; const L = R[voice()]; let t = pick(L); if (L.length > 1) while (t === C.said) t = pick(L); C.said = t; C.cd[key] = G.t + R.cd; C.quiet = idle() ? 11 : 24; bubble(pal(), t); if (!G.voice && !G.talking && !G.cut) utter(pal(), t); C.lastRemark = key; return true; }
+function remark(key, now) { const R = REMARKS[key]; if (!R) return false; const m = G.save.mission; if (R.m && (m < R.m[0] || m > R.m[1])) return false; if (!now && (C.quiet > 0 || C.cd[key] > G.t || G.talking || G.prat || C.run || (!idle() && !R.work))) return false; if (dist(pal(), G.player) > 26 && !pal().car) return false; const L = R[voice()]; let t = pick(L); if (L.length > 1) while (t === C.said) t = pick(L); C.said = t; C.cd[key] = G.t + R.cd; C.quiet = idle() ? 11 : 24; bubble(pal(), t); if (!G.voice && !G.talking && !G.cut) utter(pal(), t); C.lastRemark = key; return true; }
 const mark = (e) => { C.log[e] = G.t; };
 function watch(dt) {
   const w = C.was, s = G.save, c = G.car, o = G.player, p = pal(); C.quiet -= dt; const big = $('big').className; if (G.over) { w.over = /dopt/.test(big) ? 'dåp' : /busted/.test(big) ? 'skriftemål' : 'kaffe'; } else if (w.over) { C.quiet = 0; C.pend = [w.over, 1.4]; w.over = null; }
