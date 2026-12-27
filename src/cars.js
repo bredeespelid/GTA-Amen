@@ -26,11 +26,15 @@ export const TYPES = {
   nattbuss: { name: 'Nattbussen', L: 7.6, W: 2.2, belt: 1.25, H: 2.75, cab: [-3.7, -3.65, 3.35, 3.7], hood: 1.25, cols: [0x1d3f78], vmax: 27, acc: 6.5, grip: 5, mass: 3.2, r: 0.46 },
   verge: { name: 'Kirkevergens tjenestebil', L: 4.8, W: 1.86, belt: 0.92, H: 1.48, cab: [-2.1, -1.8, 0.4, 1.1], hood: 0.88, cols: [0x15161c], vmax: 41, acc: 14, grip: 6.2, mass: 1.5, stripe: 0xf6f3ea, siren: true },
 };
-const models = {}, paintMats = new Map(); let wheels, hubs, glassMat, lightMat, trimMat;
+const models = {}, paintMats = new Map(); let wheels, hubs, under, glassMat, lightMat, trimMat;
 export function initCars() {
   glassMat = new THREE.MeshStandardMaterial({ color: 0x0b0f14, roughness: 0.06, metalness: 0.6 });
   trimMat = snowy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), 0.85);
   lightMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+  { // myk skygge rett under bilen, så den står på bakken også der sola og lampene ikke lager noen
+    const g = new THREE.PlaneGeometry(1, 1, 8, 12).rotateX(-Math.PI / 2), P = g.attributes.position, a = new Float32Array(P.count * 4), k = (v) => { const q = Math.min(1, (0.5 - Math.abs(v)) / 0.17); return q * q * (3 - 2 * q); }; for (let i = 0; i < P.count; i++) a[i * 4 + 3] = k(P.getX(i)) * k(P.getZ(i)); g.setAttribute('color', new THREE.BufferAttribute(a, 4));
+    under = new Batch(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.93, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 130, false); under.m.receiveShadow = false; under.m.renderOrder = -1;
+  }
   wheels = new Batch(new THREE.CylinderGeometry(1, 1, 0.24, 18).rotateZ(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x16171a }), 260); wheels.m.userData.mirror = 2;
   const hub = new Geo(), pkt = (r, a, b = 0) => [0.13, Math.sin(a) * r - Math.cos(a) * b, Math.cos(a) * r + Math.sin(a) * b]; // enkel felg: ring, fem eiker og nav
   for (let k = 0; k < 14; k++) { const a = (k / 14) * 6.2832, b = a + 0.4488; hub.quad(pkt(0.56, a), pkt(0.68, a), pkt(0.68, b), pkt(0.56, b), 0xc8ccd2); hub.quad([0.124, 0, 0], pkt(0.57, a).with(0, 0.124), pkt(0.57, b).with(0, 0.124), [0.124, 0, 0], 0x34363b); }
@@ -141,9 +145,9 @@ function pynt(T) { // det som gjør modellen til vår bil: horn, ører, kors, bl
 }
 const cp = new THREE.Vector3();
 // Klar til å vises? Begynner å hente modellen hvis den ikke er det.
-export const bilKlar = (type) => modellKlar(type, 0, pynt(TYPES[type])) && (quality().lv < 1 || modellKlar(type, 1, pynt(TYPES[type])));
+export const bilKlar = (type) => [0, 1].map((n) => modellKlar(type, n, pynt(TYPES[type]))).every(Boolean); // begge hentes med en gang
 function modeller(c, ute) { // ute: bilen står utstilt
-  const T = c.T, lett = modell(c.type, 0, pynt(T)); if (!lett) return; const hi = quality().lv > 0, k = Math.tan((G.camera.fov / 2) * 0.01745) / 0.6; cp.set(c.x, c.y, c.z); const d = cp.distanceTo(G.camera.position) * k, vil = hi && (ute || c.film || d < (c.nær ? 30 : 25)), full = hi && (ute || c.film || d < 40) ? modell(c.type, 1, pynt(T)) : null, nær = vil && !!full;
+  const T = c.T, lett = modell(c.type, 0, pynt(T)); if (!lett) return; const hi = quality().lv > 0, k = Math.tan((G.camera.fov / 2) * 0.01745) / 0.6; cp.set(c.x, c.y, c.z); const d = cp.distanceTo(G.camera.position) * k, R = hi ? 25 : 13, vil = c.film || ute || d < (c.nær ? R * 1.2 : R), full = c.film || ute || d < R * 1.6 ? modell(c.type, 1, pynt(T)) : null, nær = vil && !!full;
   if (!c.kar) { for (const q of c.enkel) c.g.remove(q); const ny = (m, s) => { const q = new THREE.Mesh(lett.kropp, m); q.castShadow = s; q.receiveShadow = true; c.g.add(q); return q; }; c.kar = ny(null, true); c.rute = ny(rute(), false); c.rute.visible = false; c.nær = null; c.lk = null; if (c.sir) c.sir.forEach((q) => (q.position.y = høyde(T, -0.1) + 0.12)); if (c.mod) setMod(c, c.mod); }
   if (c.nær !== nær || c.lk !== hi) { c.nær = nær; c.lk = hi; const m = nær ? full : lett; c.kar.geometry = m.kropp; c.kar.material = lakkMat(m.map, c.color, c.mod?.fin, c.mod?.stripe, T.metal); c.rute.visible = nær && !!full.glass; if (c.rute.visible) c.rute.geometry = full.glass; }
 }
@@ -303,10 +307,11 @@ const M = new THREE.Matrix4(), W = new THREE.Matrix4(), S = new THREE.Matrix4(),
 export function renderCars() {
   for (const c of show.length ? [...G.cars, ...show] : G.cars) {
     sync(c); if (c.rail) continue; modeller(c, !!show.length && show.includes(c)); c.g.updateMatrixWorld(); const T = c.T;
+    if (T.r && (show.includes(c) || Math.abs(c.y - groundH(c.x, c.z)) < 0.35)) { W.makeTranslation(0, 0.03, 0); M.multiplyMatrices(c.g.matrixWorld, W); M.multiply(S.makeScale(T.W * 1.4, 1, T.L * 1.14)); under.add(M, white); }
     if (c.nær) { folk(c); const h = T.mål.hjul, F = felg(c.type), w = F[2] * h.r; for (const sx of [-1, 1]) for (const f of [1, 0]) { E.set(c.spin * (T.r / h.r), f ? -c.steer : 0, 0, 'YXZ'); W.makeRotationFromEuler(E); W.setPosition(sx * (Math.min(h.x, T.W / 2 + 0.02) - w), h.r, f ? h.f : h.b); M.multiplyMatrices(c.g.matrixWorld, W); if (sx < 0) M.multiply(snu); M.multiply(S.makeScale(h.r, h.r, h.r)); F[0].add(M, white); F[1].add(M, c.rimC || white); } continue; }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { E.set(c.spin, sz > 0 ? -c.steer : 0, 0, 'YXZ'); W.makeRotationFromEuler(E); const h = c.kar && T.mål.hjul, r = h ? h.r : T.r; W.setPosition(sx * (T.W / 2 - 0.13), r, h ? (sz > 0 ? h.f : h.b) : sz * T.wb); M.multiplyMatrices(c.g.matrixWorld, W); M.multiply(S.makeScale(1, r, r)); wheels.add(M, white); hubs.add(M, c.rimC || white); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { E.set(c.spin, sz > 0 ? -c.steer : 0, 0, 'YXZ'); W.makeRotationFromEuler(E); const h = c.kar && T.mål.hjul, r = h ? h.r : T.r; W.setPosition(sx * (h ? Math.min(h.x, T.W / 2 + 0.02) - 0.14 : T.W / 2 - 0.13), r, h ? (sz > 0 ? h.f : h.b) : sz * T.wb); M.multiplyMatrices(c.g.matrixWorld, W); M.multiply(S.makeScale(1, r, r)); wheels.add(M, white); hubs.add(M, c.rimC || white); }
   }
-  wheels.flush(); hubs.flush(); flushHjul(); sitte.forEach((b) => b.flush()); lysU.value = G.inside ? 0.45 : 0.12 + (G.night || 0) * 2.6;
+  under.flush(); wheels.flush(); hubs.flush(); flushHjul(); sitte.forEach((b) => b.flush()); lysU.value = G.inside ? 0.45 : 0.12 + (G.night || 0) * 2.6;
   lightMat.color.setScalar(0.75 + (G.night || 0) * 2.6);
 }
 export function nearestCar(p, r) { let b = null, bd = r; for (const c of G.cars) { if (c.rail) continue; const s = Math.sin(c.h), k = Math.cos(c.h), dx = p.x - c.x, dz = p.z - c.z, f = Math.max(0, Math.abs(dx * s + dz * k) - c.T.L / 2), l = Math.max(0, Math.abs(dx * k - dz * s) - c.T.W / 2), d = Math.hypot(f, l); if (d < bd && Math.abs(c.y - p.y) < 2) { bd = d; b = c; } } return b; }
