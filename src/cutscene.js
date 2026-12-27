@@ -20,7 +20,7 @@ import { delform } from './utstyr.js';
 const $ = (id) => document.getElementById(id);
 export const NOA = { name: 'Noa', skin: 0xc98d62, hair: 0xe9e4da, beard: 0xe9e4da, shirt: 0x7a5a36, jacket: 0x2d5a4a, pants: 0x4a3a2a, lue: 0x1f3557, wide: 1.12 };
 export const MONSEN = { ...LOOKS.mammon, name: 'Magnus', shades: false };
-export const CAST = { j: ['Jonas', LOOKS.jonas], l: ['Lydia', LOOKS.lydia], b: ['Biskop Bodil', LOOKS.bodil], m: ['Magnus', MONSEN], n: ['Noa', NOA], jl: ['Jonas og Lydia'], radio: ['Radio Nådevik'] };
+export const CAST = { j: ['Jonas', LOOKS.jonas], l: ['Lydia', LOOKS.lydia], b: ['Biskop Bodil', LOOKS.bodil], m: ['Magnus', MONSEN], n: ['Noa', NOA], jl: ['Jonas og Lydia'], radio: ['Radio Nådevik'], k: ['Jesus'] };
 
 // ---------- Rekvisitter av enkle former ----------
 export const part = (g, s, c, x, y, z, sx, sy, sz, o = {}) => { const m = delform(s, c, sx, sy, sz, o.glow === true ? 1.6 : o.glow || 0); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); m.castShadow = !o.glow; m.receiveShadow = !o.glow; g.add(m); return m; };

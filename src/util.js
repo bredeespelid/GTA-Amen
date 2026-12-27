@@ -41,7 +41,7 @@ export const G = {
 };
 
 const KEY = 'gta-gospel-save-v1';
-export const fresh = () => ({ mission: 0, points: 0, kr: 150, bond: 0, talks: {}, moments: {}, seen: {}, books: [], ramps: [], waffles: 20, booms: 1, armor: 0, tank: false, story: 1, blessed: 0, unlocked: false, members: 0, church: {}, organ: {}, side: { waffle: { best: 0, served: 0 }, race: {}, fish: {} }, bible: {}, settings: null });
+export const fresh = () => ({ mission: 0, points: 0, kr: 150, bond: 0, talks: {}, moments: {}, seen: {}, books: [], ramps: [], waffles: 20, booms: 1, armor: 0, tank: false, story: 1, blessed: 0, unlocked: false, members: 0, church: {}, organ: {}, side: { waffle: { best: 0, served: 0 }, race: {}, fish: {}, lys: 0, hellig: false }, bible: {}, settings: null });
 export function loadSave() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch { /* privat modus */ }
@@ -54,6 +54,7 @@ export function loadSave() {
 // Historien kan be om snø en stund. Spillerens eget valg ligger urørt i lagringen og kommer tilbake etterpå.
 const layer = { mission: null, scene: null }; let own = null, forced = null;
 const ownWeather = () => (forced && G.settings.weather === forced ? own : G.settings.weather);
+export const hellig = () => !!G.save?.side?.hellig; // Amen-bazookaen er forvandlet i «Lyset over fjorden», og går aldri tom
 export function forceWeather(who, w) { const o = ownWeather(); if (forced && G.settings.weather !== forced) layer.mission = null; layer[who] = w; own = o; forced = layer.scene || (o === 'auto' ? layer.mission : null); G.settings.weather = forced || o; }
 export function writeSave() {
   G.save.settings = { ...G.settings, weather: ownWeather() };

@@ -20,7 +20,7 @@ for l in L:
 for i,l in enumerate(by): B.setdefault(f'by{i//12}',[]).append(l['id'])
 keep={n+'.mp3' for n in bib}|{'index.json'}
 for n,ids in B.items():
-    X=[open(f'{F}/{i}.mp3','rb').read() for i in ids]; n+='-'+hashlib.sha1(b''.join(X)).hexdigest()[:6]; keep.add(n+'.mp3'); d=0
+    X=[open(f'{F}/{i}.mp3','rb').read() for i in ids]; n=n.replace('å','a').replace('ø','o').replace('æ','ae')+'-'+hashlib.sha1(b''.join(X)).hexdigest()[:6]; keep.add(n+'.mp3'); d=0
     for i,x in zip(ids,X): at[i]=[n,d,len(x)]; d+=len(x)
     open(f'{G}/{n}.mp3','wb').write(b''.join(X))
 order={n:sc[n] for n in J['scenes'] if n in sc}; order.update(sc)
