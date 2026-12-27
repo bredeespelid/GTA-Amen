@@ -1,8 +1,8 @@
 import { G, clamp } from './util.js';
 import { Motor, varmMotor } from './motor.js';
 
-// All lyd og musikk syntetiseres her. Melodiene er falt i det fri.
-let ctx, master, music, fx, noiseBuf, eng, reverb;
+// All lyd og musikk settes sammen her. Melodiene er falt i det fri. Koret er sunget inn på forhånd (musikk/kor-*.mp3).
+let ctx, master, music, fx, noiseBuf, eng, reverb, kirkerom;
 export function initAudio() {
   if (ctx) { ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -11,10 +11,13 @@ export function initAudio() {
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const ir = ctx.createBuffer(2, ctx.sampleRate * 2, ctx.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 3); }
   reverb = ctx.createConvolver(); reverb.buffer = ir; const rg = ctx.createGain(); rg.gain.value = 0.35; reverb.connect(rg).connect(master);
+  // Orgelet står i et stort steinrom: lengre og mørkere etterklang enn resten
+  const kr = ctx.createBuffer(2, ctx.sampleRate * 3.6, ctx.sampleRate); for (let c = 0; c < 2; c++) { const q = kr.getChannelData(c); let lp = 0; for (let i = 0; i < q.length; i++) { const k = i / q.length; lp += (Math.random() * 2 - 1 - lp) * (0.55 - 0.42 * k); q[i] = lp * Math.pow(1 - k, 2.6) * Math.min(1, i / 900); } }
+  kirkerom = ctx.createConvolver(); kirkerom.buffer = kr; const kg = ctx.createGain(); kg.gain.value = 0.5; kirkerom.connect(kg).connect(master);
   const sk = ctx.createBufferSource(); sk.buffer = noiseBuf; sk.loop = true; const sf = ctx.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 850; sf.Q.value = 3; const sg = ctx.createGain(); sg.gain.value = 0; sk.connect(sf).connect(sg).connect(fx); sk.start();
   const wa = ctx.createGain(); wa.gain.value = 0; const wf = ctx.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 900; sk.connect(wf).connect(wa).connect(fx);
   const so = ctx.createOscillator(), si = ctx.createGain(); so.type = 'triangle'; si.gain.value = 0; so.connect(si).connect(fx); so.start();
-  for (const g of ['piano', 'stryk']) need(g); eng = { own: new Motor(ctx, fx, noiseBuf), other: new Motor(ctx, fx, noiseBuf), sg, wa, so, si }; varmMotor(ctx);
+  for (const g of ['orgel', 'stryk', 'piano']) need(g); eng = { own: new Motor(ctx, fx, noiseBuf), other: new Motor(ctx, fx, noiseBuf), sg, wa, so, si }; varmMotor(ctx);
 }
 export const bus = () => (ctx ? { ctx, out: master } : null);
 // Innspilte instrumenter fra VSCO 2 (CC0). Et instrument hentes første gang det trengs, og til da spiller synthen.
@@ -26,7 +29,7 @@ function need(g) {
 function play(g, t, m, dur, vol, o = {}) { // false: ikke hentet ennå
   const S = need(g); if (!S.on) return false; let q = S.L[0]; for (const e of S.L) if (Math.abs(e.m - m) < Math.abs(q.m - m)) q = e;
   const s = ctx.createBufferSource(), a = ctx.createGain(), at = o.a ?? 0.005, r = o.r ?? 0.12; s.buffer = q.b; s.playbackRate.value = 2 ** ((m - q.m) / 12); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vol, t + at); a.gain.setValueAtTime(vol, Math.max(t + at, t + dur)); a.gain.linearRampToValueAtTime(0, Math.max(t + at, t + dur) + r);
-  s.connect(a).connect(o.out || fx); if (o.rev) a.connect(reverb); s.start(t); s.stop(Math.max(t + at, t + dur) + r + 0.05); return true;
+  s.connect(a).connect(o.out || fx); if (o.rev) a.connect(g === 'orgel' ? kirkerom : reverb); s.start(t); s.stop(Math.max(t + at, t + dur) + r + 0.05); return true;
 }
 const freq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function tone(t, m, dur, vol, o = {}) {
@@ -83,6 +86,18 @@ const onsets = (s) => { let b = 0; s.on = s.mel.map(([n, l]) => { const r = [b, 
 const triad = (r, q) => [r, r + (q === 'm' ? 3 : 4), r + 7];
 const drum = (t, k, out) => { if (k === 'k') tone(t, 0, 0.22, 0.6, { f: 130, to: 42, out, pluck: 1 }); if (k === 's') { noise(t, 0.16, 0.34, 1900, { out }); tone(t, 0, 0.08, 0.2, { f: 220, to: 140, out }); } if (k === 'h') noise(t, 0.04, 0.12, 8500, { out, type: 'highpass' }); };
 const organ = (t, m, d, v, out) => { if (play('orgel', t, m, d, v * 5, { a: 0.02, r: 0.22, out, rev: 1 })) return; for (const [k, a] of [[0, 1], [12, 0.6], [19, 0.35], [24, 0.25]]) tone(t, m + k, d, v * a, { out, a: 0.015, r: 0.05 }); };
+// Firstemt orgelsats: melodien øverst, to akkordtoner under og grunntonen i pedalen
+const sats = (t, m, d, r, q, v, o) => { const c = triad(r % 12, q).map((x) => x % 12); organ(t, m, d, v, o); let n = 0; for (let k = m - 3; k > m - 15 && n < 2; k--) if (c.includes(k % 12)) { organ(t, k, d, v * 0.62, o); n++; k--; } };
+const pedal = (t, r, d, v, o) => { organ(t, r, d, v, o); if (r > 41) organ(t, r - 12, d, v * 0.7, o); };
+// ---------- Kor ----------
+// Innspilt korsang med ord. Lengden i sekunder må være kjent på forhånd, så låtlistene vet når neste begynner.
+const KOR = /*KOR*/{}/*KOR*/, opptak = {};
+export function hentKor(id) { if (!ctx || !KOR[id]) return null; const q = (opptak[id] ||= { b: null }); if (!q.p) q.p = fetch(`musikk/kor-${id}.mp3`).then((r) => r.arrayBuffer()).then((x) => ctx.decodeAudioData(x)).then((x) => (q.b = x)).catch(() => {}); return q.b; }
+// Synger fra sekund «inne» i opptaket. Er det ikke hentet ennå, faller koret inn når det er klart. false: bruk orgelet så lenge.
+function synger(t, inne, id, nr, o, v) {
+  if (o.kor?.nr === nr) return true; const b = hentKor(id); if (!b) return false; if (inne > b.duration - 4) return true;
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (inne > 0.5 ? 0.6 : 0.02)); s.connect(g).connect(o); s.start(t, Math.max(0, inne)); o.kor = { nr, s }; return true;
+}
 // hvert steg er et halvt taktslag
 const song = (s, step, fn) => { const n = s.beats * 2, k = step % n, b = k / 2, bar = Math.floor(b / s.bar); fn(b, bar, b % s.bar, s.ch[bar % s.ch.length], s.q[bar % s.q.length], s.on.filter((e) => e[0] >= b && e[0] < b + 0.5)); };
 export const STATIONS = [
@@ -90,9 +105,9 @@ export const STATIONS = [
     const bar = Math.floor(i / 8) % 8, r = [45, 41, 48, 43, 45, 41, 50, 52][bar], q = 'mMMMmMmM'[bar], e = i % 8, c = triad(r + 12, q); if (e % 2 === 0) drum(t, 'k', o); if (e === 2 || e === 6) drum(t, 's', o); drum(t + d / 2, 'h', o);
     tone(t, r - 12, d * 0.8, 0.26, { type: 'sawtooth', lp: 420, out: o }); for (let k = 0; k < 2; k++) tone(t + k * d / 2, [...c, c[0] + 12][(i * 2 + k) % 4] + 12, 0.24, 0.07, { type: 'sawtooth', lp: 2400, pluck: 1, out: o, rev: 1 }); if (e === 0) for (const m of c) tone(t, m, d * 7.6, 0.045, { type: 'sawtooth', lp: 1300, a: 0.25, r: 0.3, out: o, rev: 1 });
     const L = [76, null, null, 74, 72, null, 71, 72, 69, null, null, null, 72, null, 74, null, 79, null, null, 76, 74, null, 72, 74, 71, null, 67, null, null, null, null, null][Math.floor(i / 1) % 32]; if (Math.floor(i / 32) % 2 && L) tone(t, L, d * 1.7, 0.11, { type: 'square', lp: 1900, a: 0.03, out: o, rev: 1 }); } },
-  { name: 'Radio Amazing', sub: 'Gospel hele døgnet', bpm: 84, step(t, i, d, o) { song(GRACE, i, (b, bar, e, r, q, on) => { if (e === 0) { for (const m of triad(r + 12, q)) organ(t, m, d * 5.8, 0.035, o); tone(t, r - 12 + 12, d * 3, 0.24, { type: 'triangle', out: o }); drum(t, 'k', o); } if (e === 1 || e === 2) drum(t, bar % 2 && e === 2 ? 's' : 'h', o); if (e % 1) drum(t, 'h', o); for (const [s, n, l] of on) if (n) choir(t + (s - b) * 2 * d, [n, n - (l > 1 ? 5 : 12)], l * 2 * d * 0.92, 0.13, o); }); } },
+  { name: 'Radio Amazing', sub: 'Korsang hele døgnet', bpm: 80, step(t, i, d, o) { RADIOKOR(t, i, d, o, (n, s, b, bar, e, r, q, on) => orgelsalme(t, d, o, s, b, bar, e, r, q, on, 0.09), (k, key) => amen(t, k, key, d, o)); } },
   { name: 'Halleluja Brass', sub: 'Når de hellige marsjerer', bpm: 176, step(t, i, d, o) { song(SAINTS, i, (b, bar, e, r, q, on) => { if (e % 2 === 0) { tone(t, r + (e ? 7 : 0), d * 1.5, 0.3, { type: 'triangle', out: o }); drum(t, 'k', o); } else if (e % 2 === 1) { drum(t, 's', o); for (const m of triad(r + 24, q)) tone(t, m, 0.12, 0.07, { type: 'sawtooth', lp: 1800, pluck: 1, out: o }); } if (e % 1 === 0) drum(t, 'h', o); for (const [s, n, l] of on) if (n) for (const [k, v] of [[12, 0.13], [7.99, 0]]) if (v) tone(t + (s - b) * 2 * d, n + k, l * 2 * d * 0.85, v, { s: 'trompet', g: 2.8, type: 'sawtooth', lp: 2300, a: 0.03, out: o, rev: 1 }); }); } },
-  { name: 'Bedehuskanalen', sub: 'Glade jul, året rundt', bpm: 92, step(t, i, d, o) { song(GLADE, i, (b, bar, e, r, q, on) => { if (e === 0) { for (const m of triad(r, q)) organ(t, m, d * 5.9, 0.04, o); organ(t, r - 12, d * 5.9, 0.07, o); } if (e % 1 === 0) tone(t, triad(r + 24, q)[e], 0.8, 0.05, { s: 'harpe', g: 3, type: 'triangle', pluck: 1, out: o, rev: 1 }); for (const [s, n, l] of on) if (n) organ(t + (s - b) * 2 * d, n, l * 2 * d * 0.95, 0.1, o); }); } },
+  { name: 'Bedehuskanalen', sub: 'Glade jul, året rundt', bpm: 84, step(t, i, d, o) { BEDEHUS(t, i, d, o, (n, s, b, bar, e, r, q, on) => orgelsalme(t, d, o, s, b, bar, e, r, q, on, 0.1), (k, key) => amen(t, k, key, d, o)); } },
 ];
 // ---------- Musikk utenfor bilen ----------
 // Egne låter som følger stedet og stemningen. Melodiene er laget av små motiver som gjentas.
@@ -105,38 +120,51 @@ const HUNDRE = { beats: 48, bar: 2, key: 43, mel: P('-:3 67:1 67:1 66:1 64:1 62:
 const ODE_A = '64:1 64:1 65:1 67:1 67:1 65:1 64:1 62:1 60:1 60:1 62:1 64:1', FRYD = { beats: 64, bar: 2, key: 43, mel: P(flytt(`${ODE_A} 64:1.5 62:.5 62:2 ${ODE_A} 62:1.5 60:.5 60:2 62:1 62:1 64:1 60:1 62:1 64:.5 65:.5 64:1 60:1 62:1 64:.5 65:.5 64:1 62:1 60:1 62:1 55:2 ${ODE_A} 62:1.5 60:.5 60:2`, 7)), ...CH('G G G D G G D D G G G D G G D G D G D G D Em Am D G G G D G G D G') };
 [NAER, VENN, HUNDRE, FRYD].forEach(onsets); GRACE.key = 43;
 // Spiller salmene etter hverandre. Imellom: åtte taktslag med kirkeklokke og et «amen» i tonearten til neste salme.
-const PUST = 16, rekke = (L) => { const tot = L.reduce((a, s) => a + s.beats * 2 + PUST, 0); return (i, salme, pust) => { let k = i % tot, n = 0; while (k >= L[n].beats * 2 + PUST) k -= L[n].beats * 2 + PUST, n++; const s = L[n]; if (k < PUST) pust(k, s.key); else song(s, k - PUST, (...a) => salme(n, s, ...a)); }; };
+// Et navn i lista betyr at koret synger den salmen fra opptak. Orgelet tar over hvis opptaket mangler.
+const SALME = { bli: BLI, glade: GLADE, grace: GRACE, saints: SAINTS, naer: NAER }; Object.assign(BLI, { key: 41 }); Object.assign(GLADE, { key: 48 }); Object.assign(SAINTS, { key: 48 });
+const PUST = 16, rekke = (liste, bpm, { v = 0.8, pause = PUST } = {}) => {
+  const L = liste.map((q) => (typeof q === 'string' ? { s: SALME[q], id: KOR[q] ? q : null } : { s: q })); for (const q of L) q.n = (q.id ? Math.ceil((KOR[q.id] * bpm) / 30) : q.s.beats * 2) + pause; const tot = L.reduce((a, q) => a + q.n, 0);
+  return (t, i, d, o, salme, pust) => {
+    let k = i % tot, n = 0; while (k >= L[n].n) k -= L[n].n, n++; const q = L[n]; if (k < pause) { if (k === 0) { hentKor(q.id); hentKor(L[(n + 1) % L.length].id); } if (pust) pust(k, q.s.key); return; }
+    k -= pause; if (q.id && synger(t, k * d, q.id, Math.floor(i / tot) * 99 + n, o, v)) return; if (k < q.s.beats * 2) song(q.s, k, (...a) => salme(n, q.s, ...a));
+  };
+};
 const amen = (t, k, key, d, o, v = 1) => { if (k !== 0 && k !== 8) return; const c = k ? [key + 12, key + 16, key + 19] : [key + 12, key + 17, key + 21]; for (const m of c) { tone(t, m, d * 7.4, 0.03 * v, { s: 'stryk', type: 'sawtooth', lp: 800, a: 0.3, r: 0.5, out: o, rev: 1 }); organ(t, m, d * 7.4, 0.014 * v, o); } organ(t, k ? key : key + 5, d * 7.4, 0.03 * v, o); if (!k) for (const [m, a] of [[55, 1], [67, 0.5], [70, 0.35], [74, 0.25]]) tone(t, m + key - 43, 4, 0.07 * a * v, { pluck: 1, rev: 1, out: o }); };
-const BYREKKE = rekke([NAER, GRACE, VENN, HUNDRE, FRYD]), NATTREKKE = rekke([NAER, GRACE, HUNDRE]), HEISREKKE = rekke([VENN, FRYD, NAER]);
+const BYREKKE = rekke([NAER, 'grace', VENN, 'bli', FRYD, 'naer', HUNDRE, 'saints'], 80, { v: 0.62 }), NATTREKKE = rekke([NAER, 'glade', HUNDRE, 'bli'], 58, { v: 0.5 }), HEISREKKE = rekke([VENN, FRYD, NAER], 96), KIRKEREKKE = rekke(['bli', GRACE, 'glade', NAER, 'grace', HUNDRE, 'naer', FRYD], 72, { v: 0.95 }), ANDAKT = rekke([NAER, HUNDRE, GRACE], 66), KORET = rekke(['bli', 'glade'], 76, { v: 1, pause: 0 });
+const RADIOKOR = rekke(['grace', 'saints', 'naer', 'bli'], 80, { v: 1, pause: 8 }), BEDEHUS = rekke(['glade', FRYD, 'bli', VENN], 84, { v: 1, pause: 8 });
+// En hel salme på orgel: sats på melodien, pedal i bassen
+function orgelsalme(t, d, o, s, b, bar, e, r, q, on, v) { if (e === 0) pedal(t, r, d * s.bar * 1.92, v * 0.75, o); for (const [x, m, l] of on) if (m) sats(t + (x - b) * 2 * d, m, l * 2 * d * 0.95, r, q, v, o); }
 const keys = (t, m, d, v, o) => { if (play('piano', t, m, d, v * (m < 58 ? 1.8 : 3.4), { r: 0.35, out: o, rev: 1 })) return; tone(t, m, d, v, { type: 'triangle', pluck: 1, out: o, rev: 1 }); tone(t, m + 12, d * 0.5, v * 0.3, { pluck: 1, out: o }); };
 const rnd = (n) => { const s = Math.sin(n * 91.345) * 47453.545; return s - Math.floor(s); };
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
 const motif = (i, key, seed, dens) => { const bar = Math.floor(i / 8), e = i % 8, n = (bar % 2) * 8 + e + Math.floor(bar / 8) * 31 + (bar % 4 === 3 ? 100 : 0) + seed; if (rnd(n) > dens - (e % 2) * 0.2) return null; return key + PENTA[Math.floor((rnd(n + 7.7) + rnd(n + 3.3)) * 4)]; };
 const chordAt = (list, i, len = 8) => list[Math.floor(i / len) % list.length];
 export const MOODS = {
-  by: { name: 'Søndag i Nådevik', bpm: 84, step(t, i, d, o) { BYREKKE(i, (n, s, b, bar, e, r, q, on) => {
-    const c = triad(r + 12, q), hel = s.bar === 3 ? e === 0 : b % 4 === 0; if (hel) drum(t, 'k', o); noise(t, 0.035, e % 1 ? 0.022 : 0.04, 8500, { out: o, type: 'highpass' }); if (s.bar === 3 ? e === 2 : b % 4 === 2) noise(t, 0.09, 0.07, 2300, { out: o });
-    if (e === 0) { const l = d * s.bar * 1.95; tone(t, r, l, 0.24, { type: 'triangle', out: o }); for (const m of c) { tone(t, m, l, 0.024, { s: 'stryk', type: 'sawtooth', lp: 900, a: 0.25, r: 0.4, out: o, rev: 1 }); organ(t, m, l, 0.011, o); } }
-    if (n !== 3) keys(t, [c[0], c[2], c[1] + 12, c[2], c[0] + 12, c[2]][(e * 2) % 6], 0.9, 0.034, o);
-    for (const [x, m, l] of on) if (m) { const T = t + (x - b) * 2 * d, D = l * 2 * d; if (n === 1 || n === 4) choir(T, [m], D * 0.93, 0.055, o); if (n === 3) { organ(T, m, D * 0.95, 0.045, o); organ(T, m - 12, D * 0.95, 0.02, o); } else keys(T, m, D * 1.15, n === 1 ? 0.06 : 0.125, o); if (n === 2) tone(T, m + 12, D, 0.03, { s: 'harpe', g: 3, type: 'triangle', pluck: 1, out: o, rev: 1 }); }
+  by: { name: 'Søndag i Nådevik', bpm: 80, step(t, i, d, o) { BYREKKE(t, i, d, o, (n, s, b, bar, e, r, q, on) => {
+    orgelsalme(t, d, o, s, b, bar, e, r, q, on, 0.085); const c = triad(r + 12, q); if (e === 0) for (const m of c) tone(t, m, d * s.bar * 1.95, 0.03, { s: 'stryk', type: 'sawtooth', lp: 900, a: 0.25, r: 0.4, out: o, rev: 1 });
+    if (e % 1 === 0) tone(t, [c[0], c[1], c[2], c[1]][e % 4] + 12, 1.6, 0.022, { s: 'harpe', g: 3.4, type: 'triangle', pluck: 1, out: o, rev: 1 }); if (n === 2) for (const [x, m, l] of on) if (m) keys(t + (x - b) * 2 * d, m + 12, l * 2 * d, 0.05, o);
   }, (k, key) => amen(t, k, key, d, o)); } },
-  natt: { name: 'Nattverd', bpm: 58, step(t, i, d, o) { NATTREKKE(i, (n, s, b, bar, e, r, q, on) => {
-    const c = triad(r + 12, q); if (e === 0) { const l = d * s.bar * 1.95; for (const m of c) tone(t, m, l, 0.034, { s: 'stryk', type: 'sawtooth', lp: 650, a: 0.6, r: 0.8, det: 5, out: o, rev: 1 }); tone(t, r, l, 0.11, { a: 0.2, r: 0.5, out: o }); organ(t, r, l, 0.012, o); }
-    if (e % 1 === 0) tone(t, c[(b | 0) % 3] + 12, 2, 0.036, { s: 'harpe', g: 3.6, type: 'triangle', pluck: 1, out: o, rev: 1 }); for (const [x, m, l] of on) if (m) keys(t + (x - b) * 2 * d, m, l * 2 * d * 1.2, 0.085, o);
+  natt: { name: 'Nattverd', bpm: 58, step(t, i, d, o) { NATTREKKE(t, i, d, o, (n, s, b, bar, e, r, q, on) => {
+    const c = triad(r + 12, q); if (e === 0) { const l = d * s.bar * 1.95; for (const m of c) tone(t, m, l, 0.028, { s: 'stryk', type: 'sawtooth', lp: 650, a: 0.6, r: 0.8, det: 5, out: o, rev: 1 }); pedal(t, r, l, 0.018, o); }
+    if (e % 1 === 0) tone(t, c[(b | 0) % 3] + 12, 2, 0.03, { s: 'harpe', g: 3.6, type: 'triangle', pluck: 1, out: o, rev: 1 }); for (const [x, m, l] of on) if (m) sats(t + (x - b) * 2 * d, m, l * 2 * d * 0.96, r, q, 0.05, o);
   }, (k, key) => amen(t, k, key, d, o, 0.7)); } },
-  jakt: { name: 'Vergene kommer', bpm: 138, step(t, i, d, o) {
-    const r = chordAt([33, 33, 36, 31], i, 16), e = i % 8; if (e % 2 === 0) drum(t, 'k', o); if (e === 2 || e === 6) drum(t, 's', o); drum(t + d / 2, 'h', o); for (let k = 0; k < 2; k++) tone(t + k * d / 2, r + [0, 0, 12, 0, 0, 10, 12, 7][(i * 2 + k) % 8], d * 0.42, 0.2, { type: 'sawtooth', lp: 620, out: o });
-    if (e === 0 || e === 3 || e === 6) for (const m of [r + 24, r + 31, r + 36]) tone(t, m, 0.16, 0.05, { s: 'trompet', g: 3.2, type: 'sawtooth', lp: 2200, out: o, rev: 1 }); if (e === 0) organ(t, r + 12, d * 7.6, 0.04, o); if (Math.floor(i / 32) % 2) for (let k = 0; k < 2; k++) organ(t + k * d / 2, r + 36 + [12, 7, 3, 7][(i * 2 + k) % 4], d * 0.4, 0.035, o); } },
-  kirke: { name: 'Orgelandakt', bpm: 72, step(t, i, d, o) { const n = 2 * (GRACE.beats + GLADE.beats), k = i % n, s = k < GRACE.beats * 2 ? GRACE : GLADE; song(s, s === GRACE ? k : k - GRACE.beats * 2, (b, bar, e, r, q, on) => { if (e === 0) for (const m of triad(r + 12, q)) organ(t, m, d * 5.8, 0.022, o); if (e === 0) tone(t, r, d * 5.8, 0.12, { a: 0.08, out: o, rev: 1 }); for (const [x, m, l] of on) if (m) { organ(t + (x - b) * 2 * d, m, l * 2 * d * 0.96, 0.05, o); tone(t + (x - b) * 2 * d, m, l * 2 * d * 0.9, 0.03, { rev: 1, out: o }); } }); } },
-  heis: { name: 'Heis til himmelen', bpm: 112, step(t, i, d, o) { HEISREKKE(i, (n, s, b, bar, e, r, q, on) => {
-    const k = (b * 2) % 8; if (k === 0 || k === 3 || k === 4 || k === 7) tone(t, r + (k === 3 || k === 7 ? 7 : 0), d * 1.2, 0.2, { type: 'triangle', out: o }); if (k === 0 || k === 3 || k === 6) for (const m of triad(r + 12, q)) keys(t, m, 0.45, 0.04, o); noise(t, 0.03, k % 2 ? 0.025 : 0.05, 7500, { out: o, type: 'highpass' });
-    for (const [x, m, l] of on) if (m) organ(t + (x - b) * 2 * d, m, l * 2 * d * 0.8, 0.032, o);
+  // Toccata: løpende sekstendeler på orgel over en tung pedal
+  jakt: { name: 'Toccata for kirkeverger', bpm: 132, step(t, i, d, o) {
+    const r = chordAt([38, 38, 34, 36, 38, 43, 45, 38], i, 16), mi = r === 38 || r === 43, c = triad(r + 24, mi ? 'm' : 'M'), e = i % 8, g = Math.floor(i / 32) % 2; if (e % 4 === 0) drum(t, 'k', o); if (e % 2) noise(t, 0.04, 0.05, 8500, { out: o, type: 'highpass' });
+    if (e === 0) pedal(t, r, d * 7.4, 0.085, o); const N = [...c, c[0] + 12, c[1] + 12, c[2] + 12]; for (let k = 0; k < 2; k++) { const x = (i * 2 + k) % 8; organ(t + (k * d) / 2, N[[5, 3, 4, 2, 3, 1, 2, 0][x]] + (g ? 0 : -12), d * 0.46, 0.05, o); }
+    if (e === 0 || e === 3 || e === 6) for (const m of c) organ(t, m, d * 0.9, 0.04, o); if (e === 0 && g) for (const m of [c[0] + 12, c[2] + 12]) organ(t, m, d * 2.6, 0.045, o); } },
+  kirke: { name: 'Orgel og kor', bpm: 72, step(t, i, d, o) { KIRKEREKKE(t, i, d, o, (n, s, b, bar, e, r, q, on) => orgelsalme(t, d, o, s, b, bar, e, r, q, on, 0.085), (k, key) => amen(t, k, key, d, o)); } },
+  andakt: { name: 'Orgelandakt', bpm: 66, step(t, i, d, o) { ANDAKT(t, i, d, o, (n, s, b, bar, e, r, q, on) => orgelsalme(t, d, o, s, b, bar, e, r, q, on, 0.05), (k, key) => amen(t, k, key, d, o, 0.7)); } },
+  koret: { name: 'Bli til det er lyst (koret)', bpm: 76, step(t, i, d, o) { KORET(t, i, d, o, (n, s, b, bar, e, r, q, on) => orgelsalme(t, d, o, s, b, bar, e, r, q, on, 0.08)); } },
+  heis: { name: 'Heis til himmelen', bpm: 96, step(t, i, d, o) { HEISREKKE(t, i, d, o, (n, s, b, bar, e, r, q, on) => {
+    const k = (b * 2) % 8; if (k === 0 || k === 4) organ(t, r + (k ? 7 : 0), d * 2.4, 0.035, o); if (k === 2 || k === 6) for (const m of triad(r + 12, q)) tone(t, m + 12, 0.8, 0.02, { s: 'harpe', g: 3.4, type: 'triangle', pluck: 1, out: o, rev: 1 });
+    for (const [x, m, l] of on) if (m) sats(t + (x - b) * 2 * d, m, l * 2 * d * 0.85, r, q, 0.05, o);
   }, (k, key) => amen(t, k, key, d, o, 0.8)); } },
   // Temaet «Bli til det er lyst», laget for spillet. Samme melodi i flere drakter i filmscenene.
-  minne: { name: 'Bli til det er lyst (piano)', bpm: 58, step(t, i, d, o) { song(BLI, i, (b, bar, e, r, q, on) => { const c = triad(r + 12, q); if (e === 0) tone(t, r, d * 7, 0.1, { s: 'stryk', g: 1.2, a: 0.1, r: 0.6, out: o, rev: 1 }); if (e % 1 === 0) keys(t, [c[0], c[2], c[1] + 12, c[2]][e], 2, 0.075, o); for (const [s, n, l] of on) if (n) keys(t + (s - b) * 2 * d, n + 12, l * d * 2.6, 0.15, o); }); } },
-  innflyging: { name: 'Bli til det er lyst (snø)', bpm: 66, step(t, i, d, o) { song(BLI, i, (b, bar, e, r, q, on) => { const c = triad(r + 12, q); if (e === 0) { for (const m of [...c, c[0] + 12]) tone(t, m, d * 7.4, 0.04, { s: 'stryk', type: 'sawtooth', lp: 800, a: 0.7, r: 0.8, det: 5, out: o, rev: 1 }); tone(t, r, d * 7, 0.2, { type: 'triangle', a: 0.2, r: 0.5, out: o }); } if (e % 1 === 0) tone(t, c[e % 3] + 36, 1.6, 0.022, { s: 'harpe', g: 4, type: 'triangle', pluck: 1, out: o, rev: 1 }); if (i >= 32) for (const [s, n, l] of on) if (n) { keys(t + (s - b) * 2 * d, n + 12, l * d * 2.4, 0.15, o); tone(t + (s - b) * 2 * d, n, l * d * 1.9, 0.035, { s: 'horn', g: 5, a: 0.12, out: o, rev: 1 }); } }); } },
-  uro: { name: 'Tre torsdager', bpm: 52, step(t, i, d, o) { const r = chordAt([38, 38, 34, 33], i, 8), e = i % 8; if (e === 0) { for (const m of [r, r + 12, r + 15, r + 19]) tone(t, m, d * 7.6, 0.05, { s: 'stryk', type: 'sawtooth', lp: 420, a: 0.9, r: 0.9, det: 6, out: o, rev: 1 }); keys(t, r + 24, 3, 0.12, o); } if (e === 3) keys(t, r + 27, 2.4, 0.06, o); if (e === 6 && i % 16 > 8) keys(t, r + 26, 3, 0.07, o); } },
-  lur: { name: 'Bodil har en plan', bpm: 108, step(t, i, d, o) { const [r, q] = chordAt([[41, 'M'], [41, 'M'], [46, 'M'], [36, 'M'], [38, 'm'], [46, 'M'], [36, 'M'], [41, 'M']], i), e = i % 8, c = triad(r + 12, q); if (e === 0 || e === 4) tone(t, r + (e ? 7 : 0), 0.4, 0.26, { type: 'triangle', pluck: 1, out: o, rev: 1 }); if (e % 2) for (const m of c) tone(t, m + 12, 0.16, 0.035, { type: 'triangle', pluck: 1, out: o, rev: 1 }); const m = motif(i, 77, 23, 0.5); if (m) keys(t, m, 0.5, 0.055, o); } },
+  minne: { name: 'Bli til det er lyst (piano)', bpm: 58, step(t, i, d, o) { song(BLI, i, (b, bar, e, r, q, on) => { const c = triad(r + 12, q); if (e === 0) { tone(t, r, d * 7, 0.1, { s: 'stryk', g: 1.2, a: 0.1, r: 0.6, out: o, rev: 1 }); for (const m of c) organ(t, m, d * 7.4, 0.012, o); } if (e % 1 === 0) keys(t, [c[0], c[2], c[1] + 12, c[2]][e], 2, 0.075, o); for (const [s, n, l] of on) if (n) keys(t + (s - b) * 2 * d, n + 12, l * d * 2.6, 0.15, o); }); } },
+  innflyging: { name: 'Bli til det er lyst (snø)', bpm: 66, step(t, i, d, o) { song(BLI, i, (b, bar, e, r, q, on) => { const c = triad(r + 12, q); if (e === 0) { for (const m of [...c, c[0] + 12]) tone(t, m, d * 7.4, 0.04, { s: 'stryk', type: 'sawtooth', lp: 800, a: 0.7, r: 0.8, det: 5, out: o, rev: 1 }); pedal(t, r, d * 7.4, 0.045, o); for (const m of c) organ(t, m + 12, d * 7.4, 0.014, o); } if (e % 1 === 0) tone(t, c[e % 3] + 36, 1.6, 0.022, { s: 'harpe', g: 4, type: 'triangle', pluck: 1, out: o, rev: 1 }); if (i >= 32) for (const [s, n, l] of on) if (n) { keys(t + (s - b) * 2 * d, n + 12, l * d * 2.4, 0.15, o); tone(t + (s - b) * 2 * d, n, l * d * 1.9, 0.035, { s: 'horn', g: 5, a: 0.12, out: o, rev: 1 }); } }); } },
+  uro: { name: 'Tre torsdager', bpm: 52, step(t, i, d, o) { const r = chordAt([38, 38, 34, 33], i, 8), e = i % 8; if (e === 0) { for (const m of [r, r + 12, r + 15, r + 19]) tone(t, m, d * 7.6, 0.05, { s: 'stryk', type: 'sawtooth', lp: 420, a: 0.9, r: 0.9, det: 6, out: o, rev: 1 }); keys(t, r + 24, 3, 0.12, o); pedal(t, r, d * 7.6, 0.04, o); } if (e === 3) keys(t, r + 27, 2.4, 0.06, o); if (e === 6 && i % 16 > 8) keys(t, r + 26, 3, 0.07, o); } },
+  lur: { name: 'Bodil har en plan', bpm: 108, step(t, i, d, o) { const [r, q] = chordAt([[41, 'M'], [41, 'M'], [46, 'M'], [36, 'M'], [38, 'm'], [46, 'M'], [36, 'M'], [41, 'M']], i), e = i % 8, c = triad(r + 12, q); if (e === 0 || e === 4) tone(t, r + (e ? 7 : 0), 0.4, 0.26, { type: 'triangle', pluck: 1, out: o, rev: 1 }); if (e % 2) for (const m of c) organ(t, m + 12, 0.12, 0.03, o); const m = motif(i, 77, 23, 0.5); if (m) keys(t, m, 0.5, 0.055, o); } },
   trailer: { name: 'Bli til det er lyst (full fart)', bpm: 120, step(t, i, d, o) { song(BLI, i, (b, bar, e, r, q, on) => {
     const c = triad(r + 12, q), h = e % 1 === 0; if (h) drum(t, 'k', o); if (e === 1 || e === 3) { drum(t, 's', o); for (const k of [0, 0.012, 0.027]) noise(t + k, 0.07, 0.2, 1700, { out: o, q: 0.6 }); } drum(t, 'h', o); drum(t + d / 2, 'h', o);
     tone(t, r + (h ? 0 : 12), d * 0.8, 0.3, { type: 'sawtooth', lp: 480, out: o }); for (let k = 0; k < 2; k++) tone(t + (k * d) / 2, [...c, c[0] + 12][(i * 2 + k) % 4] + 12, d * 0.45, 0.05, { s: 'stryk', g: 2.2, type: 'sawtooth', lp: 2000, a: 0.005, r: 0.05, out: o, rev: 1 });
@@ -148,7 +176,7 @@ export const MOODS = {
 };
 function mood() {
   if (!['play', 'pause', 'shop'].includes(G.mode) || G.over && !G.cut) return null; if (G.cut) return G.cut.music; if (G.car) return null; if (G.finale) return 'kirke';
-  if (G.inside) return G.inside.music || 'heis';
+  if (G.inside) return G.inside.key === 'bibel' ? 'andakt' : G.inside.music || 'heis';
   return G.sin >= 1 ? 'jakt' : G.hour < 6 || G.hour > 21.5 ? 'natt' : 'by';
 }
 export const nowPlaying = () => (cur ? cur.name : null);
@@ -171,7 +199,7 @@ export function duet(id = 'grace', church = false) {
 export function holdAudio(on) { if (ctx) on ? ctx.suspend() : ctx.resume(); }
 let st = -1, cur = null, stepI = 0, next = 0, gain;
 function track(T, vol) { // bytter låt med en myk overgang
-  if (cur === T) return; cur = T; if (!ctx) return; if (gain) { const g = gain; g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => g.disconnect(), 1400); gain = null; }
+  if (cur === T) return; cur = T; if (!ctx) return; if (gain) { const g = gain; g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => { g.kor?.s.stop(); g.disconnect(); }, 1400); gain = null; }
   if (!T) return; gain = ctx.createGain(); gain.gain.value = 0; gain.gain.setTargetAtTime(vol, ctx.currentTime, G.cut ? 0.08 : 0.25); gain.connect(music); stepI = 0; next = ctx.currentTime + (G.cut ? 0.03 : 0.1);
 }
 export function setStation(i) { st = i; if (i >= 0) track(STATIONS[i], 0.55); else track(null); }
@@ -185,7 +213,7 @@ function passing(own, m) {
 }
 export function updateAudio() {
   if (!ctx) return; const t = ctx.currentTime, s = G.settings, quiet = G.mode === 'pause' ? 0.25 : 1;
-  master.gain.setTargetAtTime(s.volume * quiet, t, 0.05); music.gain.setTargetAtTime(s.music * (G.duet ? 0.1 : G.voice ? 0.4 : G.talking && !G.cut ? 0.45 : 1), t, 0.15); if (st < 0) { const m = mood(); track(m ? MOODS[m] : null, m === 'kirke' ? 0.75 : 0.6); }
+  master.gain.setTargetAtTime(s.volume * quiet, t, 0.05); music.gain.setTargetAtTime(s.music * (G.duet ? 0.1 : G.voice ? 0.4 : G.talking && !G.cut ? 0.45 : 1), t, 0.15); if (st < 0) { const m = mood(); track(m ? MOODS[m] : null, m === 'kirke' || m === 'koret' ? 0.8 : 0.6); }
   if (cur && gain && ctx.state === 'running') { const S = cur, d = 30 / S.bpm; if (next < t - 0.5) next = t + 0.05; while (next < t + 0.35) { S.step(next, stepI++, d, gain); next += d; } }
   const c = G.mode === 'play' ? G.car : null, set = (p, v, k = 0.06) => p.setTargetAtTime(v, t, k);
   if ((tur = !tur) || (c && c !== eng.own.car)) eng.own.update(c, c ? 1 : 0); else passing(G.mode === 'play' && !G.cut && !G.inside ? c : false, eng.other); // annethvert bilde hver. Lyden glir mellom verdiene uansett
