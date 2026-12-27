@@ -179,7 +179,7 @@ function near(dt) { // om det er naturlig å vise knapper nå
   if (car && p.car !== car) return; if (!car && (o.state === 'fall' || o.state === 'up' || p.state === 'fall' || p.car)) { C.menu = null; return; } const taken = hasPrompt(); if (taken) { C.menu = null; hit = null; }
   if (hit) { const q = car ? at(car, 0.8) : at(p, 1), w = Math.max(46, innerHeight * 0.09); if (q && hyp(q[0] - hit[0], (q[1] - hit[1]) * 0.55) < w * (car ? 1.7 : 1) && d < 6) { C.menu ? (C.menu = null) : open('tap'); } hit = null; }
   if (taken) return; const reachable = car || d < 4.6; if (tap('use') && reachable) { C.menu ? (C.menu = null) : open('key'); }
-  const f = G.focus, busy = !car && doors.some((q) => dist(q, f) < 3.6) && !G.inside || SIDE.some((q) => dist(q, f) < q.r + 2) || G.markers.some((q) => dist(q, f) < (q.r || 2) + 2.5);
+  const f = G.focus, busy = !car && doors.some((q) => dist(q, f) < 3.6) && !G.inside || SIDE.some((q) => dist(q, f) < q.r + 2 && (!q.når || q.når())) || G.markers.some((q) => dist(q, f) < (q.r || 2) + 2.5);
   if (!C.menu && !C.faced && !busy) { if (car) { if (C.stand > 1.6 && !C.auto) { open('stopp'); C.faced = true; } } else { const a = Math.atan2(p.x - o.x, p.z - o.z) - o.h; if (C.stand > 0.5 && d < 2.6 && Math.cos(a) > 0.74 && Math.abs(p.y - o.y) < 1) { open('møte'); C.faced = true; } } }
   // Stedene der det er fint å stoppe
   const m = !car && d < 7 ? atMoment() : null; if (m !== C.moment) { C.moment = m; C.momentT = 0; } if (m && !G.save.moments[m.id] && !C.menu && C.momentT < 9 && C.wait === null) { if (V < 2) C.momentT += dt; choose([{ label: m.ask, sub: `med ${p.name}`, fn: () => begin(moment(m)) }]); return; }

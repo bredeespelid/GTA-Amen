@@ -3,7 +3,7 @@ import { KIND, REF, smell } from './motorlyd.js';
 import { harTråd, smellBak } from './traad.js';
 // Motorlyd: hver tenning er et eget smell i en kort sløyfe, med rytmen til den motoren bilen har.
 // Sløyfa spilles raskere når turtallet stiger, og går så gjennom eksosanlegget (faste resonanser og metning).
-const OF = { apostel: 'v8', noah: 'diesel', seraf: 'v10', valfart: 'rekke5', frelsevogn: 'bokser', bobla: 'bokser', buss: 'diesel', lam: 'v10', kalv: 'v12', verge: 'v6' };
+const OF = { apostel: 'v8', noah: 'diesel', seraf: 'v10', valfart: 'rekke5', frelsevogn: 'bokser', bobla: 'bokser', pave: 'v8', buss: 'diesel', lam: 'v10', kalv: 'v12', verge: 'v6' };
 const TOP = { 4: [0.26, 0.48, 0.74, 1.06], 5: [0.21, 0.37, 0.56, 0.78, 1.06], 6: [0.18, 0.31, 0.46, 0.63, 0.82, 1.06] };
 const bufs = new Map();
 function lagre(ctx, key, d) { const b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.getChannelData(0).set(d); bufs.set(key, b); return b; }

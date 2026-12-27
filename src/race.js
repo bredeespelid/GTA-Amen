@@ -65,26 +65,31 @@ export function initRace() {
   G.scene.add(g.mesh(tingmat())); const m = new THREE.MeshBasicMaterial({ map: signTex('NÅDEVIK GRAND PRIX', '', '#17616b', '#ffffff', 2048, 186) }); for (const s of [0, 1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(14.6, 1.3), m); q.position.set(SX, 6.85, LINE - 2 + (s ? -0.1 : 0.1)); q.rotation.y = s * Math.PI; G.scene.add(q); }
   race.spot = addSpot({ x: SX + 5.5, z: 180, r: 5, up: 3.6, drive: true, icon: '🏁', color: '#17818f', name: 'Billøp', title: 'Nådevik Grand Prix', menu: () => COURSES.map((c) => ({ label: c.name, sub: saved(c) ? `${saved(c).place}. plass, ${clock(saved(c).t)}` : `${c.pay[0]} kr`, fn: () => open(c) })) });
 }
-const saved = (c) => G.save.side.race[c.id], clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`;
+const saved = (c) => G.save.side.race[c.id]; export const clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`;
 const prize = (c, place) => { const o = saved(c), p = c.pay[place - 1] || 0; return !o || place < o.place ? p : Math.round(p / 2); };
 function open(c) {
   const o = saved(c); path(c); const car = G.car ? `Du kjører ${G.car.T.name}.` : 'Uten bil låner du en Testament S.';
   offer({ name: c.name, sub: c.sub, desc: `${(c.len / 1000).toFixed(1).replace('.', ',')} km mot ${c.foes.map((f) => f[0]).join(', ').replace(/, ([^,]*)$/, ' og $1')}. Kjør gjennom de turkise portene i rekkefølge. ${car}`, reward: `Premie: ${c.pay.join(' / ')} kr. Halv premie når du ikke forbedrer plasseringen.${o ? ` Din rekord: ${clock(o.t)}, ${o.place}. plass` : ''}`, yes: () => start(c) });
 }
-function start(c) {
+// Et løp som kan kjøres som sideaktivitet eller som en del av et oppdrag (se pave.js). rydd() skal alltid kalles etterpå.
+export function nyttLop(c) {
   const me = (R = { c, P: path(c), t: 0, go: false, foes: [], done: [], gate: 0, i: 0, car: null, lent: false, out: 0, marks: [], place: 0 });
-  runSide('Billøp', play(), {
-    stop() { G.raceOn = false; me.foes.forEach(removeCar); if (me.car && !me.car.gone && me.lent) { me.car.keep = null; if (me.car.driver !== 'player') me.car.left = 60; } R = null; },
+  return { me, gen: play(), rydd() { G.raceOn = false; G.hold = null; me.marks.forEach(unmark); me.foes.forEach((q) => removeCar(q)); if (me.car && !me.car.gone && me.lent) { me.car.keep = null; if (me.car.driver !== 'player') me.car.left = 60; } document.body.classList.remove('racing'); $('race').hidden = true; if (R === me) R = null; } };
+}
+function start(c) {
+  const { me, gen, rydd } = nyttLop(c);
+  runSide('Billøp', gen, {
+    stop: rydd,
     done() { result(me); }, fail(why) { toast('Løpet er avbrutt', why === 'Avbrutt' ? 'Du parkerte pent og gikk av banen' : why, 3000); },
   });
 }
 const SLOTS = [[-2.7, 194.5], [2.7, 197], [-2.7, 202], [2.7, 204.5]];
 function* play() {
   const c = R.c, P = R.P; G.raceOn = true; document.body.classList.add('racing'); fade();
-  let car = G.car; if (!car) { car = makeCar('testament', SX + 2.7, 204.5, Math.PI, { color: 0xf2f4f6, keep: { x: SX + 2.7, z: 204.5 } }); R.lent = true; G.player.x = car.x; G.player.z = car.z; enterCar(car); } R.car = car;
+  let car = G.car; if (!car) { car = makeCar(c.lan || 'testament', SX + 2.7, 204.5, Math.PI, { color: 0xf2f4f6, keep: { x: SX + 2.7, z: 204.5 } }); R.lent = true; G.player.x = car.x; G.player.z = car.z; enterCar(car); } R.car = car;
   for (const o of [...G.cars]) if (o !== car && !o.keep && (Math.hypot(o.x - SX, o.z - LINE) < 45 || o.driver === 'npc')) removeCar(o);
-  c.foes.forEach(([name, type, color], i) => { const [dx, z] = SLOTS[i], q = makeCar(type, SX + dx, z, Math.PI, { color, driver: 'racer', locked: true, keep: { x: SX + dx, z }, brain, boost: { valfart: 1.35, frelsevogn: 1.5, bobla: 1.45 }[type] || 1 }); q.name = name; q.race = { P, i: 0, off: dx > 0 ? 2.4 : -1.2, lat: dx, v: c.v - i * 1.4, cs: c.cs - i * 0.45, stuck: 0, rev: 0, best: 0, idle: 0, resets: 0, done: 0, stop: c.len + 18 + i * 7 }; R.foes.push(q); });
-  Object.assign(car, { x: SX + SLOTS[3][0], z: SLOTS[3][1], y: 0, h: Math.PI, vx: 0, vz: 0, vy: 0, yaw: 0, f: 0, hp: 100, told: false }); G.cam.yaw = Math.PI; G.cam.pitch = 0.16; $('race').hidden = false; objective(''); const lock = () => { car.vx = car.vz = 0; car.thr = car.brk = 0; car.hand = true; }; G.hold = lock; next();
+  c.foes.forEach(([name, type, color, mer], i) => { const [dx, z] = SLOTS[i], q = makeCar(type, SX + dx, z, Math.PI, { color, driver: 'racer', locked: true, keep: { x: SX + dx, z }, brain, boost: { valfart: 1.35, frelsevogn: 1.5, bobla: 1.45 }[type] || 1, ...mer }); q.name = name; q.race = { P, i: 0, off: dx > 0 ? 2.4 : -1.2, lat: dx, v: c.v - i * 1.4, cs: c.cs - i * 0.45, stuck: 0, rev: 0, best: 0, idle: 0, resets: 0, done: 0, stop: c.len + 18 + i * 7 }; R.foes.push(q); });
+  Object.assign(car, { x: SX + SLOTS[c.foes.length][0], z: SLOTS[c.foes.length][1], y: 0, h: Math.PI, vx: 0, vz: 0, vy: 0, yaw: 0, f: 0, hp: 100, told: false }); G.cam.yaw = Math.PI; G.cam.pitch = 0.16; $('race').hidden = false; objective(''); const lock = () => { car.vx = car.vz = 0; car.thr = car.brk = 0; car.hand = true; }; G.hold = lock; next();
   for (let n = 3; n > 0; n--) { big(String(n), ['', 'La oss be …', 'Klar …', 'Fest beltet'][n], 'pass'); sfx('honk'); let w = 0.95; while ((w -= G.dt) > 0) { hud(); yield; } }
   G.hold = null; R.go = true; big('KJØR!', '', 'pass'); sfx('bell'); G.bigT = 0.9;
   while (R.gate < c.gates.length) {
