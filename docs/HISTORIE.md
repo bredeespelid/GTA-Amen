@@ -5,6 +5,8 @@ Dette er fasiten. All dialog, alle scener og all småprat skal stemme med den.
 ## I én setning
 Tre venner som en gang var bandet **Treenigheten**, gikk hver sin vei. Nå har den ene fram til julaften på å rive kirken der de møttes, og de to andre må redde kirken, og ham.
 
+> Endringene fra 27. desember (lista, innsamlingen, telefonene fra Oslo og to nye sideoppdrag) står i [MANUS-NY.md](MANUS-NY.md). Der de to er uenige, gjelder den.
+
 ## Hovedpersonene
 - **Jonas (31)** sang i bandet. Dro til Oslo for sju år siden for å bli stjerne, og sluttet å ringe. Kommer hjem 1. desember med én bag, en gitar uten strenger og ingen plan. Vitser når noe er vanskelig. *Vil:* bli tilgitt. *Må lære:* å bli værende.
 - **Lydia (30)** skrev låtene. Ble igjen, dirigerer koret, kjører best av alle og har holdt kirken i gang mens andre dro. Tørr, rask og varm under overflata. *Vil:* slippe å bære alt alene. *Må lære:* å be om hjelp.
