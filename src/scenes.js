@@ -9,6 +9,7 @@ import { figurKlar } from './avatar.js';
 import { groundH } from './world.js';
 import { U, puff, signTex } from './gfx.js';
 import { sfx } from './audio.js';
+import { sceneReady } from './voice.js';
 import { part, sign } from './cutscene.js';
 import { rooms } from './interior.js';
 import { ting3d } from './roomkit.js';
@@ -97,7 +98,7 @@ export const SCENES = {
     S.cast('l', -124.45, 68.5, 0, { y: 0.52, pose: 'sit', feel: 'alvor', look: { ...LOOKS.lydia, scarf: 0xf2c230 } });
     // 1: Fra nordlyset, lavt over fjorden, inn mellom husene og opp langs spiret
     sfx('dypt'); S.fade(0, 1.6); S.fly([[52, 7, 690], [30, 2.6, 560], [12, 1.6, 440], [3, 5, 330], [0, 9, 230], [-1, 8, 130], [-10, 10, 62], [-32, 19, 34], [-54, 42, 18], [-72, 58, -4]], [[-190, 210, 250], [-60, 70, 220], [0, 24, 180], [0, 12, 120], [0, 9, 60], [-14, 9, 20], [-36, 13, -18], [-36, 24, -20], [-36, 46, -36], [-36, 58, -44]], 19, { fov: 62, roll: (k) => Math.sin(k * 9.5) * 0.07 * Math.sin(k * PI) });
-    yield* S.hold(3); S.card('1. desember', 'Nådevik, tjue på tolv om natta'); yield* S.hold(2.6); S.card();
+    yield* S.hold(3); S.card('1. desember', 'Nådevik, tjue på tolv om natta'); yield* S.hold(2.6); S.card(); yield* S.until(() => sceneReady('opening'), 5);
     yield* S.say('radio', 'God kveld, eller god natt. Det snør i Nådevik, og det har det tenkt å fortsette med.'); yield* S.until(() => S.ct > 12.6, 6);
     yield* S.say('radio', 'Allmennkirken er solgt. Den skal rives på julaften, klokka fem.'); sfx('bell', null, 0.8);
     // Kjøperen, høyt over byen. Ansiktet får vi ikke se.
