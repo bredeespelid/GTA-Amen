@@ -109,6 +109,9 @@ const PUST = 16, rekke = (L) => { const tot = L.reduce((a, s) => a + s.beats * 2
 const amen = (t, k, key, d, o, v = 1) => { if (k !== 0 && k !== 8) return; const c = k ? [key + 12, key + 16, key + 19] : [key + 12, key + 17, key + 21]; for (const m of c) { tone(t, m, d * 7.4, 0.03 * v, { s: 'stryk', type: 'sawtooth', lp: 800, a: 0.3, r: 0.5, out: o, rev: 1 }); organ(t, m, d * 7.4, 0.014 * v, o); } organ(t, k ? key : key + 5, d * 7.4, 0.03 * v, o); if (!k) for (const [m, a] of [[55, 1], [67, 0.5], [70, 0.35], [74, 0.25]]) tone(t, m + key - 43, 4, 0.07 * a * v, { pluck: 1, rev: 1, out: o }); };
 const BYREKKE = rekke([NAER, GRACE, VENN, HUNDRE, FRYD]), NATTREKKE = rekke([NAER, GRACE, HUNDRE]), HEISREKKE = rekke([VENN, FRYD, NAER]);
 const keys = (t, m, d, v, o) => { if (play('piano', t, m, d, v * (m < 58 ? 1.8 : 3.4), { r: 0.35, out: o, rev: 1 })) return; tone(t, m, d, v, { type: 'triangle', pluck: 1, out: o, rev: 1 }); tone(t, m + 12, d * 0.5, v * 0.3, { pluck: 1, out: o }); };
+const rnd = (n) => { const s = Math.sin(n * 91.345) * 47453.545; return s - Math.floor(s); };
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
+const motif = (i, key, seed, dens) => { const bar = Math.floor(i / 8), e = i % 8, n = (bar % 2) * 8 + e + Math.floor(bar / 8) * 31 + (bar % 4 === 3 ? 100 : 0) + seed; if (rnd(n) > dens - (e % 2) * 0.2) return null; return key + PENTA[Math.floor((rnd(n + 7.7) + rnd(n + 3.3)) * 4)]; };
 const chordAt = (list, i, len = 8) => list[Math.floor(i / len) % list.length];
 export const MOODS = {
   by: { name: 'Søndag i Nådevik', bpm: 84, step(t, i, d, o) { BYREKKE(i, (n, s, b, bar, e, r, q, on) => {
