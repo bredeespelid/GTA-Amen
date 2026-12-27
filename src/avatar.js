@@ -92,29 +92,9 @@ const FS = /* glsl */ `varying vec3 vR; varying vec2 vU; flat varying vec3 vD; v
   float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); vec4 h=fract(sin(vec4(dot(i,vec2(12.99,78.23)),dot(i+vec2(1.,0.),vec2(12.99,78.23)),dot(i+vec2(0.,1.),vec2(12.99,78.23)),dot(i+1.,vec2(12.99,78.23))))*43758.5); return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y); }
   // Ansiktsmalen er lik for alle: nese, kinn og ører ligger på faste steder i teksturen.
   void hudNaer(inout vec3 c){ vec2 f=vec2(abs(vU.x-.5),1.-vU.y);
-    float nese=exp(-dot((f-vec2(0.,.338))/vec2(.030,.022),(f-vec2(0.,.338))/vec2(.030,.022))), kinn=exp(-dot((f-vec2(.105,.345))/vec2(.045,.040),(f-vec2(.105,.345))/vec2(.045,.040))), ore=exp(-dot((f-vec2(.248,.35))/vec2(.03,.06),(f-vec2(.248,.35))/vec2(.03,.06))), lokk=exp(-dot((f-vec2(.072,.283))/vec2(.034,.012),(f-vec2(.072,.283))/vec2(.034,.012)));
-    float fl=vn(vU*90.)*.6+vn(vU*210.)*.4; c*=mix(vec3(1.),vec3(1.10,.86,.84),clamp(nese*.55+kinn*.6+ore*.8,0.,1.)*(.7+.6*fl)); c*=.955+.09*fl; c=mix(c,dot(c,vec3(.3,.6,.1))*vec3(1.55,.86,.60),.6*lokk); c*=1.-.08*lokk;
+float nese=exp(-dot((f-vec2(0.,.338))/vec2(.030,.022),(f-vec2(0.,.338))/vec2(.030,.022)));
     float fw=max(length(dFdx(vU)),length(dFdy(vU))), k=smoothstep(.0016,.0004,fw); vec2 q=vU*950.; float e=.35, a=vn(q); aNm.xy+=vec2(a-vn(q+vec2(e,0.)),a-vn(q+vec2(0.,e)))*.55*k; aRgh=clamp(aRgh-.05-.10*nese+(a-.5)*.16*k,.3,.8); }
-  vec3 haarF(){ return mix(uHaar/dot(uHaar,vec3(.3,.6,.1)),vec3(1.),.22); }
-  // Gult skjær fra det lyse håret i teksturen dempes mot hud eller hår.
-  void gult(inout vec3 c, float hud){ vec2 f=vec2(abs(vU.x-.5),1.-vU.y); float y=smoothstep(.52,.34,c.b/max(c.g,.01)); vec3 L=vec3(.3,.6,.1); float m=smoothstep(.115,.150,f.x); if(hud>.5) c=mix(c,dot(c,L)*mix(vec3(1.52,.80,.55),haarF(),m),y*mix(.8,.6,m)*(1.-smoothstep(.36,.40,f.y))); else c=mix(c,min(dot(c,L),.32)*haarF(),y*.65); }
-  // Jonas: hår og hud går over i hverandre etter en linje i teksturen, ikke etter trekantene i nettet.
-  const vec2 HF[9]=vec2[9](${FESTE.map((q) => `vec2(${q.map((x) => x.toFixed(4))})`)});
-  float feste(vec2 f){ float m=9., s=1.; for(int i=0;i<8;i++){ vec2 a=HF[i], b=HF[i+1]-a, q=f-a; float d=length(q-b*clamp(dot(q,b)/dot(b,b),0.,1.)); if(d<m){ m=d; s=b.x*q.y-b.y*q.x<0.?1.:-1.; } } return m*s; }
-  float jonas(inout vec3 c, float P){ vec2 f=vec2(abs(vU.x-.5),1.-vU.y); vec3 L=vec3(.3,.6,.1); float d=feste(f), l=dot(c,L), gul=smoothstep(.55,.34,c.b/max(c.g,.01));
-    float n=vn(vec2(f.x*420.-f.y*160.,f.y*150.+f.x*90.)), n2=vn(vU*330.);
-    float bak=smoothstep(.215,.245,f.x)*smoothstep(.27,.30,f.y), h=mix(smoothstep(-.007,.012,d+(n-.5)*.018+(n2-.5)*.008)*(1.-smoothstep(.315,.345,f.y+(n-.5)*.02)),P>3.5?1.:gul,bak);
-    // Det flate, gule feltet innenfor linjen får strå og samme farge som håret.
-    float flat_=(1.-smoothstep(.030,.075,d))*(1.-bak); vec3 hc=mix(c,min(l,.32-.15*flat_)*haarF(),max(gul*.65,flat_*.95)); hc*=mix(1.,.30+.75*n+.35*n2,flat_);
-    float bryn=(1.-smoothstep(.13,.15,f.x))*(1.-smoothstep(.325,.35,f.y)), sideskjegg=smoothstep(.29,.33,f.y)*smoothstep(.155,.175,f.x)*(1.-smoothstep(.37,.42,f.y))*(1.-bak);
-    vec3 hu=c*uHud; hu=mix(hu,l*vec3(1.62,.80,.52),max(gul*.8*bryn,.75*smoothstep(-.035,-.012,d)*(1.-smoothstep(.31,.36,f.y))*(1.-bak))); hu=mix(hu,min(l,.26)*(.55+.7*n)*haarF(),gul*.75*sideskjegg); 
-    // Huden like utenfor hårfestet får tynne røtter i hårets farge. Brynene får også litt av den.
-    float rot=smoothstep(-.026,.002,d+(n-.5)*.020)*(1.-smoothstep(.30,.34,f.y))*(1.-bak); hu=mix(hu,min(l,.34)*(.55+.55*n)*haarF(),rot*.85);
-    vec2 bv=(f-vec2(.072,.250))/vec2(.062,.022); hu=mix(hu,l*haarF(),.55*exp(-dot(bv,bv)*dot(bv,bv))*smoothstep(.36,.16,l));
-    // Skjegget: litt dypere og rødere, så det hører sammen med håret.
-    float sk=gul*smoothstep(.35,.39,f.y)*(1.-smoothstep(.54,.58,f.y))*(1.-smoothstep(.20,.215,f.x)); hu=mix(hu,l*haarF(),sk*.4);
-    c=mix(hu,hc,h); return max(max(h,rot*.9),sk*.75); }
-  void oyeNaer(inout vec3 c){ vec2 d=vec2(vU.x-.262,1.-vU.y-.930); float r=length(d); aEye=1.; float iris=smoothstep(.0205,.0185,r); vec3 m=vec3(dot(c,vec3(.3,.6,.1))); c=mix(c*vec3(1.02,.98,.96),mix(m,c,1.35)*1.55,iris*smoothstep(.005,.008,r)); c*=1.-.55*smoothstep(.0165,.0200,r)*smoothstep(.0245,.0205,r); c*=mix(1.,.62,smoothstep(.022,.045,r)); aRgh=.07; }
+  void oyeNaer(inout vec3 c){ vec2 d=vec2(vU.x-.262,1.-vU.y-.930); float r=length(d); aEye=1.; float iris=smoothstep(.0205,.0185,r); vec3 m=vec3(dot(c,vec3(.3,.6,.1))); c=mix(c*vec3(1.02,.98,.96),mix(m,c,1.35)*1.55,iris*smoothstep(.005,.008,r)); c*=1.-.55*smoothstep(.0165,.0200,r)*smoothstep(.0245,.0205,r); c*=mix(1.,.62,smoothstep(.022,.045,r)); aRgh=.2; }
   float hs1(vec2 p){ return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5); }
   // Norsk bærestykke: ringer med mønster rundt halsen, og lus nedover.
   vec4 strikk(vec3 p){ vec3 q=p-vec3(0.,uStrikk>1.5?1.445:1.515,uStrikk>1.5?-.055:-.012); float r=length(q*vec3(1.,.86,1.)), an=atan(q.x,q.z), n=120., c=an/6.2832*n, m=0.; vec3 k=uB1;
@@ -130,13 +110,12 @@ const MAP = `{ vec2 dx=dFdx(vU), dy=dFdy(vU); float P=vD.x; vec3 c; float al=1.;
       #ifndef MYKT
       if(uDet.z>.5){ if(h.g<.74) discard; al=1.; } // bare den tette kjernen; kantene tegnes i det myke laget
       #endif
-      if(uDet.x>.5){ float k=clamp(max(h.r,.30*(1.-al)+.12)*1.9,0.,1.6); c=mix(uHaar,vec3(dot(uHaar,vec3(.3,.6,.1))),.14)*mix(.30,1.45,k*k*(1.6-.6*min(k,1.))*.8); } }
+      if(uDet.x>.5) c=uHaar*(1.+vec3(.05,0.,-.05)*uDet.y)*h.r*2.7; }
     else if(P>5.5){ c=mix(uHaar,vec3(dot(uHaar,vec3(.3,.6,.1))),.1)*vD.y*1.15; al=vA*smoothstep(8.,2.2,length(vViewPosition)); aHair=1.; aRgh=.6; aRim=.2; }
     else if(P>4.5){ c=vec3(.03,.025,.03); aRgh=.25; }
-    else { c=textureGrad(uHa,vU,dx,dy).rgb; vec3 n=textureGrad(uHn2,vU,dx,dy).rgb; aNm=vec3(n.rg*2.-1.,1.); aRgh=mix(.72,.36,n.b); if(uDet.y>.5&&(P<.5||P>2.5)&&vU.y>.40){ float h=jonas(c,P); vec3 hc=c; float r0=aRgh; if(uDet.x>1.5) hudNaer(c); c=mix(c,hc,h); aRgh=mix(aRgh,.6,h); aNm.xy=mix(aNm.xy,vec2(n.rg*2.-1.),h); aSkin=1.-h; aHair=h; aRim=mix(.8,.3,h); }
-      else if(P<.5||P>2.5&&P<3.5){ aSkin=1.; float h=0.; vec3 hc=c; c*=uHud;
-        if(uDet.x>.5){ if(uDet.y<.5) h=(1.-smoothstep(.05,.10,dot(c,vec3(.3,.6,.1))))*(1.-smoothstep(3.,4.,c.r/max(c.g,.001)))*step(.135,abs(vU.x-.5)); // Lydia: hår som er malt på trekanter med hud
-          else gult(c,1.); if(uDet.x>1.5) hudNaer(c); c=mix(c,hc,h); aSkin=1.-h; aHair=h; aRim=mix(.8,.35,h); aRgh=mix(aRgh,.6,h); } } else if(P>3.5){ aHair=1.; aRgh=.6; aRim=.35; if(uDet.x>.5) gult(c,0.); } else { aRgh=.12; aNm=vec3(0.,0.,1.); c*=.9; if(uDet.x>.5) oyeNaer(c); } } }
+    else { c=textureGrad(uHa,vU,dx,dy).rgb; vec3 n=textureGrad(uHn2,vU,dx,dy).rgb; aNm=vec3(n.rg*2.-1.,1.); aRgh=mix(.72,.36,n.b); if(uDet.x>.5&&(P<.5||P>2.5)){ // hud eller hår avgjøres av bildet, ikke av nettet
+        float l=dot(c,vec3(.3,.6,.1)), h=uDet.y>.5?smoothstep(.27,.17,l)*smoothstep(.62,.48,c.g/max(c.r,.01)):smoothstep(.13,.06,l); h*=max(step(3.5,P),smoothstep(.105,.135,abs(vU.x-.5)))*(1.-smoothstep(.45,.48,1.-vU.y)*(1.-smoothstep(.30,.36,abs(vU.x-.5)))); c*=mix(uHud,vec3(1.),h); vec3 n0=aNm; float r0=aRgh; if(uDet.x>1.5) hudNaer(c); aNm=mix(aNm,n0,h); aRgh=mix(aRgh,.6,h); aSkin=1.-h; aHair=h; aRim=mix(.8,.35,h); }
+      else if(P<.5||P>2.5&&P<3.5){ aSkin=1.; c*=uHud; } else if(P>3.5){ aHair=1.; aRgh=.6; aRim=.35; } else { aRgh=.12; aNm=vec3(0.,0.,1.); c*=.9; if(uDet.x>.5) oyeNaer(c); } } }
   else if(P<15.5){ c=textureGrad(uKa,vU,dx,dy).rgb; vec3 n=textureGrad(uKn,vU,dx,dy).rgb, m=textureGrad(uKm,vU,dx,dy).rgb; aNm=vec3(n.rg*2.-1.,1.); float sk=min(m.r,m.b), l=dot(c,vec3(.25,.65,.1)); vec4 w=clamp(vec4(m.r-sk,m.g,m.b-sk,sk),0.,1.); float sum=w.x+w.y+w.z+w.w, hud=1.-smoothstep(.3,.62,sum); w*=(1.-hud)/max(sum,.05); if(w.x+w.y>.5&&uErme<.5){ float q=w.x+w.y; w.y=q*smoothstep(.35,.65,w.y/q); w.x=q-w.y; }
     aRgh=mix(.92,.5,n.b*(1.-hud)); vec4 ly=uLys; if(uErme>.5&&P>8.5&&P<9.5){ if(w.x>w.y) ly.y=ly.x; w.y+=w.x; w.x=0.; }
     if(uStrikk>1.5&&vR.y>1.43&&length(vR.xz-vec2(0.,-.055))<.1){ w.y+=w.x; w.x=0.; }
@@ -154,10 +133,12 @@ const LYS = `
   #if NUM_DIR_LIGHTS>0
     { vec3 L=directionalLights[0].direction, C=directionalLights[0].color; float nl=dot(normal,L); if(aSkin>.01) reflectedLight.directDiffuse+=aSkin*C*vec3(.42,.13,.07)*max(0.,(nl+.45)/1.45-max(nl,0.))*BRDF_Lambert(diffuseColor.rgb); }
   #endif
+  // Himmellyset er blått og gjør huden grå. På hud dras det mot varmt, og litt lys kommer alltid fra kameraets side.
+  if(aSkin>.01){ vec3 I=reflectedLight.indirectDiffuse; float g=dot(I,vec3(.3,.6,.1)), a=max(.02,dot(diffuseColor.rgb,vec3(.3,.6,.1))); vec3 varm=g*diffuseColor.rgb/a*vec3(1.05,.99,.93); reflectedLight.indirectDiffuse=mix(I,varm,.8*aSkin)*(1.+.28*aSkin*pow(max(0.,dot(normal,normalize(vViewPosition))),2.)); }
   if(uDet.x>.5){ vec3 V=normalize(vViewPosition); vec3 opp=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);
     #if NUM_DIR_LIGHTS>0
       vec3 L=directionalLights[0].direction, C=directionalLights[0].color; float nl=dot(normal,L), sk=clamp(reflectedLight.directDiffuse.g/max(1e-4,C.g*max(nl,.04)*diffuseColor.g*RECIPROCAL_PI),0.,1.);
-      if(aHair>.02){ vec3 T=normalize(-opp+normal*dot(opp,normal)+1e-4), H=normalize(L+V); float j=vn(vU*vec2(420.,420.))-.5; float a=dot(normalize(T+normal*(.10+j*.35)),H), b=dot(normalize(T+normal*(-.16+j*.5)),H); reflectedLight.directSpecular+=aHair*C*sk*smoothstep(-.3,.4,nl)*(vec3(.045)*pow(max(0.,1.-a*a),60.)+(diffuseColor.rgb*1.1+.01)*pow(max(0.,1.-b*b),16.)*.55); }
+      if(aHair>.02&&uDet.x>1.5){ vec3 T=normalize(-opp+normal*dot(opp,normal)+1e-4), H=normalize(L+V); float j=vn(vU*vec2(420.,420.))-.5; float a=dot(normalize(T+normal*(.10+j*.35)),H), b=dot(normalize(T+normal*(-.16+j*.5)),H); reflectedLight.directSpecular+=aHair*C*sk*smoothstep(-.3,.4,nl)*(vec3(.045)*pow(max(0.,1.-a*a),60.)+(diffuseColor.rgb*1.1+.01)*pow(max(0.,1.-b*b),16.)*.55); }
     #endif
     // Lysglimt i øyet, fra himmelen over kameraet. Overlokket kaster skygge på øyeeplet.
     if(aEye>.5){ vec3 Rv=reflect(-V,normal); float gl=smoothstep(.984,.993,dot(Rv,normalize(vec3(.30,.42,.86)))); reflectedLight.directSpecular+=vec3(1.)*gl*(.35+1.6*reflectedLight.indirectDiffuse.g+.6*sk); float lk=smoothstep(.05,.55,dot(normal,opp)); reflectedLight.directDiffuse*=1.-.6*lk; reflectedLight.indirectDiffuse*=1.-.5*lk; } }
