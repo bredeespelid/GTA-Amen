@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { G, clamp, dist, forceWeather, writeSave } from './util.js';
 import { tap } from './input.js';
 import { groundH, roadPos, blocked } from './world.js';
-import { addPoints } from './people.js';
+import { addPoints, makePerson, removePerson } from './people.js';
 import { makeCar, removeCar } from './cars.js';
 import { enterCar } from './player.js';
 import { dialog, objective, prompt, popup, toast } from './hud.js';
@@ -164,7 +164,14 @@ function ferdig(T) {
   const s = P(), full = T.vant ? !s.vunnet : !s.ferdig, k = full ? 1 : 0.5, kr = (T.vant ? 4000 : 1500) * k, nåde = 200 * k; let bil = ''; if (T.vant) { if (!s.bil) { gavebil(66.4, 158, PI); bil = s.bil === 1 ? 'Pavemobilen er din. Den står ved veikanten.' : 'Pavemobilen er din. Den kommer når det er plass i garasjen.'; } s.vunnet = 1; }
   s.ferdig = 1; G.save.kr += kr; addPoints(nåde, true); writeSave(); sfx(T.vant ? 'hallelujah' : 'win'); if (T.vant) confetti(G.focus.x, 1.5, G.focus.z); popup(`+${nok(kr)}, +${nåde} nåde`, '#9dffb0'); toast(T.vant ? 'Paven på besøk: seier!' : 'Paven på besøk', bil || (T.vant ? 'Paven og Rallypresten vil ha omkamp.' : 'Øv på salmen. Alle versene.'), 5200);
 }
-export const pave = { LOP, PRAT, PAVEN, RALLY, spot: null, start, jevn };
+// Paven står og venter ved kirken så lenge stedet er åpent, også midt i andre oppdrag
+let gjest = null;
+function vent() {
+  const s = pave.spot, vis = s && s.når() && !G.inside && G.mission !== -2, x = s.x, z = s.z - 0.9; if (!vis || gjest?.gone) { if (gjest && !gjest.gone) removePerson(gjest); gjest = null; if (!vis) return; }
+  if (!gjest) { gjest = makePerson('venter', x, z, PAVEN); Object.assign(gjest, { name: 'Paven', state: 'idle', base: 'idle', h: 0, face: true, feel: 'glad' }); } if (!G.people.includes(gjest)) G.people.push(gjest);
+  if (dist(gjest, s) > 1.5 && dist(gjest, G.focus) > 30) Object.assign(gjest, { x, z, y: groundH(x, z), vx: 0, vz: 0, state: 'idle', tilt: 0 });
+}
+export const pave = { LOP, PRAT, PAVEN, RALLY, spot: null, start, jevn, vent, get gjest() { return gjest; } };
 export function initPave() {
   path(LOP); pave.spot = addSpot({ ...KIRKE, r: 2.6, up: 3.3, icon: '🔑', color: '#d9a21b', name: 'Paven på besøk', ask: 'Hør om «Paven på besøk»', når: () => G.save.mission >= 2, open() {
     const s = P(); offer({ name: 'Paven på besøk', sub: 'Biskop Bodil har fått en gjest', desc: `En hvitkledd mann på ferie vil se Nådevik. Vis ham rundt: vaffel på Torget, så utsikten på Solstranda. Du kjører som Jonas. Etterpå kan det bli litt fart, ${(LOP.len / 1000).toFixed(1).replace('.', ',')} km av den.`, reward: s.vunnet ? `Du har vunnet før. Nå er premien ${nok(2000)} og 100 nåde ved seier.` : `Premie: ${nok(4000)}, 200 nåde og en overraskelse ved seier, ellers ${nok(s.ferdig ? 750 : 1500)} og ${s.ferdig ? 100 : 200} nåde.`, yes: start });

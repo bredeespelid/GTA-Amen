@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { G, dist } from './util.js';
 import { canvasTex } from './gfx.js';
 import { groundH } from './world.js';
-import { SIDE, prompt, choose } from './hud.js';
+import { SIDE, prompt, choose, hasPrompt } from './hud.js';
 import { tap } from './input.js';
 import { abortMission } from './missions.js';
 import { initSide } from './side.js';
@@ -25,9 +25,12 @@ export function initActivities() { G.hideRings = () => SIDE.forEach((s) => { s.s
     s.ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: s.color, transparent: true, opacity: 0.8, depthWrite: false })); s.ring.scale.setScalar(s.r); s.ring.position.set(s.x, groundH(s.x, s.z) + 0.16, s.z); G.scene.add(s.ring);
   }
 }
-export function updateActivities() { // kalles hvert bilde i vanlig spill, når ingen meny er åpen
-  const free = (G.mission ?? null) === null && !G.inside, f = G.focus;
+export function updateActivities() { pave.vent(); // kalles hvert bilde i vanlig spill, når ingen meny er åpen
+  const free = (G.mission ?? null) === null && !G.inside, opptatt = (G.mission ?? -1) >= 0 && !G.inside, f = G.focus;
   for (const s of SIDE) {
+    if (opptatt && (!s.når || s.når())) { // midt i et oppdrag: skiltet står der, men stedet må vente
+      s.sign.visible = true; s.ring.visible = false; s.sign.position.set(s.x, groundH(s.x, s.z) + (s.up || 3.4), s.z); if (!G.car && !hasPrompt() && !G.talking && dist(f, s) < s.r) prompt(`${s.name}: gjør ferdig oppdraget først`); continue;
+    }
     if (!(s.sign.visible = s.ring.visible = free && (!s.når || s.når()))) continue; // når: stedet åpner først senere i historien
     s.sign.position.set(s.x, groundH(s.x, s.z) + (s.up || 3.4) + Math.sin(G.t * 2) * 0.15, s.z);
     if (G.over || G.player.state === 'fall' || dist(f, s) > s.r || Math.abs(f.y - groundH(s.x, s.z)) > 2) continue;
