@@ -28,13 +28,19 @@ export class LinsePass extends Pass {
   setSize(w, h) { this.w = w; this.h = h; this.rt?.setSize(w, h); this.mid?.setSize(w, h); }
   // Sløringen for et objektiv: c = F²·|d−f| / (N·f·d), målt i andel av en brikke på 24 mm.
   stillInn() {
-    const L = G.cut?.lens; this.enabled = !!L && L.f > 0 && L.on > 0.01 && quality().lv > 0; if (!this.enabled) { if (!G.cut) { this.rt?.dispose(); this.mid?.dispose(); this.rt = this.mid = null; } return; }
-    const F = 0.012 / Math.tan((G.camera.fov * Math.PI) / 360), u = this.mat.uniforms, N = quality().lv > 1 ? 52 : 26; u.foc.value = L.f; u.k.value = ((F * F) / (L.N * L.f * 0.024)) * this.h * L.on; u.mx.value = this.h * 0.026; u.px.value.set(1 / this.w, 1 / this.h); u.nf.value.set(G.camera.near, G.camera.far); if (this.mat.defines.N !== N) { this.mat.defines.N = N; this.mat.needsUpdate = true; }
+    const L = G.cut?.lens, N = quality().lv > 1 ? 52 : 26; if (this.mat.defines.N !== N) { this.mat.defines.N = N; this.mat.needsUpdate = true; } this.enabled = !!L && L.f > 0 && L.on > 0.01 && quality().lv > 0; if (!this.enabled) { if (!G.cut) { this.rt?.dispose(); this.mid?.dispose(); this.rt = this.mid = null; } else if (!this.rt && L && quality().lv > 0) this.lag(G.renderer); return; }
+    const F = 0.012 / Math.tan((G.camera.fov * Math.PI) / 360), u = this.mat.uniforms; u.foc.value = L.f; u.k.value = ((F * F) / (L.N * L.f * 0.024)) * this.h * L.on; u.mx.value = this.h * 0.026; u.px.value.set(1 / this.w, 1 / this.h); u.nf.value.set(G.camera.near, G.camera.far);
+  }
+  // Bildene og shaderne lages i det første bildet av scenen, ikke midt i den
+  lag(r) {
+    const ny = []; if (!this.ao?.enabled && !this.rt) { this.rt = new THREE.WebGLRenderTarget(this.w, this.h, { type: THREE.HalfFloatType, samples: 4 }); this.rt.depthTexture = new THREE.DepthTexture(this.w, this.h, THREE.UnsignedIntType); ny.push(this.rt); }
+    if (!this.mid) { this.mid = new THREE.WebGLRenderTarget(this.w, this.h, { type: THREE.HalfFloatType, depthBuffer: false }); ny.push(this.mid); } if (!ny.length) return;
+    const old = r.getRenderTarget(); for (const t of ny) r.initRenderTarget(t); r.setRenderTarget(this.mid); this.mat.uniforms.t.value = this.mat.uniforms.dz.value = this.glatt.uniforms.t.value = null; for (const m of [this.mat, this.glatt]) { this.q.material = m; this.q.render(r); } r.setRenderTarget(old);
   }
   render(r, write, read) {
-    const u = this.mat.uniforms; if (this.ao?.enabled) { u.t.value = read.texture; u.dz.value = this.ao.beautyRenderTarget.depthTexture; }
-    else { if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(this.w, this.h, { type: THREE.HalfFloatType, samples: 4 }); this.rt.depthTexture = new THREE.DepthTexture(this.w, this.h, THREE.UnsignedIntType); } r.setRenderTarget(this.rt); r.clear(); r.render(G.scene, G.camera); u.t.value = this.rt.texture; u.dz.value = this.rt.depthTexture; }
-    this.mid ||= new THREE.WebGLRenderTarget(this.w, this.h, { type: THREE.HalfFloatType, depthBuffer: false }); r.setRenderTarget(this.mid); this.q.material = this.mat; this.q.render(r);
+    const u = this.mat.uniforms; this.lag(r); if (this.ao?.enabled) { u.t.value = read.texture; u.dz.value = this.ao.beautyRenderTarget.depthTexture; }
+    else { r.setRenderTarget(this.rt); r.clear(); r.render(G.scene, G.camera); u.t.value = this.rt.texture; u.dz.value = this.rt.depthTexture; }
+    r.setRenderTarget(this.mid); this.q.material = this.mat; this.q.render(r);
     this.glatt.uniforms.t.value = this.mid.texture; r.setRenderTarget(this.renderToScreen ? null : write); this.q.material = this.glatt; this.q.render(r);
   }
 }

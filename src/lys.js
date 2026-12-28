@@ -97,13 +97,20 @@ function stegSyn(dt) {
 }
 // Hans eget bilde lages idet flaten skal tegnes, høyst én gang for hvert bilde
 function tegnHam() {
-  if (!syn || syn.sist === syn.n) return; const { p, u, mal, n } = syn; syn.sist = n; if (!p?.av?.m || !p.av.m.visible || !(u.uJe.value > 0.001 || mal.je > 0 || n < 4) || (!quality().lv && n % 2)) return;
+  if (!syn || syn.sist === syn.n || !(syn.synlig || syn.n < 4)) return; const { p, u, mal, n } = syn; syn.sist = n; if (!p?.av?.m || !p.av.m.visible || !(u.uJe.value > 0.001 || mal.je > 0 || n < 4) || (!quality().lv && n % 2)) return;
   const r = G.renderer, old = r.getRenderTarget(), sh = r.shadowMap.autoUpdate, al = r.getClearAlpha(), natt = U.night.value; r.getClearColor(T); r.shadowMap.autoUpdate = false; U.night.value = 0; r.setRenderTarget(syn.rt); r.setClearColor(0x000000, 0); r.clear(); r.render(G.scene, syn.cam); U.night.value = natt; r.setRenderTarget(old); r.setClearColor(T, al); r.shadowMap.autoUpdate = sh;
 }
+// Er han i bildet nå? Når kameraet ser på Lydia, trenger han ikke å tegnes.
+const FR = new THREE.Frustum(), KULE = new THREE.Sphere(new THREE.Vector3(SYN.x, M * 0.71, SYN.z), M * 0.75), PV = new THREE.Matrix4();
+function iBildet() { const c = G.camera; return FR.setFromProjectionMatrix(PV.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)).intersectsSphere(KULE); }
+// Himmelen, kanonen og skinnet gjøres klare når oppdraget starter. Flaten lagSyn lager, blir kastet etter scenen, så ett eksemplar beholdes for at shaderen skal leve.
+let varmet = null;
+function varm() { if (varmet === quality().lv) return; varmet = quality().lv; const gammel = syn; syn = null; lagSyn(); const s = syn; syn = gammel; const flate = new THREE.Mesh(s.m.geometry, s.m.material), ny = lagBazooka(), glo = lagGlo(), g = new THREE.Group(); g.add(s.kappe.g, flate, ny, glo); G.varm(g); beholdt = g; G.scene.remove(s.m); for (const l of s.lys) { G.scene.remove(l); if (l.target) G.scene.remove(l.target); } }
+let beholdt = null;
 // Kalles først i scenene. mal styrer åpningen (ap), ham (je), strålene (st), gløden (gl) og hendene (arm).
 function himmel(S, med = true) {
   fjernSyn(); lagSyn(); syn.S = S; S.prop((g) => g.addEventListener('removed', () => { if (syn?.S === S) fjernSyn(); })); if (med) { const p = (syn.p = S.cast('k', 0, -500, 0, { look: JESUS, name: 'Jesus', feel: 'glad', y: syn.Y, act: 'ro' })); p.hidden = true; p.x = 0; p.z = -500; p.h = p.hT = 0; p.halo = false; }
-  const gammel = S.each; S.each = (dt) => { gammel?.(dt); if (syn?.p) { const p = syn.p; p.hidden = true; const a = stell(p, syn.arm); drawPerson(p, 2); syn.kappe.steg(p, a); for (const m of [p.av?.m, p.av?.h]) if (m) m.layers.set(LAG); } }; return syn;
+  const gammel = S.each; S.each = (dt) => { gammel?.(dt); if (syn?.p) { const p = syn.p; p.hidden = true; const a = stell(p, syn.arm); drawPerson(p, 2); if ((syn.synlig = iBildet()) || syn.n < 5) syn.kappe.steg(p, a); for (const m of [p.av?.m, p.av?.h]) if (m) m.layers.set(LAG); } }; return syn;
 }
 
 // ---------- Scenene ----------
@@ -207,10 +214,10 @@ function rydd() { // alltid, enten det gikk bra eller ble avbrutt
 function start() {
   if (G.mode === 'shop') G.resume(); const j = G.duo[0]; O = { active: G.active, weapon: G.weapon, hour: G.hour, sno: U.snow.value, cover: U.cover.value, time: 20.9, x: START.x - 6, z: START.z - 0.6, y: 3.4, s: 4, til: 0, mal: { x: START.x - 5.5, z: START.z - 0.5, y: 2.4 }, k: 0, pa: 0, stov: 0 };
   runSide(NAVN, spill(), { stop: rydd, done: () => { if (ferdig) { ferdig = false; sfx('win'); toast('Hellige Amen', `Godkjent. Av høyeste instans. Uendelig med amen, og +${PREMIE} nåde`, 6500); } else toast(NAVN, 'Lyset er der fortsatt', 3500); writeSave(); } });
-  G.active = 1; G.alene = true; G.weapon = 0; if (j.car) j.car = null; Object.assign(j, { hidden: true, fixed: true, x: -36, z: -20, vx: 0, vz: 0 }); const p = G.player; Object.assign(p, { x: START.x, z: START.z, y: groundH(START.x, START.z), h: -Math.PI / 2, vx: 0, vz: 0, vy: 0, pose: null, state: 'idle', dance: 0, tilt: 0 }); G.cam.yaw = -Math.PI / 2; G.cam.pitch = 0.06; G.warm = 1; figurKlar(JESUS); lysB = lagGlo(0.11); G.scene.add(lysB);
+  G.active = 1; G.alene = true; G.weapon = 0; if (j.car) j.car = null; Object.assign(j, { hidden: true, fixed: true, x: -36, z: -20, vx: 0, vz: 0 }); const p = G.player; Object.assign(p, { x: START.x, z: START.z, y: groundH(START.x, START.z), h: -Math.PI / 2, vx: 0, vz: 0, vy: 0, pose: null, state: 'idle', dance: 0, tilt: 0 }); G.cam.yaw = -Math.PI / 2; G.cam.pitch = 0.06; G.warm = 1; figurKlar(JESUS); varm(); lysB = lagGlo(0.11); G.scene.add(lysB);
 }
 let ferdig = false; const NAVN = 'Lyset over fjorden';
-export const lys = { start, STEDER, STAVE, get pagar() { return !!O; }, get syn() { return syn; }, set vri(v) { VRI = v; }, spot: null };
+export const lys = { start, varm, STEDER, STAVE, get pagar() { return !!O; }, get syn() { return syn; }, set vri(v) { VRI = v; }, spot: null };
 export function initLys() {
   lys.spot = addSpot({ x: START.x, z: START.z, r: 2, icon: '✨', color: '#c9962e', name: NAVN, ask: 'Gå ut litt alene', open: () => { const sett = G.save.side.hellig; offer({ name: NAVN, sub: 'Et sideoppdrag for Lydia', desc: 'Lydia trenger fem minutter for seg selv. Så er det noe som lyser borte i gata.', reward: sett ? 'Du har sett det før. Det er like fint.' : `+${PREMIE} nåde, og noe som aldri tar slutt`, yes: start }); } });
 }

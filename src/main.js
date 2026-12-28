@@ -78,7 +78,16 @@ let level = null, swap = [];
 // ute (skyggen og matrisen dens hører sammen, så den ligger riktig likevel). Høy og ultra tegner dem hver gang.
 let skygge = 0, inneSist = null;
 function skygger() { const s = G.renderer.shadowMap, inne = G.inside && G.sun.intensity === 0; s.autoUpdate = !inne && (quality().lv > 1 || !!G.cut || inneSist !== inne || (skygge = !skygge)); inneSist = inne; }
-function draw() { for (let i = 0; i < 2 && swap.length; i++) swap.pop().needsUpdate = true; renderMirror(); skygger(); linse.stillInn(); const uten = plain.enabled; if (linse.enabled) plain.enabled = false; bloom.enabled = quality().bloom || (!!G.cut && quality().lv > 0); composer.readBuffer = composer.renderTarget2; composer.writeBuffer = composer.renderTarget1; composer.render(); plain.enabled = uten; ryddMinne(ryddDeler); }
+// Gjør nye ting klare for skjermkortet på forhånd, så bildet ikke stanser første gang de vises. Kalles når skjermen likevel er dekket.
+G.varm = (...ting) => {
+  const r = G.renderer, old = r.getRenderTarget(), off = [], T = new Set(); r.setRenderTarget(composer.readBuffer);
+  for (const o of ting) { o.traverse((q) => { if (!q.visible) { off.push(q); q.visible = true; } for (const m of [].concat(q.material || [])) for (const v of [...Object.values(m), ...Object.values(m.uniforms || {}).map((u) => u?.value)]) if (v?.isTexture && !v.isRenderTargetTexture && v.image) T.add(v); }); r.compile(o, G.camera, G.scene); }
+  for (const t of T) if (t.version > 0 && (t.image.complete ?? true)) r.initTexture(t); for (const q of off) q.visible = false; r.setRenderTarget(old);
+};
+// Oppløsningen kan justeres midt i en videoscene, men skiftet venter til neste klipp, så det ikke synes som et hakk.
+let bytt = false, klippet = null;
+function klipp() { const s = G.cut?.shot; if (bytt && s !== klippet) { bytt = false; skjerm(); } klippet = s; }
+function draw() { klipp(); for (let i = 0; i < 2 && swap.length; i++) swap.pop().needsUpdate = true; renderMirror(); skygger(); linse.stillInn(); const uten = plain.enabled; if (linse.enabled) plain.enabled = false; bloom.enabled = quality().bloom || (!!G.cut && quality().lv > 0); composer.readBuffer = composer.renderTarget2; composer.writeBuffer = composer.renderTarget1; composer.render(); plain.enabled = uten; ryddMinne(ryddDeler); }
 // Alle shadere lages før spillet starter, også for ting som er skjult akkurat nå (regn, tåke, lys, rom).
 function precompile() { const off = []; G.renderer.setRenderTarget(composer.readBuffer); // samme fargerom som når det tegnes, ellers lages alt to ganger
   G.scene.traverse((o) => { if (!o.visible) { off.push(o); o.visible = true; } }); G.renderer.compile(G.scene, G.camera); G.renderer.setRenderTarget(null); for (const o of off) o.visible = false; }
@@ -111,8 +120,8 @@ function varmTekstur() {
 // Holder farten oppe: først færre piksler i små steg, og bare hvis det ikke er nok, et enklere grafikknivå.
 function watchFps(raw) {
   if (q.has('q') || document.hidden || G.mode !== 'play' || raw > 0.4) { fpsT = frames = 0; skala.pause(); return; }
-  if (skala.mal(raw) !== null) skjerm(); frames++; fpsT += raw; if (fpsT < 3) return; const fps = frames / fpsT; frames = fpsT = 0; slow = fps < 27 && skala.brukt ? slow + 1 : 0;
-  if (slow > 1 && G.settings.quality !== 'low') { G.settings.quality = { ultra: 'high', high: 'medium', medium: 'low' }[G.settings.quality] || 'low'; slow = 0; applyQuality(); syncUi(); toast('Grafikk justert', 'Litt enklere grafikk for jevnere spill. Kan endres i menyen.', 3000); }
+  if (skala.mal(raw) !== null) { if (G.cut) bytt = true; else skjerm(); } frames++; fpsT += raw; if (fpsT < 3) return; const fps = frames / fpsT; frames = fpsT = 0; slow = fps < 27 && skala.brukt ? slow + 1 : 0;
+  if (slow > 1 && !G.cut && G.settings.quality !== 'low') { G.settings.quality = { ultra: 'high', high: 'medium', medium: 'low' }[G.settings.quality] || 'low'; slow = 0; applyQuality(); syncUi(); toast('Grafikk justert', 'Litt enklere grafikk for jevnere spill. Kan endres i menyen.', 3000); }
 }
 
 // ---------- Menyer ----------
