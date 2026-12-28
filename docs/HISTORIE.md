@@ -39,7 +39,7 @@ Ingen er for langt unna til å komme hjem. Humoren er varm og ler aldri av troen
 Hvert oppdrag har en dato, som luker i en julekalender. **24. desember kl. 17** går rivingskontrakten i gang, eller julekonserten.
 
 ## Kapittel 1: Hjem
-**Åpningen (1. desember, kveld).** Snøen faller over fjorden. Kameraet flyr inn over byen mens radioen melder at Allmennkirken skal rives på julaften. Jonas går av nattbussen utenfor Kollektivet. Lydia sitter på panseret til Valfarten. Sju års stillhet på to minutter. Han sier «hei». Hun sier «sju år, og det er dét du har øvd på?». Hun har bare hentet ham fordi Bodil ba henne. Hun kaster ham bilnøkkelen: «Du kjører. Jeg vil se om du fortsatt bremser for katter.»
+**Åpningen (1. desember, kveld).** Snøen faller over fjorden. Kameraet flyr inn over byen mens radioen melder at Allmennkirken skal rives på julaften. Jonas går av nattbussen utenfor Kollektivet. Lydia sitter på panseret til Valfarten. Radioen skal til å spille Treenigheten, og hun skrur av før sangen begynner. Så kommer han. Han sier «hei». Hun sier «Hei? Er det alt du har å si etter sju år?». Bodil ba henne hente ham, men hun har sittet der i to timer. Han kaller henne Lyd. «Ikke kall meg det.» Hun kaster ham bilnøkkelen: «Kan du kjøre? Jeg kjenner ikke fingrene mine.»
 
 1. **Kallet (1. des.)** Bodil forteller at kirken er solgt videre på gjeld, og at kjøperen er Mammon. Lydia visste det, og har ikke turt å si hvem Mammon er. Jonas lover å bli «til søndag».
 2. **Kirkekaffe (4. des.)** Mammon kjøper opp syltetøyet for å tømme kirkekaffen. Lydia ser at Jonas fortsatt er god med folk.

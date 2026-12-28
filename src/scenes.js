@@ -99,7 +99,7 @@ export const SCENES = {
     // 1: Fra nordlyset, lavt over fjorden, inn mellom husene og opp langs spiret
     sfx('dypt'); S.fade(0, 1.6); S.fly([[52, 7, 690], [30, 2.6, 560], [12, 1.6, 440], [3, 5, 330], [0, 9, 230], [-1, 8, 130], [-10, 10, 62], [-32, 19, 34], [-54, 42, 18], [-72, 58, -4]], [[-190, 210, 250], [-60, 70, 220], [0, 24, 180], [0, 12, 120], [0, 9, 60], [-14, 9, 20], [-36, 13, -18], [-36, 24, -20], [-36, 46, -36], [-36, 58, -44]], 19, { fov: 62, roll: (k) => Math.sin(k * 9.5) * 0.07 * Math.sin(k * PI) });
     yield* S.hold(3); S.card('1. desember', 'Nådevik, ti over halv tolv'); yield* S.hold(2.6); S.card(); yield* S.until(() => sceneReady('opening'), 5);
-    yield* S.say('radio', 'God kveld, eller god natt. Det snør i Nådevik, og det har det tenkt å fortsette med.'); yield* S.until(() => S.ct > 12.6, 6);
+    yield* S.say('radio', 'God kveld! Klokka nærmer seg midnatt, og det snør fortsatt i Nådevik.'); yield* S.until(() => S.ct > 12.6, 6);
     yield* S.say('radio', 'Allmennkirken er solgt. Den skal rives på julaften, klokka fem.'); sfx('bell', null, 0.8);
     // Kjøperen, høyt over byen. Ansiktet får vi ikke se.
     S.cast('m', 22.2, 22.2, Math.atan2(-58, -44), { y: 53.8, look: SKYGGE, act: 'lomme' }); S.cam({ see: [], fokus: 'm', key: 0, fov: 38, tau: 7, up: 0, at: (k) => [[25.6 - k * 0.9, 55.9 + k * 0.5, 23.6 + k * 1.6], [4, 50.5, 6]] });
@@ -110,8 +110,9 @@ export const SCENES = {
     yield* S.say('radio', 'Til deg som sitter på nattbussen: Ta på deg lua. Du er snart hjemme.'); S.feel('j', 'varm'); S.look('j', null); yield* S.hold(0.7);
     S.each = inn; S.cam({ see: [], fokus: 9, fov: 34, tau: 8, up: 0, at: (k) => { const x = bus.position.x; return [[x + 12.5 - k * 2, 0.55, 72.2 + k], [x + 2, 1.75, 75.4]]; } }); yield* S.hold(1.7); go.v = 0; bus.position.x = -300; drive = false; delete S.a.j; G.people = G.people.filter((p) => p.name !== 'Jonas');
     S.cu('l', [-124.45, 1.2, 90], { yaw: -0.5, d: 1.9, fov: 30 }); S.look('l', [-150, 2, 80]); breath(S, 'l'); yield* S.hold(1.2);
-    yield* S.say('radio', 'Her er et band herfra. De ble aldri store. «Bli til det er lyst», med Treenigheten.'); breath(S, 'l');
-    S.pan([-119.6, 1.5, 72.6], [-120.4, 1.4, 71.8], [-125, 1.1, 68], [-125, 1.1, 68], { fov: 40, see: ['l'] }); yield* S.hold(1.1); S.look('l', [-126.6, 1, 68]); S.feel('l', 'trist'); yield* S.hold(0.7); S.act('l', 'kast'); yield* S.hold(0.3); sfx('door'); S.music = null; yield* S.hold(1.5); S.act('l', 'varme'); S.look('l', [-150, 2, 80]);
+    yield* S.say('radio', 'Husker dere Treenigheten? Tre ungdommer herfra, som hadde band. Her er …');
+    S.pan([-119.6, 1.5, 72.6], [-120.4, 1.4, 71.8], [-125, 1.1, 68], [-125, 1.1, 68], { fov: 40, see: ['l'] }); S.look('l', [-126.6, 1, 68]); S.feel('l', 'trist'); S.act('l', 'kast'); yield* S.hold(0.35); sfx('door'); S.music = null; yield* S.hold(1.3); // Hun skrur av før sangen rekker å begynne
+    S.cu('l', [-124.45, 1.2, 90], { yaw: 0.42, d: 1.5, fov: 30 }); S.act('l', ''); S.look('l', [-122, 0.4, 76]); yield* S.hold(0.6); yield* S.say('l', 'Nei takk.', { act: '' }); breath(S, 'l'); yield* S.hold(1.1); S.act('l', 'varme'); S.look('l', [-150, 2, 80]);
     // Bussen kommer inn og stanser mellom henne og fortauet på andre siden
     S.cast('j', -122.6, 78.4, PI, { look: { ...LOOKS.jonas, bag: 0x4f5a3a, scarf: 0x8a2f35 }, act: 'lomme', feel: 'alvor' }); const g = S.prop(guitar(false)); S.hold2(g, 'j', null, [0.05, 1.12, -0.36], [0, PI, 0.5]); S.put('j', 0, -900);
     bus.position.x = -144; S.cam({ see: [], up: 0, fov: 40, tau: 7, fokus: 'l', at: (k) => [[-125.75 + k * 0.5, 1.75, 65.2 + k * 0.5], [-122.9, 1.5, 76]] }); let t = 0; yield* S.until(() => { t += G.dt; go.v = 15 * clamp((-121 - bus.position.x) / 12, 0.04, 1); return bus.position.x > -121.2; }, 7); bus.position.x = -121; go.v = 0; S.put('j', -122.6, 78.4, PI); sfx('door'); S.look('l', 'j'); yield* S.hold(0.9);
@@ -120,22 +121,22 @@ export const SCENES = {
     S.cu('l', 'j', { yaw: 0.38, d: 1.6 }); S.act('l', ''); S.feel('l', 'alvor'); breath(S, 'l'); yield* S.hold(1.7);
     S.walk('j', -124.1, 71.1, { sp: 1.35, face: 'l' }); S.act('j', ''); S.cam({ see: ['j', 'l'], fov: 36, tau: 6, at: (k) => [[-111.5 - k * 1.5, 1.6, 71.5 - k * 0.4], [-124.2, 1.35, 72.4]] }); yield* S.until(() => !S.walking('j'), 7);
     S.put('j', -124.1, 71.1, 'l'); S.ots('l', 'j', { side: -1 }); yield* S.hold(0.9); yield* S.say('j', 'Hei.', { act: '' });
-    S.cu('l', 'j', { yaw: 0.36, d: 1.4 }); yield* S.hold(1); yield* S.say('l', 'Sju år, og det er dét du har øvd på?', { act: '' });
-    S.ots('l', 'j', { side: -1 }); S.look('j', [-123.4, 0.4, 69.4]); yield* S.say('j', 'Jeg hadde en lengre versjon. Den gikk jeg tom for på Voss.', { act: 'skuld' }); S.look('j', 'l');
-    S.ots('j', 'l', { side: 1 }); S.look('l', [-112, 1.4, 72]); yield* S.say('l', 'Bodil ba meg hente deg. Bare så det er sagt.'); S.look('l', 'j');
-    S.cu('j', 'l', { yaw: -0.4 }); yield* S.say('j', 'Så du sitter ikke her frivillig.', { feel: 'undrer', act: '' }); S.feel('j', 'rolig');
-    S.cu('l', 'j', { yaw: 0.4 }); S.look('l', [-122, 0.6, 72]); yield* S.say('l', 'Bussen var to timer forsinket.', { act: '' }); S.look('l', 'j'); yield* S.hold(0.8);
-    S.two(['l', 'j'], { side: 1, d: 3.5, bias: 0.15 }); S.look('j', [-126, 1, 68]); yield* S.say('j', 'Er det Valfarten? Lever den?', { feel: 'glad', act: 'peke' }); S.look('j', 'l'); yield* S.say('l', 'Den har vært hjemme hele tiden. Det hjelper.', { act: 'kors' });
-    S.act('l', ''); S.cu('l', 'j', { yaw: 0.44 }); S.look('l', [-124.6, 1.3, 72]); yield* S.say('l', 'Hvor er strengene?', { feel: 'undrer', act: '' });
-    S.cu('j', 'l', { yaw: -0.4 }); S.look('j', [-123.6, 0.6, 70]); yield* S.say('j', 'De røk, én etter én. Til slutt merket jeg det ikke.', { feel: 'trist', act: '' }); yield* S.hold(0.8);
+    S.cu('l', 'j', { yaw: 0.36, d: 1.4 }); yield* S.hold(1); yield* S.say('l', 'Hei? Er det alt du har å si etter sju år?', { act: '' });
+    S.ots('l', 'j', { side: -1 }); S.look('j', [-123.4, 0.4, 69.4]); yield* S.say('j', 'Jeg hadde øvd på noe lengre. Men nå husker jeg ingenting.', { act: 'skuld' }); S.look('j', 'l');
+    S.ots('j', 'l', { side: 1 }); S.look('l', [-112, 1.4, 72]); yield* S.say('l', 'Det var Bodil som ba meg hente deg.'); S.look('l', 'j');
+    S.cu('j', 'l', { yaw: -0.4 }); yield* S.say('j', 'Så du hadde egentlig ikke lyst?', { feel: 'undrer', act: '' }); S.feel('j', 'rolig');
+    S.cu('l', 'j', { yaw: 0.4 }); S.look('l', [-122, 0.6, 72]); yield* S.say('l', 'Jeg har sittet her og ventet i to timer, Jonas.', { act: '' }); S.look('l', 'j'); yield* S.hold(0.8);
+    S.two(['l', 'j'], { side: 1, d: 3.5, bias: 0.15 }); S.look('j', [-126, 1, 68]); yield* S.say('j', 'Er det Valfarten? Går den bilen ennå?', { feel: 'glad', act: 'peke' }); S.look('j', 'l'); yield* S.say('l', 'Ja. Den ble jo her, den.', { act: 'kors' });
+    S.act('l', ''); S.cu('l', 'j', { yaw: 0.44 }); S.look('l', [-124.6, 1.3, 72]); yield* S.say('l', 'Hva har skjedd med gitaren din?', { feel: 'undrer', act: '' });
+    S.cu('j', 'l', { yaw: -0.4 }); S.look('j', [-123.6, 0.6, 70]); yield* S.say('j', 'Strengene røk. Jeg fikk aldri kjøpt nye.', { feel: 'trist', act: '' }); yield* S.hold(0.8);
     S.cu('l', 'j', { yaw: 0.34, d: 1.35 }); S.look('l', 'j'); yield* S.say('l', 'Hvor lenge blir du?', { feel: 'alvor', act: '' });
-    S.cu('j', 'l', { yaw: -0.34, d: 1.4 }); S.look('j', 'l'); yield* S.hold(0.7); yield* S.say('j', 'Er det alltid så kaldt her, eller?', { feel: 'varm', act: '' }); yield* S.say('l', 'Jonas.', { act: '' }); yield* S.say('j', 'Jeg vet ikke, Lyd.', { feel: 'alvor', act: '' });
-    S.cu('l', 'j', { yaw: 0.3, d: 1.3 }); yield* S.hold(0.9); yield* S.say('l', 'Lydia.', { act: '' }); yield* S.hold(0.7);
+    S.cu('j', 'l', { yaw: -0.34, d: 1.4 }); S.look('j', 'l'); yield* S.hold(0.7); yield* S.say('j', 'Det er jo iskaldt her.', { feel: 'varm', act: '' }); yield* S.say('l', 'Jonas.', { act: '' }); yield* S.say('j', 'Jeg vet ikke, Lyd.', { feel: 'alvor', act: '' });
+    S.cu('l', 'j', { yaw: 0.3, d: 1.3 }); yield* S.hold(0.9); yield* S.say('l', 'Ikke kall meg det.', { feel: 'trist', act: '' }); yield* S.hold(0.6); S.cu('j', 'l', { yaw: -0.34, d: 1.4 }); S.look('j', [-123.6, 0.6, 70]); S.feel('j', 'trist'); yield* S.hold(1.2);
     // Nøkkelen
     const l = S.a.l; S.act('l', ''); l.pose = null; l.fy = undefined; S.put('l', -124.5, 69.5, 'j'); S.put('j', -124.1, 71.9, 'l'); sfx('jump'); S.feel('l', 'rolig'); S.feel('j', 'rolig'); const key = S.prop(bilnokkel); S.hold2(key, 'l', 'R', [0, -0.05, 0.03]);
     S.two(['l', 'j'], { side: 1, d: 3.6, bias: -0.1 }); yield* S.hold(0.7); S.act('l', 'kast'); let a = null, f = 0; yield* S.hold(0.24); a = S.hand('l'); S.hold2(key); S.act('j', 'fang'); sfx('throw'); const fly = (dt) => { f = Math.min(1, f + dt * 1.25); const b = S.hand('j'); key.position.set(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + Math.sin(f * PI) * 0.36, a[2] + (b[2] - a[2]) * f); key.rotation.set(f * 11, 0, f * 7); }, each = S.each; S.look('j', [-124.2, 2.4, 70.8]); S.each = (dt) => { each(dt); if (f < 1) fly(dt); }; yield* S.until(() => f >= 1, 2); f = 1; S.each = each; S.hold2(key, 'j', 'R', [0, -0.05, 0.03]); sfx('coin'); S.look('j', 'l'); yield* S.hold(0.4);
-    S.act('l', ''); S.ots('j', 'l', { side: 1 }); yield* S.say('l', 'Du kjører. Jeg vil se om du fortsatt bremser for katter.', { feel: 'varm' });
-    S.act('j', ''); S.cu('j', 'l', { yaw: -0.4 }); yield* S.say('j', 'Det var én gang. Og det var en katt.', { feel: 'glad' }); S.cu('l', 'j', { yaw: 0.4 }); yield* S.say('l', 'Det var en handlepose, Jonas.', { feel: 'glad' });
+    S.act('l', ''); S.ots('j', 'l', { side: 1 }); yield* S.say('l', 'Kan du kjøre? Jeg kjenner ikke fingrene mine.', { feel: 'varm' }); S.cu('l', 'j', { yaw: 0.38 }); yield* S.say('l', 'Og ikke bråbrems for en katt denne gangen.', { feel: 'glad' });
+    S.act('j', ''); S.cu('j', 'l', { yaw: -0.4 }); yield* S.say('j', 'Det var én gang!', { feel: 'glad' }); S.cu('l', 'j', { yaw: 0.4 }); yield* S.say('l', 'Det var en handlepose, Jonas.', { feel: 'glad' });
     yield* smellet(S, valf);
   } },
 
