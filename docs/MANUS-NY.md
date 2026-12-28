@@ -153,7 +153,7 @@ j: Hvilken salme vil dere høre?
 p: Alle versene.
 
 # C. Sideoppdrag: «Lyset over fjorden»
-Åpnes etter oppdrag 4. Spilles som Lydia, om kvelden. Verdig og vakkert. **Vitsene er Lydias, og aldri på Jesu bekostning.** Han kommer til syne på himmelen i lys mellom skyene, stor og rolig, med åpne hender. Han blir ikke en figur man kan gå bort til, velsigne eller skyte på.
+Åpent fra starten, uavhengig av oppdragene. Spilles som Lydia, om kvelden. Verdig og vakkert. **Vitsene er Lydias, og aldri på Jesu bekostning.** Han kommer til syne på himmelen i lys mellom skyene, stor og rolig, med åpne hender. Han blir ikke en figur man kan gå bort til, velsigne eller skyte på.
 Gang: 1) Lydia er sliten og går ut alene. Et lys viser vei. 2) Følg lyset til tre steder i byen, og hjelp én person på hvert sted (en som fryser, en som er sulten, en som er alene). 3) Lyset stiger opp ved Stavkirken. 4) Himmelen åpner seg. 5) Bazookaen forvandles.
 Premie: **uendelig ammunisjon** til Amen-bazookaen og en ny, hellig utgave av den (gull og hvitt, glorie, lys, vinger, korlyd, større og vakrere velsignelse), 300 nåde.
 

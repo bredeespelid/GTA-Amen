@@ -17,7 +17,6 @@ import { SCENES } from './scenes.js';
 import { npc, wait, key, onEnd } from './missions.js';
 import { ROBE } from './missions2.js';
 import { addSpot, offer, runSide } from './side.js';
-import { SIDE } from './hud.js';
 import { lagBazooka, festBazooka, lagGlo, lagAmenkanon } from './hellig.js';
 
 const START = { x: -24, z: -8.4 }, STAVE = { x: 0, z: -474 }, TID = 21.9, PREMIE = 300;
@@ -217,7 +216,6 @@ export function initLys() {
 }
 // Siste steg i hvert bilde, etter at himmelen og folkene er satt
 export function oppdaterLys(dt) {
-  const s = lys.spot, vis = G.save.mission >= 4, i = SIDE.indexOf(s); if (s) { if (vis && i < 0) SIDE.push(s); else if (!vis && i >= 0) { SIDE.splice(i, 1); s.sign.visible = s.ring.visible = false; } }
   if (O) { // kvelden står stille, klar og kald, med snø på bakken
     if (!G.cut) { forceWeather('scene', 'clear'); G.hour = O.time; G.lastHour = Math.floor(O.time); U.cover.value = 0.42; G.safe = Math.max(G.safe, 1); G.sin = 0; stegLys(dt); if (O.vaffel) { const [g, q] = O.vaffel, m = q.av?.haandM; g.visible = !!m; if (m) { g.position.setFromMatrixPosition(m); g.position.y += 0.02; } } } U.snow.value = 1;
     if (G.save.side.hellig && O.ny === true) ferdig = true;
