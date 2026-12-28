@@ -166,3 +166,6 @@ html.hel body{height:var(--app);transform:translateZ(0)}
 #zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}#zoom button{width:46px;height:46px;min-height:0;margin:0;padding:0;display:grid;place-items:center;font:700 28px/1 "Barlow Condensed",sans-serif;background:rgba(18,12,30,.86);color:#fff;border-radius:8px}#zmeg{font-size:24px!important}
 @media (max-width:520px){#pause{padding:max(8px,env(safe-area-inset-top)) 0 0}#pause .sheet{padding:12px 12px max(12px,env(safe-area-inset-bottom));gap:10px;border-radius:12px 12px 0 0}#pause .tabs{flex-wrap:nowrap}#pause .tabs button{flex:1 1 auto;padding:9px 4px;font-size:16px;min-width:0;margin:0}#pause:has(#t-map.on) header{display:none}#pinhint{font-size:15px;padding:6px 10px}}
 @media (max-height:520px){#pause:has(#t-map.on) header{display:none}}
+/* «Avslutt» lå oppå våpenet på mobil */
+.touch.side #sidequit{right:max(200px,calc(env(safe-area-inset-right) + 180px))}
+@media (orientation:portrait){.touch.side #sidequit{right:12px;top:calc(152px + var(--st))}}

@@ -176,7 +176,7 @@ function stegLys(dt) {
   O.k = damp(O.k, O.pa, 1.6, dt); const y = O.y + Math.sin(G.t * 1.4) * 0.12; lysB.visible = O.k > 0.01 && !G.cut; lysB.position.set(O.x, y, O.z); lysB.styrke(O.k * (1 + 0.05 * Math.sin(G.t * 0.9))); if (!lysB.visible) return; G.flash = { x: O.x, z: O.z, t: 0.075 * O.k }; O.stov -= dt; if (O.stov < 0) { O.stov = quality().lv ? 0.045 : 0.13; puff(O.x + rand(-0.15, 0.15), y + rand(-0.15, 0.15), O.z + rand(-0.15, 0.15), { color: 0xffd98a, vy: 0.18, spread: 0.25, life: rand(1.2, 2.4), size: 0.05, size1: 0.008, glow: 2 }); }
 }
 function* foelg(til, sted, text) { O.mal = null; O.til = til; objective(text); G.target = { ...sted, r: 3 }; while (dist(G.focus, sted) > 3.2 || G.car) { if (G.car && dist(G.focus, sted) < 7) prompt(key('F', 'Gå ut av bilen')); yield; } G.target = null; objective(''); }
-function* knapp(text, ved, r = 3.4) { while (true) { if (dist(G.player, ved) < r && !G.car) { prompt(`${G.touch ? '' : '[E] '}${text}`); if (tap('use')) break; } yield; } prompt(''); }
+function* knapp(text, ved, r = 3.4) { while (true) { if (dist(G.player, ved) < r && !G.car) { prompt(`[E] ${text}`); if (tap('use')) break; } yield; } prompt(''); }
 const snu = (p, q) => { p.h = Math.atan2(q.x - p.x, q.z - p.z); };
 function* staa(gen) { const p = G.player; G.hold = () => { p.vx = p.vz = 0; }; p.vx = p.vz = 0; yield* gen; G.hold = null; }
 function* spill() {
