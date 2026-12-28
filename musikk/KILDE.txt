@@ -1,3 +1,12 @@
 Instrumentene er fra VSCO 2 Community Edition (Versilian Studios, github.com/sgossner/VSCO-2-CE), CC0. Orgelet er spilt inn av Simon Dalzell, Ivy Audio. Klippet og stemt av tools/instrumenter.py.
 
-Koret (kor-*.mp3) er laget for spillet: datastemmer som har lest salmetekstene, lagt på salmetonene i firstemt sats med tools/kor/. Melodiene og tekstene er falt i det fri, unntatt «Bli til det er lyst», som er skrevet til spillet.
+Koret (kor-*.mp3) er ekte kor, hentet fra Internet Archive. Opptakene er klippet, jevnet i lydstyrke og litt renset (tools/kor/klipp.py).
+
+Highland Baptist Church Choir, Knoxville. Creative Commons Navngivelse 2.5 (creativecommons.org/licenses/by/2.5/):
+- kor-grace, kor-dgrace: Amazing Grace. archive.org/details/HighlandBaptistChurchChoirAmazingGrace
+- kor-rock: Rock of Ages. archive.org/details/HighlandBaptistChurchChoirRockofAges
+- kor-glory, kor-dglory: To God Be the Glory. archive.org/details/HighlandBaptistChurchToGodBetheGlory
+
+St Matthews Choir (smce.org.uk). Gitt fri av koret (public domain):
+- kor-glade, kor-dglade: Silent Night. kor-hark: Hark! The Herald Angels Sing. archive.org/details/ChristmasShow2008_939
+- kor-himmel: The Heavens Are Telling. kor-halleluja: Achieved Is the Glorious Work. kor-amen: Sing the Lord, Ye Voices All. Fra Haydns «Skapelsen». archive.org/details/HaydnCreation

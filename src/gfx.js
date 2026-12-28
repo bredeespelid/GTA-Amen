@@ -227,8 +227,8 @@ export function initParticles() {
   g.setAttribute('size', new THREE.BufferAttribute(new Float32Array(N), 1).setUsage(THREE.DynamicDrawUsage));
   pts = new THREE.Points(g, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    vertexShader: 'attribute vec4 col; attribute float size; varying vec4 c; void main(){ c=col; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=size*projectionMatrix[1][1]*420./max(-m.z,.5); }',
-    fragmentShader: 'varying vec4 c; void main(){ float d=length(gl_PointCoord-.5); if(d>.5||c.a<=0.) discard; gl_FragColor=vec4(c.rgb,c.a*smoothstep(.5,.12,d));\n#include <colorspace_fragment>\n}',
+    vertexShader: 'attribute vec4 col; attribute float size; varying vec4 c; varying float vP; void main(){ c=col; vP=size<0.?1.+mod(position.y*3.4+float(gl_VertexID)*2.4,6.2831):0.; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=abs(size)*projectionMatrix[1][1]*420./max(-m.z,.5); }',
+    fragmentShader: 'varying vec4 c; varying float vP; void main(){ if(vP>0.){ if(c.a<=0.) discard; float a=vP-1.; vec2 u=gl_PointCoord-.5; u=vec2(cos(a)*u.x-sin(a)*u.y,sin(a)*u.x+cos(a)*u.y); float f=cos(a*2.+1.); u.y/=max(abs(f),.18); if(abs(u.x)>.32||abs(u.y)>.21) discard; gl_FragColor=vec4(c.rgb*(.62+.38*abs(f)),min(1.,c.a*3.));\n#include <colorspace_fragment>\n return; } float d=length(gl_PointCoord-.5); if(d>.5||c.a<=0.) discard; gl_FragColor=vec4(c.rgb,c.a*smoothstep(.5,.12,d));\n#include <colorspace_fragment>\n}',
   }));
   pts.frustumCulled = false; G.scene.add(pts);
   for (let i = 0; i < N; i++) P.push({ life: 0 });
@@ -238,7 +238,7 @@ export function puff(x, y, z, o = {}) {
   p.x = x; p.y = y; p.z = z;
   p.vx = (o.vx || 0) + (Math.random() - 0.5) * s; p.vy = (o.vy || 0) + (Math.random() - 0.5) * s; p.vz = (o.vz || 0) + (Math.random() - 0.5) * s;
   p.g = o.g ?? 0; p.max = p.life = (o.life || 1) * (0.7 + Math.random() * 0.6); p.s0 = o.size || 0.3; p.s1 = o.size1 ?? p.s0;
-  tmpC.set(o.color ?? 0xffffff); p.r = tmpC.r * (o.glow || 1); p.gg = tmpC.g * (o.glow || 1); p.b = tmpC.b * (o.glow || 1); p.a = o.alpha ?? 1;
+  tmpC.set(o.color ?? 0xffffff); p.r = tmpC.r * (o.glow || 1); p.gg = tmpC.g * (o.glow || 1); p.b = tmpC.b * (o.glow || 1); p.a = o.alpha ?? 1; p.papir = o.papir ? -1 : 1;
 }
 export function updateParticles(dt) {
   const a = pts.geometry.attributes, pos = a.position.array, col = a.col.array, sz = a.size.array;
@@ -247,7 +247,7 @@ export function updateParticles(dt) {
     p.life -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
     const k = clamp(p.life / p.max, 0, 1);
     pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z;
-    col[i * 4] = p.r; col[i * 4 + 1] = p.gg; col[i * 4 + 2] = p.b; col[i * 4 + 3] = p.a * k; sz[i] = lerp(p.s1, p.s0, k);
+    col[i * 4] = p.r; col[i * 4 + 1] = p.gg; col[i * 4 + 2] = p.b; col[i * 4 + 3] = p.a * k; sz[i] = lerp(p.s1, p.s0, k) * (p.papir || 1);
   }
   a.position.needsUpdate = a.col.needsUpdate = a.size.needsUpdate = true;
 }

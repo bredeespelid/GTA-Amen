@@ -18,7 +18,7 @@ import { npc, wait, key, onEnd } from './missions.js';
 import { ROBE } from './missions2.js';
 import { addSpot, offer, runSide } from './side.js';
 import { SIDE } from './hud.js';
-import { lagBazooka, festBazooka, lagGlo } from './hellig.js';
+import { lagBazooka, festBazooka, lagGlo, lagAmenkanon } from './hellig.js';
 
 const START = { x: -24, z: -8.4 }, STAVE = { x: 0, z: -474 }, TID = 21.9, PREMIE = 300;
 const STEDER = [{ x: -11.2, z: -104 }, { x: -11.2, z: -190 }, { x: -13, z: -303 }];
@@ -109,7 +109,7 @@ function himmel(S, med = true) {
 
 // ---------- Scenene ----------
 const LY = [-54, -529], VEST = Math.atan2(SYN.x - LY[0], SYN.z - LY[1]), fram = (d, s = 0) => [LY[0] + Math.sin(VEST) * d - Math.cos(VEST) * s, LY[1] + Math.cos(VEST) * d + Math.sin(VEST) * s];
-const gammelBazooka = (g) => { const r = { rx: Math.PI / 2 }; part(g, 'cyl', 0xe8c34a, 0, 0, 0, 0.17, 1.2, 0.17, r); part(g, 'cyl', 0xf6f2e8, 0, 0, 0.62, 0.25, 0.13, 0.25, r); for (const z of [-0.56, -0.2, 0.24]) part(g, 'cyl', 0xb58a24, 0, 0, z, 0.185, 0.045, 0.185, r); };
+const gammelBazooka = (g) => { const k = lagAmenkanon(); k.liv(0, 0); g.add(k); };
 // Kamera bak Lydia, lavt, med himmelen over: høyt format løfter blikket, så begge får plass
 const bak = (S, d, s, y, opp, o = {}) => { const [x, z] = fram(-d, s), h = Math.max(groundH(x, z), groundH(...LY)); S.cam({ see: [], up: 0, fov: 46, tau: 9, shake: 0.008, fokus: 0, at: (k) => [[x + (LY[0] - x) * k * 0.07, h + y, z + (LY[1] - z) * k * 0.07], [SYN.x, h + (portrait() ? opp * 1.12 : opp), SYN.z]], ...o }); };
 const SC = {

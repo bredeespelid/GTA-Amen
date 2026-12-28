@@ -5,7 +5,7 @@ import { G, clamp, wrap, damp, dampAngle, dist, rand, pick, hellig } from './uti
 import { I, tap } from './input.js';
 import { groundH, collide, blocked, WATER, PLACES, ISLE } from './world.js';
 import { moveBody, bless, knock, makePerson, setSin, LOOKS, line, drawBall, drawBox, adopt, addPoints } from './people.js';
-import { lysKule, lysTreff } from './hellig.js';
+import { lysKule, lysTreff, amenOrd, amenTreff } from './hellig.js';
 import { flames, nearestCar, splash } from './cars.js';
 import { puff } from './gfx.js';
 import { popup, bubble, toast, big, bigOff, prompt, WEAPONS } from './hud.js';
@@ -57,8 +57,8 @@ function hallelujah(x, z, h, inCar) {
   return n;
 }
 function explode(x, y, z) {
-  const K = G.kind; if (K) sfx('hallelujah', { x, z }); else { sfx('boom', { x, z }); G.cam.shake = 1; } G.flash = { x, z, t: 1.6 };
-  for (let i = 0; i < 130; i++) { const a = rand(0, 6.28), s = rand(4, 19); puff(x, y + 0.6, z, { color: pick(K ? [0xff5db1, 0xffc04d, 0x4fd8c4, 0xa98bff, 0x7cf57c] : [0xffe08a, 0xffffff, 0xffb347, 0xff9ad5]), vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: rand(1, 15), g: 7, spread: 1, life: 1.5, size: K ? 0.28 : 0.55, size1: K ? 0.2 : 0.05, glow: K ? 1 : 2 }); }
+  const K = G.kind; sfx('amen', { x, z }); if (!K) { sfx('boom', { x, z }); G.cam.shake = 1; } G.flash = { x, z, t: 1.6 };
+  amenTreff(x, y, z);
   for (const c of G.cars) { const d = Math.hypot(c.x - x, c.z - z); if (d < 13 && K) G.onHitCar?.(c, 45); else if (d < 13 && c.driver !== 'player') { const f = (1 - d / 15) / Math.sqrt(c.T.mass); c.vy = 11 * f; c.y += 0.5; c.grounded = false; c.vx += ((c.x - x) / (d || 1)) * 11 * f; c.vz += ((c.z - z) / (d || 1)) * 11 * f; c.yaw += rand(-3, 3); G.onHitCar?.(c, 45); } }
   for (const q of [...G.people]) { const d = Math.hypot(q.x - x, q.z - z); if (d < 14 && q.kind !== 'duo' && !q.car && !q.hidden) { bless(q); if (K) continue; q.vy = 7 * (1 - d / 16); q.y += 0.3; q.grounded = false; } }
 }
@@ -76,7 +76,7 @@ function fire(dt) {
 export function updateShots(dt) {
   for (let i = shots.length - 1; i >= 0; i--) {
     const s = shots[i]; s.life -= dt; s.vy -= s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.r += dt * 14; let done = s.life <= 0 || s.y < groundH(s.x, s.z) || blocked(s.x, s.z, s.y);
-    if (s.type === 'boom') if (hellig()) lysKule(s, dt); else for (let k = 0; k < 2; k++) puff(s.x, s.y, s.z, { color: 0xffd98a, spread: 1.2, life: 0.6, size: 0.4, size1: 0.05, glow: 2 });
+    if (s.type === 'boom') if (hellig()) lysKule(s, dt); else amenOrd(s, dt);
     if (!done && s.type === 'book') { const f = G.focus, r = G.car ? 1.5 : 0.7; if (Math.hypot(s.x - f.x, s.z - f.z) < r && Math.abs(s.y - f.y - 1) < 1.2) { done = true; sfx('bonk'); if (G.car) G.car.hp -= 4; else G.hurt(8); if (Math.random() < 0.4) popup('Truffet av Norsk Salmebok!', '#ff9f9f'); } } else if (!done) {
       for (const q of G.people) if (q.kind !== 'duo' && !q.car && !q.hidden && q.state !== 'fall' && Math.hypot(s.x - q.x, s.z - q.z) < 0.85 && s.y > q.y - 0.2 && s.y < q.y + 2.1) { done = true; if (s.type === 'waffle') { sfx('splat', q); q.vx += s.vx * 0.05; bless(q); G.onWaffle?.(q); } break; }
       if (!done) for (const c of G.cars) if (c.driver !== 'player' && Math.hypot(s.x - c.x, s.z - c.z) < 1.8 && s.y < c.y + c.T.H + 0.3) { done = true; if (s.type === 'waffle') { sfx('splat', c); G.onHitCar?.(c, 6); } break; }
@@ -85,9 +85,8 @@ export function updateShots(dt) {
   }
 }
 export function drawShots() {
-  for (const s of shots) { if (s.type === 'waffle') for (let k = 0; k < 5; k++) { const a = (k / 5) * 6.283 + s.r * 0.4; drawBall(s.x + Math.cos(a) * 0.11, s.y, s.z + Math.sin(a) * 0.11, 0.21, 0.06, 0.21, 0xe0a548); } else if (s.type === 'book') drawBox(s.x, s.y, s.z, 0.24, 0.08, 0.32, 0x7a1f2a, s.r, s.r * 0.6); else if (!hellig()) { drawBall(s.x, s.y, s.z, 0.4, 0.4, 0.4, 0xffe08a); } }
+  for (const s of shots) { if (s.type === 'waffle') for (let k = 0; k < 5; k++) { const a = (k / 5) * 6.283 + s.r * 0.4; drawBall(s.x + Math.cos(a) * 0.11, s.y, s.z + Math.sin(a) * 0.11, 0.21, 0.06, 0.21, 0xe0a548); } else if (s.type === 'book') drawBox(s.x, s.y, s.z, 0.24, 0.08, 0.32, 0x7a1f2a, s.r, s.r * 0.6); }
   const p = G.player; if (!p.car && p.aim > 0 && G.weapon === 2) { const s = Math.sin(p.h), c = Math.cos(p.h); drawBox(p.x - c * 0.22 + s * 0.75, p.y + 1.38, p.z + s * 0.22 + c * 0.75, 0.13, 0.13, 0.75, 0x2fa6d8, 0, p.h); drawBall(p.x - c * 0.22 + s * 0.6, p.y + 1.55, p.z + s * 0.22 + c * 0.6, 0.24, 0.26, 0.24, 0xbdeaff); }
-  if (!p.car && G.weapon === 3 && !hellig() && p.state !== 'fall') { const s = Math.sin(p.h), c = Math.cos(p.h); drawBox(p.x - c * 0.3 + s * 0.15, p.y + 1.58, p.z + s * 0.3 + c * 0.15, 0.2, 0.2, 1.25, 0xe8c34a, 0, p.h); drawBox(p.x - c * 0.3 + s * 0.8, p.y + 1.58, p.z + s * 0.3 + c * 0.8, 0.3, 0.3, 0.12, 0xffffff, 0, p.h); }
 }
 
 // Tanken varer i vel tre sekunder og fylles av seg selv, raskere når du drifter eller flyr.

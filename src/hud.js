@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 let map, mini, mctx, bubbles = [], lastD = '', distT = 0, lastCar = null, carT = 0;
 export const RANKS = [[0, 'Søndagsskoleelev'], [150, 'Konfirmant'], [400, 'Kirketjener'], [800, 'Kapellan'], [1400, 'Sogneprest'], [2200, 'Prost'], [3500, 'Biskop'], [6000, 'Helgenkandidat']];
 export const rank = (p) => RANKS.filter((r) => p >= r[0]).pop()[1];
-export const WEAPONS = [{ name: 'Halleluja', icon: '📣', tip: 'Et rop som velsigner alle foran deg' }, { name: 'Vaffelkaster', icon: '🧇', tip: 'Hjerteformet omsorg i 100 km/t' }, { name: 'Dåpskanon', icon: '💦', tip: 'Full neddykking på avstand' }, { name: 'Amen-bazooka', icon: '🚀', tip: 'Bringer hele kvartalet til tro' }];
+export const WEAPONS = [{ name: 'Halleluja', icon: '📣', tip: 'Et rop som velsigner alle foran deg' }, { name: 'Vaffelkaster', icon: '🧇', tip: 'Hjerteformet omsorg i 100 km/t' }, { name: 'Dåpskanon', icon: '💦', tip: 'Full neddykking på avstand' }, { name: 'Amen-kanon', icon: '🙏', tip: 'Bringer hele kvartalet til tro' }];
 const HELLIG = { name: 'Hellige Amen', icon: '🕊️', tip: 'Godkjent. Av høyeste instans.' }; // nr. 3 etter «Lyset over fjorden»
 export const vaapen = (i) => (i === 3 && hellig() ? HELLIG : WEAPONS[i]);
 export function initHud() {
@@ -54,7 +54,7 @@ export function updateHud(dt) {
   const now = G.clock ?? G.hour, h = Math.floor(now), m = Math.floor((now % 1) * 60); set('clock', `${G.date ? G.date + ' ' : ''}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
   const st = $('sins'); if (st.dataset.n !== String(n) || G.evading !== st.evading) { st.dataset.n = n; st.evading = G.evading; st.innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}">✝</i>`).join(''); st.className = n ? (G.evading ? 'show evade' : 'show') : ''; }
   $('hp').style.width = G.hp + '%'; $('armor').style.width = (s.armor || 0) + '%'; $('armor').parentNode.hidden = !(s.armor > 0); $('hp').classList.toggle('low', G.hp < 30);
-  const w = vaapen(G.weapon), conf = G.kind && G.weapon === 3; set('wicon', conf ? '🎉' : w.icon); set('wname', conf ? 'Konfettikanon' : w.name); set('wammo', G.weapon === 1 ? `${s.waffles} vafler` : G.weapon === 2 ? `${Math.round(G.water100)} % vann` : G.weapon === 3 && !hellig() ? `${s.booms} ${conf ? 'konfetti' : 'amen'}` : '∞');
+  const w = vaapen(G.weapon); set('wicon', w.icon); set('wname', w.name); set('wammo', G.weapon === 1 ? `${s.waffles} vafler` : G.weapon === 2 ? `${Math.round(G.water100)} % vann` : G.weapon === 3 && !hellig() ? `${s.booms} amen` : '∞');
   const c = G.car; $('speed').classList.toggle('on', !!c); if (c) { set('kmh', String(Math.round(Math.hypot(c.vx, c.vz) * 3.6))); $('chp').style.width = clamp(c.hp, 0, 100) + '%'; $('nit').style.width = Math.round((G.nitro ?? 1) * 100) + '%'; $('speed').classList.toggle('nitro', !!c.nitro); } document.body.classList.toggle('driving', !!c);
   arrive(); distT -= dt; const d = G.inside ? G.inside.name : district(f.x, f.z); if (d !== lastD) { lastD = d; set('district', d); distT = 4; } $('district').classList.toggle('on', distT > 0 && !$('phone').classList.contains('on') && !$('objective').textContent);
   carT -= dt; if (c !== lastCar) { lastCar = c; if (c) { set('carname', c.T.name); carT = 3.5; } } $('carname').classList.toggle('on', carT > 0 && !!c);

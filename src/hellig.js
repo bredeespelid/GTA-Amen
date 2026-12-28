@@ -83,6 +83,50 @@ export function lagBazooka() {
   };
   return g;
 }
+// ---------- Amen-kanonen, før den blir hellig ----------
+// En støpt kirkekanon i bronse: orgelpiper på ryggen, stokk i eik, og «AMEN» i emalje på hver side.
+let kanon = null;
+function skilt(W, H, tegn) { const c = document.createElement('canvas'); c.width = W; c.height = H; tegn(c.getContext('2d'), W, H); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+export function lagAmenkanon() {
+  klar(); if (!kanon) {
+    const std = (o) => fx(new THREE.MeshStandardMaterial({ envMapIntensity: 1.35, ...o }), { rim: 1 }), drei = (P, n = 40) => new THREE.LatheGeometry(P.map(([a, b]) => new THREE.Vector2(a, b)), n).rotateX(Math.PI / 2);
+    const plate = skilt(512, 128, (g, W, H) => { g.fillStyle = '#7a1f1f'; g.fillRect(0, 0, W, H); g.strokeStyle = '#f0c860'; g.lineWidth = 8; g.strokeRect(9, 9, W - 18, H - 18); g.fillStyle = '#f7e6b0'; g.font = '700 92px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('A M E N', W / 2, H / 2 + 5); });
+    const tre = skilt(256, 64, (g, W, H) => { g.fillStyle = '#6d4322'; g.fillRect(0, 0, W, H); for (let i = 0; i < 90; i++) { g.strokeStyle = i % 3 ? 'rgba(40,20,8,.28)' : 'rgba(190,130,70,.22)'; g.lineWidth = 0.6 + (i % 4) * 0.5; const y = (i * 37) % H; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(W * 0.3, y + 4, W * 0.7, y - 5, W, y + 1); g.stroke(); } });
+    kanon = {
+      bronse: std({ color: 0xb9813a, metalness: 1, roughness: 0.34 }), messing: std({ color: 0xf0bf5a, metalness: 1, roughness: 0.18 }), tinn: std({ color: 0xdfe3e6, metalness: 1, roughness: 0.24 }), eik: std({ map: tre, metalness: 0, roughness: 0.55 }), mork: std({ color: 0x120d08, metalness: 0.2, roughness: 0.9 }), laer: std({ color: 0x4a2414, metalness: 0, roughness: 0.7 }), skilt: std({ map: plate, metalness: 0.1, roughness: 0.25 }),
+      lop: drei([[0, -0.6], [0.03, -0.595], [0.036, -0.575], [0.022, -0.555], [0.03, -0.54], [0.085, -0.52], [0.112, -0.48], [0.118, -0.42], [0.112, -0.2], [0.104, 0.1], [0.094, 0.4], [0.092, 0.5], [0.1, 0.56], [0.124, 0.62], [0.146, 0.665], [0.15, 0.685], [0.142, 0.7], [0.118, 0.695], [0.098, 0.64], [0.086, 0.5]], 44),
+      ring: drei([[0.1, -0.02], [0.126, -0.017], [0.131, 0], [0.126, 0.017], [0.1, 0.02]]), hull: new THREE.CircleGeometry(0.092, 28), stokk: new RoundStokk(), pipe: (l) => drei([[0, -l / 2], [0.008, -l / 2], [0.017, -l / 2 + 0.035], [0.017, l / 2], [0.014, l / 2], [0.014, l / 2 - 0.03]], 18), kloss: new THREE.BoxGeometry(0.024, 0.006, 0.02), plate: new THREE.CylinderGeometry(0.1165, 0.1165, 0.34, 20, 1, true, -0.42, 0.84).rotateZ(Math.PI / 2),
+    };
+    kanon.piper = [0.62, 0.5, 0.38].map(kanon.pipe);
+  }
+  const k = kanon, g = new THREE.Group(), legg = (geo, ma, x = 0, y = 0, z = 0, sk) => { const o = new THREE.Mesh(geo, ma); o.position.set(x, y, z); if (sk) o.scale.setScalar(sk); o.castShadow = !ma.transparent; g.add(o); return o; };
+  legg(k.lop, k.bronse); for (const [z, q] of [[-0.47, 0.92], [-0.3, 0.94], [0.14, 0.86], [0.5, 0.76]]) legg(k.ring, k.messing, 0, 0, z, q); legg(k.hull, k.mork, 0, 0, 0.52); legg(k.stokk, k.eik, 0, -0.095, 0.02); legg(former.grep, k.laer); legg(former.grep2, k.laer); legg(former.boyle, k.messing);
+  // Orgelpipene ligger trappet: den lengste i midten
+  [[0, 0.139, 0], [-0.037, 0.126, 1], [0.037, 0.126, 1], [-0.07, 0.106, 2], [0.07, 0.106, 2]].forEach(([x, y, n]) => { const L = [0.62, 0.5, 0.38][n]; legg(k.piper[n], k.tinn, x, y, -0.28 + L / 2); const m = legg(k.kloss, k.mork, x * 1.12, y + 0.0165, -0.28 + 0.075); m.rotation.z = -x * 6; });
+  for (const z of [-0.14, 0.05]) { const o = legg(k.ring, k.messing, 0, 0.028, z, 1); o.scale.set(1.06, 1.1, 0.7); }
+  for (const s of [-1, 1]) { const o = legg(k.plate, k.skilt, 0, 0, 0.3); o.geometry = s > 0 ? k.plateH || (k.plateH = vend(k.plate, 1)) : k.plateV || (k.plateV = vend(k.plate, -1)); }
+  { const o = legg(former.kors, k.messing, 0, 0.115, 0.54, 0.8); o.castShadow = true; }
+  const s = legg(former.flate, mat.skinn.clone(), 0, 0, 0.66); s.material.uniforms = { uK: { value: 0 }, uS: { value: 0.34 } }; s.renderOrder = 9; s.frustumCulled = false; const h = legg(former.skive, mat.kjerne.clone(), 0, 0, 0.56); h.scale.setScalar(0.86); g.userData.mirror = true;
+  g.liv = (dt, apen = 0) => { s.material.uniforms.uK.value = apen * (0.75 + Math.sin(G.t * 5) * 0.08); h.visible = apen > 0.05; };
+  return g;
+}
+// Skiltet er en bit av et rør. Her legges det på venstre eller høyre side, med teksten rett vei.
+function vend(geo, s) { const a = 0.1165, W = 0.3, H = 0.42, n = 10, P = [], U1 = [], I = [], N = []; for (let i = 0; i <= n; i++) { const t = ((i / n) * 2 - 1) * H, x = s * Math.cos(t) * a, y = Math.sin(t) * a; for (const e of [0, 1]) { P.push(x, y, (e - 0.5) * W); N.push(s * Math.cos(t), Math.sin(t), 0); U1.push(s > 0 ? 1 - e : e, i / n); } } for (let i = 0; i < n; i++) { const o = i * 2; s > 0 ? I.push(o, o + 2, o + 1, o + 1, o + 2, o + 3) : I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U1, 2)); g.setIndex(I); void geo; return g; }
+function RoundStokk() { const s = new THREE.Shape(); s.moveTo(-0.42, 0.02); s.quadraticCurveTo(-0.44, -0.05, -0.36, -0.055); s.lineTo(-0.05, -0.03); s.lineTo(0.3, -0.022); s.quadraticCurveTo(0.42, -0.02, 0.42, 0.02); s.lineTo(-0.42, 0.02); return new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 3, steps: 1 }).translate(0, 0, -0.035).rotateY(-Math.PI / 2); }
+// Ordet «AMEN» i gyllent lys: selve skuddet, og det som stiger opp der det treffer
+let ordTex = null; const ord = [];
+const lagOrd = () => { ordTex ||= skilt(1024, 320, (g, W, H) => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 220px Georgia, serif'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = 'rgba(150,80,0,.75)'; g.strokeText('AMEN', W / 2, H / 2 + 10); g.shadowColor = '#ffb030'; g.shadowBlur = 40; g.fillStyle = '#ffd98a'; for (let i = 0; i < 2; i++) g.fillText('AMEN', W / 2, H / 2 + 10); g.shadowBlur = 0; g.fillStyle = '#fffbe8'; g.fillText('AMEN', W / 2, H / 2 + 10); }); const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: ordTex, transparent: true, depthWrite: false, color: new THREE.Color(1.5, 1.4, 1.2) })); o.renderOrder = 10; o.visible = false; G.scene.add(o); const q = { o, t: 9, brukt: false }; ord.push(q); return q; };
+export function amenOrd(s, dt) { // i lufta
+  klar(); const q = ord.find((k) => k.skudd === s) || ord.find((k) => !k.skudd && k.t > 2.6) || lagOrd(); q.skudd = s; q.brukt = true; q.o.visible = true; q.o.material.opacity = 1; q.o.position.set(s.x, s.y, s.z); q.o.scale.set(1.9, 0.6, 1);
+  const n = quality().lv ? 3 : 1; for (let i = 0; i < n; i++) puff(s.x - s.vx * dt * (i / n), s.y - s.vy * dt * (i / n), s.z - s.vz * dt * (i / n), { color: i % 2 ? 0xfff2cf : 0xffc45a, spread: 0.8, life: rand(0.5, 0.9), size: 0.2, size1: 0.02, glow: 1.9 });
+}
+export function amenTreff(x, y, z) {
+  const lett = !quality().lv; (treff.find((t) => t.ledig) || (treff.length < 3 ? lagTreff() : treff.reduce((a, b) => (a.t() > b.t() ? a : b)))).start(x, y, z, false, 0.62); const q = ord.find((k) => !k.skudd && k.t > 2.6) || lagOrd(); q.t = 0; q.fra = [x, y, z];
+  for (let i = 0; i < (lett ? 24 : 70); i++) { const a = rand(0, TAU), v = rand(3, 13); puff(x, y + 0.6, z, { color: pick([0xffe3a0, 0xffffff, 0xffc04a]), vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: rand(1, 9), g: 5, spread: 0.8, life: rand(0.9, 1.7), size: rand(0.08, 0.2), size1: 0.02, glow: 2 }); }
+}
+function stegOrd(dt) {
+  for (const q of ord) { if (q.skudd) { if (!q.brukt) { q.skudd = null; q.o.visible = false; } q.brukt = false; continue; } if (q.t > 2.6) { q.o.visible = false; continue; } q.t += dt; const u = q.t / 2.6, e = 1 - (1 - Math.min(1, q.t / 0.45)) ** 3, m = 1.2 + e * 5.4 + u * 0.8; q.o.visible = true; q.o.position.set(q.fra[0], q.fra[1] + 1.4 + e * 2.2 + u * 1.6, q.fra[2]); q.o.scale.set(m, m * 0.3125, 1); q.o.material.opacity = 1 - smooth((u - 0.55) / 0.45); }
+}
 const V = new THREE.Vector3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
 const rett = (h, r, y, f, out) => out.set(-Math.cos(h) * r + Math.sin(h) * f, y, Math.sin(h) * r + Math.cos(h) * f); // høyre, opp og fram for en som ser i retning h
 // Plassen på skulderen eller på ryggen. k: 0 er ryggen, 1 er skulderen.
@@ -93,15 +137,15 @@ export function festBazooka(g, p, k) {
 }
 
 // ---------- Hvert bilde ----------
-let baz = null, loft = 0, ving = 0, holdt = null; const kuler = [], treff = [];
+let baz = null, bazer = {}, loft = 0, ving = 0, holdt = null; const kuler = [], treff = [];
 export function oppdaterHellig(dt) {
-  const p = G.player, on = hellig() && !G.cut && G.mode !== 'title' && p && !p.car && !p.hidden && G.weapon === 3 && p.state !== 'fall' && p.pose !== 'sit'; if (holdt && (!on || holdt !== p)) { holdt.grip = null; holdt = null; }
-  if (on && !baz) { baz = lagBazooka(); G.scene.add(baz); } if (baz) baz.visible = !!on; if (!on) loft = ving = 0;
+  const p = G.player, H = hellig(), on = !G.cut && G.mode !== 'title' && p && !p.car && !p.hidden && G.weapon === 3 && p.state !== 'fall' && p.pose !== 'sit'; if (holdt && (!on || holdt !== p)) { holdt.grip = null; holdt = null; }
+  if (on) { const n = H ? 'h' : 'a'; if (!bazer[n]) G.scene.add((bazer[n] = H ? lagBazooka() : lagAmenkanon())); if (baz && baz !== bazer[n]) baz.visible = false; baz = bazer[n]; } if (baz) baz.visible = !!on; if (!on) loft = ving = 0;
   else {
     const sikt = p.aim > 0 || G.cool > 0.25; loft = clamp(loft + (sikt ? dt * 5.5 : -dt * 2.4), 0, 1); ving = damp(ving, sikt ? 1 : 0, sikt ? 6 : 3, dt); festBazooka(baz, p, loft); baz.liv(dt, ving);
     if (loft > 0.55) { const a = (s, x, y, z) => { V.set(x, y, z).applyMatrix4(baz.matrixWorld); return { s, x: V.x, y: V.y, z: V.z, k: smooth((loft - 0.55) / 0.45) }; }; p.grip = [a(-1, 0, -0.17, 0.04), a(1, 0, -0.17, 0.34)]; holdt = p; } else if (holdt) { p.grip = null; holdt = null; }
   }
-  for (const k of kuler) k.visible = k.brukt; for (const k of kuler) k.brukt = false; for (const t of treff) t.steg(dt);
+  for (const k of kuler) k.visible = k.brukt; for (const k of kuler) k.brukt = false; for (const t of treff) t.steg(dt); stegOrd(dt);
 }
 
 // ---------- Skuddet ----------
@@ -120,17 +164,17 @@ function lagTreff() {
   for (let i = 0; i < 4; i++) flak(0, 0, Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4), 1.3, 26, 0, 1); for (let i = 0; i < 14; i++) { const t = (i / 14) * TAU, r = 2.2 + (i % 3) * 1.1; flak(Math.cos(t) * r, Math.sin(t) * r, -Math.sin(t), Math.cos(t), 0.5, 11 + (i % 4) * 3, 0.9, 0.35 + (i % 3) * 0.3); }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); sg.setAttribute('aS', new THREE.Float32BufferAttribute(a, 1)); sg.setIndex(ix); const str = new THREE.Mesh(sg, stM); str.frustumCulled = ring.frustumCulled = false; ring.renderOrder = str.renderOrder = 9;
   const N = 9, duM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: U.time, uK: { value: 0 } }, vertexShader: 'attribute float aV; varying float vL; uniform float uT; void main(){ float f=float(gl_InstanceID)*1.7; float s=sin(uT*(9.+mod(f,2.))+f); vec3 q=position; q.y+=aV*s*.42-aV*aV*.1; q.x*=1.-aV*abs(s)*.16; vL=.78+.22*q.y/.4+aV*.12; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(q,1.); }', fragmentShader: 'varying float vL; uniform float uK; void main(){ gl_FragColor=vec4(vec3(1.25,1.16,.98)*vL,uK); }' }), duer = new THREE.InstancedMesh(former.due, duM, N); duer.frustumCulled = false; duer.renderOrder = 9;
-  g.add(ring, str, duer); g.visible = false; g.userData.mirror = true; G.scene.add(g); let t = 9, D = [];
-  const A = { get ledig() { return t > 4.5; }, t: () => t, start(x, y, z, kind) { t = 0; g.position.set(x, y + 0.12, z); g.visible = true; ringM.uniforms.uC.value.set(kind ? 0xff9ccd : 0xffcf7a); stM.uniforms.uC.value.set(kind ? 0xffd0ec : 0xffdc9a); const n = (duer.count = quality().lv ? N : 5); D = Array.from({ length: n }, (_, i) => ({ a: (i / n) * TAU + rand(-0.3, 0.3), r: rand(1, 2), v: rand(2.6, 4.4), h: rand(3.2, 5.6), s: rand(1.15, 1.6), w: pick([-1, 1]) * rand(0.25, 0.5) })); },
+  g.add(ring, str, duer); g.visible = false; g.userData.mirror = true; G.scene.add(g); let t = 9, D = [], stor = 1;
+  const A = { get ledig() { return t > 4.5; }, t: () => t, start(x, y, z, kind, sk = 1) { t = 0; stor = sk; str.scale.setScalar(sk); g.position.set(x, y + 0.12, z); g.visible = true; ringM.uniforms.uC.value.set(kind ? 0xff9ccd : 0xffcf7a); stM.uniforms.uC.value.set(kind ? 0xffd0ec : 0xffdc9a); const n = (duer.count = sk < 1 ? 0 : quality().lv ? N : 5); D = Array.from({ length: n }, (_, i) => ({ a: (i / n) * TAU + rand(-0.3, 0.3), r: rand(1, 2), v: rand(2.6, 4.4), h: rand(3.2, 5.6), s: rand(1.15, 1.6), w: pick([-1, 1]) * rand(0.25, 0.5) })); },
     steg(dt) {
-      if (!g.visible) return; t += dt; if (t > 4.5) { g.visible = false; return; } const u = 1 - Math.pow(1 - clamp(t / 1.7, 0, 1), 3), ut = 1 - smooth((t - 0.9) / 1.6); ring.scale.setScalar(26); ringM.uniforms.uR.value = 0.04 + u * 0.86; ringM.uniforms.uK.value = smooth(t / 0.18) * ut; stM.uniforms.uH.value = 0.05 + smooth(t / 0.7); stM.uniforms.uK.value = smooth(t / 0.3) * (1 - smooth((t - 1.2) / 2)) * 0.62; duM.uniforms.uK.value = smooth(t / 0.5) * (1 - smooth((t - 3) / 1.5)); str.rotation.y = t * 0.07;
+      if (!g.visible) return; t += dt; if (t > 4.5) { g.visible = false; return; } const u = 1 - Math.pow(1 - clamp(t / 1.7, 0, 1), 3), ut = 1 - smooth((t - 0.9) / 1.6); ring.scale.setScalar(26 * stor); ringM.uniforms.uR.value = 0.04 + u * 0.86; ringM.uniforms.uK.value = smooth(t / 0.18) * ut; stM.uniforms.uH.value = 0.05 + smooth(t / 0.7); stM.uniforms.uK.value = smooth(t / 0.3) * (1 - smooth((t - 1.2) / 2)) * 0.62; duM.uniforms.uK.value = smooth(t / 0.5) * (1 - smooth((t - 3) / 1.5)); str.rotation.y = t * 0.07;
       D.forEach((d, i) => { const a = d.a + d.w * t, r = d.r + d.v * t, x = Math.cos(a) * r, z = Math.sin(a) * r, y = 0.8 + d.h * t - 0.15 * t * t; M2.makeRotationFromEuler(E.set(-0.5, Math.atan2(Math.cos(a), Math.sin(a)) - d.w * 0.9, d.w * 0.6)); M2.scale(X.setScalar(d.s)); M2.setPosition(x, y, z); duer.setMatrixAt(i, M2); }); duer.instanceMatrix.needsUpdate = true;
     } };
   treff.push(A); return A;
 }
 export const RADIUS = 22; // den gamle nådde 14 meter
 export function lysTreff(x, y, z) {
-  const K = G.kind, lett = !quality().lv; sfx(K ? 'hallelujah' : 'amen', { x, z }); G.flash = { x, z, t: 0.7 }; (treff.find((t) => t.ledig) || (treff.length < 3 ? lagTreff() : treff.reduce((a, b) => (a.t() > b.t() ? a : b)))).start(x, y, z, K);
+  const K = false, lett = !quality().lv; sfx('amen', { x, z }); G.flash = { x, z, t: 0.7 }; (treff.find((t) => t.ledig) || (treff.length < 3 ? lagTreff() : treff.reduce((a, b) => (a.t() > b.t() ? a : b)))).start(x, y, z, K);
   for (let i = 0; i < (lett ? 26 : 80); i++) { const a = rand(0, TAU), s = rand(2, 11); puff(x + Math.cos(a) * 0.6, y + rand(0.4, 1.8), z + Math.sin(a) * 0.6, { color: pick(K ? DUEFARGE : [0xffe3a0, 0xffffff, 0xffcf7a]), vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: rand(1.5, 7), g: 1.6, spread: 0.6, life: rand(1.6, 2.9), size: rand(0.1, 0.24), size1: 0.02, glow: K ? 1.2 : 1.9 }); }
   for (const c of G.cars) { const d = Math.hypot(c.x - x, c.z - z); if (d < 16) { G.onHitCar?.(c, 45); if (c.driver !== 'mammon' && c.hp < 100) { c.hp = 100; c.told = false; } } } // oppdragene teller treffet, men ingen bil tar skade
   for (const q of [...G.people]) if (q.kind !== 'duo' && !q.car && !q.hidden && Math.hypot(q.x - x, q.z - z) < RADIUS) bless(q);

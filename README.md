@@ -2,7 +2,7 @@
 
 Et norsk 3D-actionspill i nettleseren. Åpen by, biler, radio og oppdrag, men med mindre kriminalitet og flere vafler.
 
-Du er **Jonas** og **Lydia** i fjordbyen **Nådevik**. Eiendomshaien Magnus Mammon vil gjøre Allmennkirken om til luksusspa med betalingsmur. Det må stoppes, med Halleluja, Vaffelkaster, Dåpskanon og Amen-bazooka.
+Du er **Jonas** og **Lydia** i fjordbyen **Nådevik**. Eiendomshaien Magnus Mammon vil gjøre Allmennkirken om til luksusspa med betalingsmur. Det må stoppes, med Halleluja, Vaffelkaster, Dåpskanon og Amen-kanon.
 
 ## Vrien
 
@@ -40,6 +40,8 @@ Gå rett mot en dør for å gå inn, og ut igjen på samme måte. Hver butikk, h
 
 All musikk spilles i nettleseren, med innspilte instrumenter: piano, strykere, orgel, harpe, horn og trompet. Til fots følger den stedet: egne låter for dag, natt, jakt, butikker og hjemmet, og orgel i kirkene. I bilen er det fire radiokanaler. Q bytter kanal, også til fots.
 
+Korsangen er ekte kor: Highland Baptist Church Choir ([CC BY 2.5](https://creativecommons.org/licenses/by/2.5/), klippet) og St Matthews Choir (public domain), hentet fra Internet Archive. Hele lista står i [musikk/KILDE.txt](musikk/KILDE.txt).
+
 ## Historien
 
 Jonas kommer hjem med nattbussen 1. desember. Allmennkirken skal rives på julaften, og Lydia har klart alt alene i sju år. Tolv oppdrag i tre kapitler fører fram til julekonserten, med filmscener underveis. Oppdragene er frivillige, og scenene kan hoppes over med **X** eller «Hopp over». **E** spoler til neste replikk. «Historien» i pausemenyen viser hva som har skjedd og hva som venter. Hele fortellingen står i [docs/HISTORIE.md](docs/HISTORIE.md) (avslører slutten).
@@ -69,7 +71,7 @@ Gå inn gjennom kirkedøra.
 
 ## Snill modus
 
-Slås på fra forsiden eller i innstillingene. Folk hopper alltid unna biler, du får låne biler frivillig, bazookaen blir konfettikanon, og kirkevergene inviterer til kirkekaffe.
+Slås på fra forsiden eller i innstillingene. Folk hopper alltid unna biler, du får låne biler frivillig, Amen-kanonen velter ingen, og kirkevergene inviterer til kirkekaffe.
 
 ## Styring
 
