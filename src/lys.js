@@ -19,9 +19,9 @@ import { ROBE } from './missions2.js';
 import { addSpot, offer, runSide } from './side.js';
 import { lagBazooka, festBazooka, lagGlo, lagAmenkanon } from './hellig.js';
 
-const START = { x: -24, z: -8.4 }, STAVE = { x: 0, z: -474 }, TID = 21.9, PREMIE = 300;
+const START = { x: 52, z: -57 }, STAVE = { x: 0, z: -474 }, TID = 21.9, PREMIE = 300;
 const STEDER = [{ x: -11.2, z: -104 }, { x: -11.2, z: -190 }, { x: -13, z: -303 }];
-const VEI = [[START.x, START.z], [-9.6, -10], [-9.6, STEDER[0].z], [-9.6, STEDER[1].z], [-9.6, -300], [-3, -322], [-2, -450], [STAVE.x, STAVE.z]];
+const VEI = [[START.x, START.z], [-9.6, -59], [-9.6, STEDER[0].z], [-9.6, STEDER[1].z], [-9.6, -300], [-3, -322], [-2, -450], [STAVE.x, STAVE.z]];
 
 // ---------- Himmelsynet ----------
 // Alt på himmelen er én flate langt ute over fjorden: gløden bak, strålene, han som kommer til syne, og skyene som glir fra hverandre foran.
@@ -205,9 +205,9 @@ function rydd() { // alltid, enten det gikk bra eller ble avbrutt
   G.active = o.active; G.weapon = o.weapon; G.hour = o.hour; G.lastHour = Math.floor(o.hour); G.flash = null; G.hold = G.view = null; forceWeather('scene', null); U.snow.value = o.sno; U.cover.value = o.cover; G.warm = Math.max(G.warm, 0.2);
 }
 function start() {
-  if (G.mode === 'shop') G.resume(); const j = G.duo[0]; O = { active: G.active, weapon: G.weapon, hour: G.hour, sno: U.snow.value, cover: U.cover.value, time: 20.9, x: START.x + 6, z: START.z - 0.6, y: 3.4, s: 4, til: 0, mal: { x: START.x + 5.5, z: START.z - 0.5, y: 2.4 }, k: 0, pa: 0, stov: 0 };
+  if (G.mode === 'shop') G.resume(); const j = G.duo[0]; O = { active: G.active, weapon: G.weapon, hour: G.hour, sno: U.snow.value, cover: U.cover.value, time: 20.9, x: START.x - 6, z: START.z - 0.6, y: 3.4, s: 4, til: 0, mal: { x: START.x - 5.5, z: START.z - 0.5, y: 2.4 }, k: 0, pa: 0, stov: 0 };
   runSide(NAVN, spill(), { stop: rydd, done: () => { if (ferdig) { ferdig = false; sfx('win'); toast('Hellige Amen', `Godkjent. Av høyeste instans. Uendelig med amen, og +${PREMIE} nåde`, 6500); } else toast(NAVN, 'Lyset er der fortsatt', 3500); writeSave(); } });
-  G.active = 1; G.alene = true; G.weapon = 0; if (j.car) j.car = null; Object.assign(j, { hidden: true, fixed: true, x: -36, z: -20, vx: 0, vz: 0 }); const p = G.player; Object.assign(p, { x: START.x, z: START.z, y: groundH(START.x, START.z), h: Math.PI / 2, vx: 0, vz: 0, vy: 0, pose: null, state: 'idle', dance: 0, tilt: 0 }); G.cam.yaw = Math.PI / 2; G.cam.pitch = 0.06; G.warm = 1; figurKlar(JESUS); lysB = lagGlo(0.11); G.scene.add(lysB);
+  G.active = 1; G.alene = true; G.weapon = 0; if (j.car) j.car = null; Object.assign(j, { hidden: true, fixed: true, x: -36, z: -20, vx: 0, vz: 0 }); const p = G.player; Object.assign(p, { x: START.x, z: START.z, y: groundH(START.x, START.z), h: -Math.PI / 2, vx: 0, vz: 0, vy: 0, pose: null, state: 'idle', dance: 0, tilt: 0 }); G.cam.yaw = -Math.PI / 2; G.cam.pitch = 0.06; G.warm = 1; figurKlar(JESUS); lysB = lagGlo(0.11); G.scene.add(lysB);
 }
 let ferdig = false; const NAVN = 'Lyset over fjorden';
 export const lys = { start, STEDER, STAVE, get pagar() { return !!O; }, get syn() { return syn; }, set vri(v) { VRI = v; }, spot: null };
