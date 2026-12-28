@@ -98,7 +98,7 @@ export const SCENES = {
     S.cast('l', -124.45, 68.5, 0, { y: 0.52, pose: 'sit', feel: 'alvor', look: { ...LOOKS.lydia, scarf: 0xf2c230 } });
     // 1: Fra nordlyset, lavt over fjorden, inn mellom husene og opp langs spiret
     sfx('dypt'); S.fade(0, 1.6); S.fly([[52, 7, 690], [30, 2.6, 560], [12, 1.6, 440], [3, 5, 330], [0, 9, 230], [-1, 8, 130], [-10, 10, 62], [-32, 19, 34], [-54, 42, 18], [-72, 58, -4]], [[-190, 210, 250], [-60, 70, 220], [0, 24, 180], [0, 12, 120], [0, 9, 60], [-14, 9, 20], [-36, 13, -18], [-36, 24, -20], [-36, 46, -36], [-36, 58, -44]], 19, { fov: 62, roll: (k) => Math.sin(k * 9.5) * 0.07 * Math.sin(k * PI) });
-    yield* S.hold(3); S.card('1. desember', 'Nådevik, tjue på tolv om natta'); yield* S.hold(2.6); S.card(); yield* S.until(() => sceneReady('opening'), 5);
+    yield* S.hold(3); S.card('1. desember', 'Nådevik, ti over halv tolv'); yield* S.hold(2.6); S.card(); yield* S.until(() => sceneReady('opening'), 5);
     yield* S.say('radio', 'God kveld, eller god natt. Det snør i Nådevik, og det har det tenkt å fortsette med.'); yield* S.until(() => S.ct > 12.6, 6);
     yield* S.say('radio', 'Allmennkirken er solgt. Den skal rives på julaften, klokka fem.'); sfx('bell', null, 0.8);
     // Kjøperen, høyt over byen. Ansiktet får vi ikke se.
@@ -366,7 +366,7 @@ export const SCENES = {
 
   // ---------- 12: Julekonserten ----------
   julaften: { hour: 19.6, clock: 15.6, music: 'lur', weather: 'snow', focus: [-34, -10], *play(S) {
-    steps(S, { jo: { look: { ...LOOKS.jonas, bag: 0x4f5a3a, scarf: 0x8a2f35 } } }); S.cast('m', -31.6, -13.2, 'l', { look2: 'b' }); church(S); S.card('24. desember', 'Tjue på fire'); yield* S.hold(2.6); S.card(); S.look('b', 'l');
+    steps(S, { jo: { look: { ...LOOKS.jonas, bag: 0x4f5a3a, scarf: 0x8a2f35 } } }); S.cast('m', -31.6, -13.2, 'l', { look2: 'b' }); church(S); S.card('24. desember', 'Ti over halv fire'); yield* S.hold(2.6); S.card(); S.look('b', 'l');
     S.ots('l', 'b', { side: -1 }); yield* S.say('b', 'Alt er klart!', { feel: 'glad', act: 'rekk' }); S.cu('l', 'b', { yaw: -0.4 }); yield* S.say('l', 'Så fint!', { feel: 'glad' }); S.cu('b', 'l', { yaw: -0.3 }); yield* S.say('b', 'Bortsett fra stjerna, publikum og organisten.', { feel: 'rolig' }); S.cu('j', 'b', { yaw: 0.4 }); yield* S.say('j', 'Hva er det egentlig som ER klart?', { feel: 'undrer' }); S.cu('b', 'j', { yaw: 0.3 }); S.look('b', 'j'); yield* S.say('b', 'Vaflene er i alle fall klare.', { feel: 'varm' }); S.look('b', 'l'); S.ots('l', 'b', { side: -1 }); yield* S.say('b', 'Og vi mangler en halv million. Banken kommer klokka fem.', { feel: 'alvor' });
     S.look('m', 'j'); S.face('m', 'j'); S.music = 'minne'; S.cu('m', 'j', { yaw: 0.35 }); yield* S.say('m', 'Han har baggen på.', { act: '', feel: 'alvor' }); S.look('j', [-35, 0.4, -13]); S.look('l', [-32.6, 0.4, -13]); S.two(['j', 'l'], { side: 1, d: 2.4, bias: 0.45, tau: 9 }); yield* S.say('l', 'Jeg ser det.', { act: '', feel: 'alvor' }); yield* S.hold(1); S.look('l', 'b'); yield* S.say('l', 'Vi begynner med stjerna. Treet er 21 meter, og stigen er tre.', { feel: 'rolig' });
   } },
