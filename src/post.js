@@ -57,8 +57,9 @@ export function renderMirror() {
     if (mode === 2 && p.y < 6 && U.level.value < 0.9) { const x = p.x + t.x * 90, z = p.z + t.z * 90; if (Math.max(Math.abs(x), Math.abs(z)) < 285 && wet) mode = 1; else if (Math.max(Math.abs(x), Math.abs(z)) < 285) mode = 0; } // ser inn mot byen
   }
   if (!mode) { if (active) { active = 0; U.mirrorOn.value = 0; } return; }
-  if (q.lv < 2 && active === mode && (skip = !skip)) return; // middels: annethvert bilde. Matrisen hører til bildet, så speilingen ligger likevel riktig
-  const r = G.renderer, w = Math.max(8, Math.round(r.domElement.width * q.mirror)), h = Math.max(8, Math.round(r.domElement.height * q.mirror));
+  const film = q.lv < 2 && !!G.cut, del = q.mirror * (film ? 0.72 : 1); // i videoscenene: hvert bilde, men mindre. Like mye arbeid, jevnt fordelt, så bildet ikke rykker
+  if (q.lv < 2 && !film && active === mode && (skip = !skip)) return; // middels: annethvert bilde. Matrisen hører til bildet, så speilingen ligger likevel riktig
+  const r = G.renderer, w = Math.max(8, Math.round(r.domElement.width * del)), h = Math.max(8, Math.round(r.domElement.height * del));
   if (!rt) rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); else if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
   const y0 = mode === 1 ? 0.05 : -0.9 + U.level.value; if (p.y < y0 + 0.05) { U.mirrorOn.value = active = 0; return; }
   cam.position.set(p.x, 2 * y0 - p.y, p.z); t.multiplyScalar(10).add(p); t.y = 2 * y0 - t.y; up.set(0, 1, 0).applyQuaternion(c.quaternion).reflect(n); cam.up.copy(up); cam.lookAt(t); cam.far = c.far; cam.updateMatrixWorld(); cam.projectionMatrix.copy(c.projectionMatrix);

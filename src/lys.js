@@ -80,7 +80,7 @@ function lagSyn() {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(M * 4.6, M * 2.4), mat); m.position.copy(SYN).setY(M * 1.12); m.rotation.y = Math.atan2(0 - SYN.x, -500 - SYN.z); m.renderOrder = 11; m.frustumCulled = false; m.userData.mirror = true; m.onBeforeRender = tegnHam; G.scene.add(m);
   const lys = [new THREE.DirectionalLight(0xfff0d8, 2.2), new THREE.DirectionalLight(0xffc98a, 2.4), new THREE.HemisphereLight(0xfff6ea, 0xc99a66, 0.75)]; for (const l of lys) { l.layers.set(LAG); G.scene.add(l); }
   const Y = -70, cam = new THREE.PerspectiveCamera(25, 1, 0.5, 20); cam.layers.set(LAG); cam.position.set(0, Y + 0.72, -500 + 4.75); cam.lookAt(0, Y + 1.0, -500); lys[0].position.set(-2.6, Y + 3.2, -497.2); lys[0].target.position.set(0, Y + 1.2, -500); lys[1].position.set(1.6, Y + 2.6, -502.4); lys[1].target.position.set(0, Y + 1.3, -500); for (const l of lys) l.target && G.scene.add(l.target); for (const l of lys) { l.updateMatrixWorld(); l.target?.updateMatrixWorld(); }
-  return (syn = { kappe: lagKappe(), m, u, rt, cam, lys, Y, S: null, p: null, arm: 0, mal: { ap: 0, je: 0, st: 0, gl: 0, arm: 0 }, v: { ap: 0.16, je: 0.42, st: 0.35, gl: 0.3, arm: 0.35 }, n: 0 });
+  return (syn = { kappe: lagKappe(), m, u, rt, cam, lys, Y, S: null, p: null, arm: 0, mal: { ap: 0, je: 0, st: 0, gl: 0, arm: 0 }, v: { ap: 0.16, je: 0.42, st: 0.35, gl: 0.3, arm: 0.35 }, n: 0, tegnet: 0 });
 }
 function fjernSyn() { if (!syn) return; const { m, rt, lys } = syn; syn.kappe.fjern(); G.scene.remove(m); m.geometry.dispose(); m.material.dispose(); rt.dispose(); for (const l of lys) { G.scene.remove(l); if (l.target) G.scene.remove(l.target); l.dispose?.(); } if (syn.p) syn.p.gone = true; syn = null; }
 // Åpne hender: armene løftes rolig ut til sidene, med håndflatene fram.
@@ -97,20 +97,27 @@ function stegSyn(dt) {
 }
 // Hans eget bilde lages idet flaten skal tegnes, høyst én gang for hvert bilde
 function tegnHam() {
-  if (!syn || syn.sist === syn.n || !(syn.synlig || syn.n < 4)) return; const { p, u, mal, n } = syn; syn.sist = n; if (!p?.av?.m || !p.av.m.visible || !(u.uJe.value > 0.001 || mal.je > 0 || n < 4) || (!quality().lv && n % 2)) return;
+  if (!syn || syn.sist === syn.n || !(syn.synlig || syn.tegnet < 3)) return; const { p, u, mal, n } = syn; syn.sist = n; if (!p?.av?.m || !p.av.m.visible || !(u.uJe.value > 0.001 || mal.je > 0 || syn.tegnet < 3)) return; syn.tegnet++; // de første bildene tegnes usynlig, så han er klar når himmelen åpner seg
+ 
   const r = G.renderer, old = r.getRenderTarget(), sh = r.shadowMap.autoUpdate, al = r.getClearAlpha(), natt = U.night.value; r.getClearColor(T); r.shadowMap.autoUpdate = false; U.night.value = 0; r.setRenderTarget(syn.rt); r.setClearColor(0x000000, 0); r.clear(); r.render(G.scene, syn.cam); U.night.value = natt; r.setRenderTarget(old); r.setClearColor(T, al); r.shadowMap.autoUpdate = sh;
 }
 // Er han i bildet nå? Når kameraet ser på Lydia, trenger han ikke å tegnes.
 const FR = new THREE.Frustum(), KULE = new THREE.Sphere(new THREE.Vector3(SYN.x, M * 0.71, SYN.z), M * 0.75), PV = new THREE.Matrix4();
 function iBildet() { const c = G.camera; return FR.setFromProjectionMatrix(PV.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)).intersectsSphere(KULE); }
 // Himmelen, kanonen og skinnet gjøres klare når oppdraget starter. Flaten lagSyn lager, blir kastet etter scenen, så ett eksemplar beholdes for at shaderen skal leve.
+// Et bitte lite bilde fra stedene ute på fjorden der kameraet skal fly, så byen og kirken alt ligger på skjermkortet når det klippes dit
+const FLY = [[116, 4.6, -448], [110, 5.4, -451], [103, 6.4, -454]];
+function kikk(fra, mot) {
+  const r = G.renderer, old = r.getRenderTarget(), sh = r.shadowMap.autoUpdate, rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), c = new THREE.PerspectiveCamera(95, 1, G.camera.near, G.camera.far), sist = syn?.sist; c.position.set(...fra); c.lookAt(...mot); c.updateMatrixWorld();
+  if (syn) syn.sist = syn.n; r.shadowMap.autoUpdate = false; r.setRenderTarget(rt); r.render(G.scene, c); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; if (syn) syn.sist = sist; rt.dispose();
+}
 let varmet = null;
 function varm() { if (varmet === quality().lv) return; varmet = quality().lv; const gammel = syn; syn = null; lagSyn(); const s = syn; syn = gammel; const flate = new THREE.Mesh(s.m.geometry, s.m.material), ny = lagBazooka(), glo = lagGlo(), g = new THREE.Group(); g.add(s.kappe.g, flate, ny, glo); G.varm(g); beholdt = g; G.scene.remove(s.m); for (const l of s.lys) { G.scene.remove(l); if (l.target) G.scene.remove(l.target); } }
 let beholdt = null;
 // Kalles først i scenene. mal styrer åpningen (ap), ham (je), strålene (st), gløden (gl) og hendene (arm).
 function himmel(S, med = true) {
   fjernSyn(); lagSyn(); syn.S = S; S.prop((g) => g.addEventListener('removed', () => { if (syn?.S === S) fjernSyn(); })); if (med) { const p = (syn.p = S.cast('k', 0, -500, 0, { look: JESUS, name: 'Jesus', feel: 'glad', y: syn.Y, act: 'ro' })); p.hidden = true; p.x = 0; p.z = -500; p.h = p.hT = 0; p.halo = false; }
-  const gammel = S.each; S.each = (dt) => { gammel?.(dt); if (syn?.p) { const p = syn.p; p.hidden = true; const a = stell(p, syn.arm); drawPerson(p, 2); if ((syn.synlig = iBildet()) || syn.n < 5) syn.kappe.steg(p, a); for (const m of [p.av?.m, p.av?.h]) if (m) m.layers.set(LAG); } }; return syn;
+  const gammel = S.each; S.each = (dt) => { gammel?.(dt); if (syn?.p) { const p = syn.p; p.hidden = true; const a = stell(p, syn.arm); drawPerson(p, 2); if ((syn.synlig = iBildet()) || syn.tegnet < 3) syn.kappe.steg(p, a); for (const m of [p.av?.m, p.av?.h]) if (m) m.layers.set(LAG); } }; return syn;
 }
 
 // ---------- Scenene ----------
@@ -126,11 +133,11 @@ const SC = {
       if (ny.visible) ny.liv(dt, smooth((lofter - 0.55) / 0.4) * (0.94 + 0.06 * Math.sin(G.t)), 1); glo.visible = glod > 0.01; glod = damp(glod, glodMal, 2.6, dt); glo.styrke(glod); glo.position.copy(b.position); if (glod > 0.2 && Math.random() < dt * (quality().lv ? 26 : 9)) puff(b.position.x + rand(-0.5, 0.5), b.position.y + rand(-0.3, 1.6), b.position.z + rand(-0.5, 0.5), { color: 0xffdf9a, vy: -0.25, spread: 0.1, life: 1.6, size: 0.035, size1: 0.008, glow: 2.2 });
     }; let glod = 0, glodMal = 0; const V = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
     // 1: Lydia alene ved fjorden. Skyene ligger tett.
-    S.look('l', [SYN.x, 200, SYN.z]); bak(S, 4.6, 1.3, 0.8, 190, { fov: 46 }); yield* S.hold(2.4);
+    S.look('l', [SYN.x, 200, SYN.z]); bak(S, 4.6, 1.3, 0.8, 190, { fov: 46 }); yield; for (const [a, b] of [[FLY[0], [-60, 34, -512]], [FLY[2], [-120, 66, -526]], [[96, 9, -457], [-120, 66, -526]]]) kikk(a, b); yield* S.hold(2.4);
     S.cu('l', undefined, { yaw: 0.5, d: 1.7, up: -0.04, fov: 30 }); H.mal.gl = 0.32; yield* S.say('l', 'Er det noen der? Jeg har egentlig korøvelse.', { feel: 'undrer' });
     // 2: Himmelen åpner seg, sett fra vannet med Stavkirken foran
     S.music = null; sfx('sug'); H.mal.ap = 1; H.mal.gl = 1; H.mal.st = 0.55; bak(S, 5.6, 1.7, 0.65, 215, { fov: 52 }); yield* S.hold(3.4);
-    S.music = 'innflyging'; H.mal.je = 1; H.mal.st = 1; H.mal.arm = 1; S.fly([[116, 4.6, -448], [110, 5.4, -451], [103, 6.4, -454]], [[-60, 34, -512], [-90, 52, -520], [-120, 66, -526]], 9, { fov: 50, fokus: 0, up: 0, shake: 0.02 }); yield* S.hold(5.2);
+    S.music = 'innflyging'; H.mal.je = 1; H.mal.st = 1; H.mal.arm = 1; S.fly(FLY, [[-60, 34, -512], [-90, 52, -520], [-120, 66, -526]], 9, { fov: 50, fokus: 0, up: 0, shake: 0.02 }); yield* S.hold(5.2);
     bak(S, 4.8, 1.5, 0.6, 225, { fov: 50 }); yield* S.say('k', 'Lydia.');
     S.cu('l', undefined, { yaw: -0.42, d: 1.6, up: -0.06, fov: 29 }); S.feel('l', 'undrer'); yield* S.say('l', 'Har jeg glemt noe?', { feel: 'undrer' });
     naer(S); yield* S.say('k', 'Ja. Å hvile.');
